@@ -15,6 +15,7 @@ import '../../shared/widgets/object_class_stamp.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
+import '../settings/species_page.dart';
 
 final petDetailProvider = StreamProvider.family<Pet?, int>((ref, id) {
   return ref.watch(petRepositoryProvider).watchById(id);
@@ -23,6 +24,14 @@ final petDetailProvider = StreamProvider.family<Pet?, int>((ref, id) {
 final petEventsProvider =
     StreamProvider.family<List<EventWithMeta>, int>((ref, petId) {
   return ref.watch(eventRepositoryProvider).watchTimeline(petId: petId);
+});
+
+final petSpeciesTypesProvider =
+    StreamProvider.family<List<EventType>, String>((ref, speciesCode) {
+  if (speciesCode.isEmpty) {
+    return ref.watch(eventRepositoryProvider).watchCommonTypes();
+  }
+  return ref.watch(eventRepositoryProvider).watchTypesForSpecies(speciesCode);
 });
 
 class PetDetailPage extends ConsumerWidget {
@@ -35,6 +44,10 @@ class PetDetailPage extends ConsumerWidget {
     final colors = context.appColors;
     final petAsync = ref.watch(petDetailProvider(petId));
     final eventsAsync = ref.watch(petEventsProvider(petId));
+    final speciesMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.name,
+    };
 
     return petAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -47,9 +60,8 @@ class PetDetailPage extends ConsumerWidget {
           );
         }
 
-        final species =
-            findDict(SpeciesDict.items, pet.species)?.label ??
-                (pet.species.isEmpty ? '未分类' : pet.species);
+        final species = speciesMap[pet.species] ??
+            (pet.species.isEmpty ? '未分类' : pet.species);
         final gender =
             findDict(GenderDict.items, pet.gender)?.label ?? pet.gender;
         final status =
@@ -67,6 +79,8 @@ class PetDetailPage extends ConsumerWidget {
           return null;
         }
 
+        final typesAsync = ref.watch(petSpeciesTypesProvider(pet.species));
+
         return Scaffold(
           body: ListView(
             padding: EdgeInsets.zero,
@@ -74,7 +88,7 @@ class PetDetailPage extends ConsumerWidget {
               FileHeaderBar(
                 itemCode: formatPetCode(pet.id),
                 title: pet.name,
-                subtitle: 'Object Class · $classLine',
+                subtitle: classLine,
                 stamp: ObjectClassStamp(
                   label: status,
                   tone: pet.status == PetStatusDict.archived
@@ -143,10 +157,15 @@ class PetDetailPage extends ConsumerWidget {
                     SectionBlock(
                       title: '快捷记录',
                       englishTitle: 'Quick Record',
-                      child: QuickRecordRow(
-                        onRecord: (code) => context.push(
-                          '/events/new?type=$code&petId=$petId',
+                      child: typesAsync.when(
+                        data: (types) => QuickRecordRow(
+                          types: types,
+                          onRecord: (code) => context.push(
+                            '/events/new?type=$code&petId=$petId',
+                          ),
                         ),
+                        loading: () => const LinearProgressIndicator(),
+                        error: (e, _) => Text('$e'),
                       ),
                     ),
                     SectionBlock(

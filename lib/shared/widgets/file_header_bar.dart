@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
-import '../../core/constants/app_constants.dart';
 
 class FileHeaderBar extends StatelessWidget {
   const FileHeaderBar({
@@ -21,70 +20,50 @@ class FileHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final top = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        14 + MediaQuery.paddingOf(context).top,
-        16,
-        14,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 8 + top, 16, 10),
       decoration: BoxDecoration(
         color: colors.header,
-        border: Border(bottom: BorderSide(color: colors.accentSeal, width: 3)),
+        border: Border(bottom: BorderSide(color: colors.accentSeal, width: 2)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            AppConstants.siteName,
-            style: GoogleFonts.ibmPlexMono(
-              color: colors.textOnHeader.withValues(alpha: 0.7),
-              fontSize: 10,
-              letterSpacing: 1.2,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  itemCode,
+                  style: GoogleFonts.ibmPlexMono(
+                    color: colors.textOnHeader.withValues(alpha: 0.75),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                Text(
+                  title,
+                  style: GoogleFonts.libreBaskerville(
+                    color: colors.textOnHeader,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: TextStyle(
+                      color: colors.textOnHeader.withValues(alpha: 0.7),
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      itemCode,
-                      style: GoogleFonts.ibmPlexMono(
-                        color: colors.textOnHeader,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      title,
-                      style: GoogleFonts.libreBaskerville(
-                        color: colors.textOnHeader,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: colors.textOnHeader.withValues(alpha: 0.75),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (stamp != null) stamp!,
-            ],
-          ),
+          ?stamp,
         ],
       ),
     );

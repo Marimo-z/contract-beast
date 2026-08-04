@@ -7,10 +7,11 @@ import 'tables/event_types.dart';
 import 'tables/events.dart';
 import 'tables/pets.dart';
 import 'tables/settings.dart';
+import 'tables/species.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Pets, EventTypes, Events, Settings])
+@DriftDatabase(tables: [Pets, EventTypes, Events, Settings, Species])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -19,13 +20,20 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await seedSystemData();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(species);
+            await m.addColumn(eventTypes, eventTypes.speciesCode);
+            await _migrateV2Data();
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -34,6 +42,68 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> seedSystemData() async {
     final now = DateTime.now();
+    await _seedSpecies(now);
+    await _seedEventTypes(now);
+    await _seedSettings(now);
+  }
+
+  Future<void> _migrateV2Data() async {
+    final now = DateTime.now();
+    await _seedSpecies(now);
+
+    // 旧系统「自定义」改为「其他」
+    final oldCustom = await (select(eventTypes)
+          ..where((t) => t.code.equals('custom') & t.isSystem.equals(true)))
+        .getSingleOrNull();
+    if (oldCustom != null) {
+      await (update(eventTypes)..where((t) => t.id.equals(oldCustom.id))).write(
+        EventTypesCompanion(
+          code: const Value(EventTypeDict.other),
+          name: const Value('其他'),
+          icon: const Value('more_horiz'),
+          updatedAt: Value(now),
+        ),
+      );
+    } else {
+      final other = await (select(eventTypes)
+            ..where((t) => t.code.equals(EventTypeDict.other)))
+          .getSingleOrNull();
+      if (other == null) {
+        await into(eventTypes).insert(
+          EventTypesCompanion.insert(
+            code: EventTypeDict.other,
+            name: '其他',
+            icon: const Value('more_horiz'),
+            color: const Value('stamp.archived'),
+            isSystem: const Value(true),
+            schemaJson: const Value('{}'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _seedSpecies(DateTime now) async {
+    for (final item in SpeciesDict.items) {
+      final exists = await (select(species)..where((t) => t.code.equals(item.code)))
+          .getSingleOrNull();
+      if (exists != null) continue;
+      await into(species).insert(
+        SpeciesCompanion.insert(
+          code: item.code,
+          name: item.label,
+          isSystem: const Value(true),
+          sortOrder: Value(item.sort),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  Future<void> _seedEventTypes(DateTime now) async {
     for (final item in EventTypeDict.items) {
       await into(eventTypes).insert(
         EventTypesCompanion.insert(
@@ -48,7 +118,9 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
     }
+  }
 
+  Future<void> _seedSettings(DateTime now) async {
     await into(settings).insert(
       SettingsCompanion.insert(
         key: AppConstants.settingThemeMode,

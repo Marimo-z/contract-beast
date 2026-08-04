@@ -5,6 +5,7 @@ import 'backup_repository.dart';
 import 'event_repository.dart';
 import 'pet_repository.dart';
 import 'settings_repository.dart';
+import 'species_repository.dart';
 
 final petRepositoryProvider = Provider<PetRepository>((ref) {
   return PetRepository(ref.watch(databaseProvider));
@@ -20,4 +21,8 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   return BackupRepository(ref.watch(databaseProvider));
+});
+
+final speciesRepositoryProvider = Provider<SpeciesRepository>((ref) {
+  return SpeciesRepository(ref.watch(databaseProvider));
 });

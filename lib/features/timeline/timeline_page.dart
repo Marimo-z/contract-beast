@@ -52,7 +52,6 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
           FileHeaderBar(
             itemCode: 'SITE-LOG',
             title: '事件时间线',
-            subtitle: '站点事件日志',
             stamp: TextButton(
               onPressed: () => context.push('/events/new'),
               child: Text(

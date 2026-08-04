@@ -8,6 +8,7 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../settings/species_page.dart';
 
 class PetFormPage extends ConsumerStatefulWidget {
   const PetFormPage({super.key, this.petId});
@@ -23,14 +24,14 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   final _nameCtrl = TextEditingController();
   final _breedCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
-  final _speciesCtrl = TextEditingController();
 
   String _gender = 'unknown';
-  String _speciesCode = 'other';
+  String? _speciesCode;
   DateTime? _birthday;
   DateTime? _adoptedAt;
   Pet? _editing;
   bool _loading = false;
+  bool _loaded = false;
 
   bool get isEdit => widget.petId != null;
 
@@ -39,6 +40,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     super.initState();
     if (isEdit) {
       _load();
+    } else {
+      _loaded = true;
     }
   }
 
@@ -53,14 +56,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _gender = pet.gender;
       _birthday = pet.birthday;
       _adoptedAt = pet.adoptedAt;
-      final known = findDict(SpeciesDict.items, pet.species);
-      if (known != null) {
-        _speciesCode = known.code;
-        _speciesCtrl.text = '';
-      } else if (pet.species.isNotEmpty) {
-        _speciesCode = 'other';
-        _speciesCtrl.text = pet.species;
-      }
+      _speciesCode = pet.species.isEmpty ? null : pet.species;
+      _loaded = true;
     });
   }
 
@@ -69,19 +66,16 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     _nameCtrl.dispose();
     _breedCtrl.dispose();
     _noteCtrl.dispose();
-    _speciesCtrl.dispose();
     super.dispose();
   }
 
-  String get _resolvedSpecies {
-    if (_speciesCode == 'other' && _speciesCtrl.text.trim().isNotEmpty) {
-      return _speciesCtrl.text.trim();
-    }
-    return _speciesCode;
-  }
-
-  Future<void> _save() async {
+  Future<void> _save(List<SpeciesRow> species) async {
     if (!_formKey.currentState!.validate()) return;
+    final code = _speciesCode ?? (species.isEmpty ? null : species.first.code);
+    if (code == null) {
+      showAppSnack(context, '请先在「我的 → 物种管理」中添加物种');
+      return;
+    }
     setState(() => _loading = true);
     try {
       final repo = ref.read(petRepositoryProvider);
@@ -89,7 +83,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
         await repo.save(
           _editing!.copyWith(
             name: _nameCtrl.text.trim(),
-            species: _resolvedSpecies,
+            species: code,
             breed: Value(
               _breedCtrl.text.trim().isEmpty ? null : _breedCtrl.text.trim(),
             ),
@@ -108,7 +102,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       } else {
         final id = await repo.create(
           name: _nameCtrl.text.trim(),
-          species: _resolvedSpecies,
+          species: code,
           breed: _breedCtrl.text.trim().isEmpty ? null : _breedCtrl.text.trim(),
           gender: _gender,
           birthday: _birthday,
@@ -149,97 +143,109 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final speciesAsync = ref.watch(speciesListProvider);
+
+    if (!_loaded) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       body: Column(
         children: [
           FileHeaderBar(
             itemCode: isEdit ? 'EDIT-OBJECT' : 'NEW-OBJECT',
             title: isEdit ? '编辑档案' : '新建档案',
-            subtitle: '必填仅昵称，其余可稍后补充',
           ),
           Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-                children: [
-                  TextFormField(
-                    controller: _nameCtrl,
-                    decoration: const InputDecoration(labelText: '昵称 *'),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? '请填写昵称' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: _speciesCode,
-                    decoration: const InputDecoration(labelText: '物种'),
-                    items: [
-                      for (final item in SpeciesDict.items)
-                        DropdownMenuItem(
-                          value: item.code,
-                          child: Text(item.label),
+            child: speciesAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('$e')),
+              data: (species) {
+                final selected = (_speciesCode != null &&
+                        species.any((s) => s.code == _speciesCode))
+                    ? _speciesCode
+                    : (species.isEmpty ? null : species.first.code);
+
+                return Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    children: [
+                      TextFormField(
+                        controller: _nameCtrl,
+                        decoration: const InputDecoration(labelText: '昵称 *'),
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? '请填写昵称' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      if (species.isEmpty)
+                        const Text('暂无物种，请先到「我的 → 物种管理」添加。')
+                      else
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('species-$selected'),
+                          initialValue: selected,
+                          decoration: const InputDecoration(labelText: '物种 *'),
+                          items: [
+                            for (final item in species)
+                              DropdownMenuItem(
+                                value: item.code,
+                                child: Text(item.name),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _speciesCode = v),
                         ),
-                    ],
-                    onChanged: (v) =>
-                        setState(() => _speciesCode = v ?? 'other'),
-                  ),
-                  if (_speciesCode == 'other') ...[
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _speciesCtrl,
-                      decoration: const InputDecoration(labelText: '自定义物种'),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _breedCtrl,
-                    decoration: const InputDecoration(labelText: '品种'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: _gender,
-                    decoration: const InputDecoration(labelText: '性别'),
-                    items: [
-                      for (final item in GenderDict.items)
-                        DropdownMenuItem(
-                          value: item.code,
-                          child: Text(item.label),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _breedCtrl,
+                        decoration: const InputDecoration(labelText: '品种'),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _gender,
+                        decoration: const InputDecoration(labelText: '性别'),
+                        items: [
+                          for (final item in GenderDict.items)
+                            DropdownMenuItem(
+                              value: item.code,
+                              child: Text(item.label),
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _gender = v ?? 'unknown'),
+                      ),
+                      const SizedBox(height: 12),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('生日'),
+                        subtitle: Text(
+                          _birthday == null
+                              ? '未设置'
+                              : _birthday!.toIso8601String().split('T').first,
                         ),
+                        trailing: const Icon(Icons.calendar_today_outlined),
+                        onTap: () => _pickDate(birthday: true),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('到家日'),
+                        subtitle: Text(
+                          _adoptedAt == null
+                              ? '未设置'
+                              : _adoptedAt!.toIso8601String().split('T').first,
+                        ),
+                        trailing: const Icon(Icons.home_outlined),
+                        onTap: () => _pickDate(birthday: false),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _noteCtrl,
+                        maxLines: 4,
+                        decoration: const InputDecoration(labelText: '备注'),
+                      ),
                     ],
-                    onChanged: (v) =>
-                        setState(() => _gender = v ?? 'unknown'),
                   ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('生日'),
-                    subtitle: Text(
-                      _birthday == null
-                          ? '未设置'
-                          : _birthday!.toIso8601String().split('T').first,
-                    ),
-                    trailing: const Icon(Icons.calendar_today_outlined),
-                    onTap: () => _pickDate(birthday: true),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('到家日'),
-                    subtitle: Text(
-                      _adoptedAt == null
-                          ? '未设置'
-                          : _adoptedAt!.toIso8601String().split('T').first,
-                    ),
-                    trailing: const Icon(Icons.home_outlined),
-                    onTap: () => _pickDate(birthday: false),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _noteCtrl,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: '备注'),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -248,7 +254,13 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
-            onPressed: _loading ? null : _save,
+            onPressed: _loading
+                ? null
+                : () {
+                    final species =
+                        ref.read(speciesListProvider).valueOrNull ?? const [];
+                    _save(species);
+                  },
             child: Text(_loading ? '保存中…' : '保存档案'),
           ),
         ),

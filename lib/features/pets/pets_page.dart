@@ -10,6 +10,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/archive_card.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../settings/species_page.dart';
 
 final petsListProvider =
     StreamProvider.family<List<Pet>, bool>((ref, includeArchived) {
@@ -31,6 +32,10 @@ class _PetsPageState extends ConsumerState<PetsPage> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final petsAsync = ref.watch(petsListProvider(_showArchived));
+    final speciesMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.name,
+    };
 
     return Scaffold(
       body: Column(
@@ -63,7 +68,10 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                 final filtered = pets.where((p) {
                   if (_query.isEmpty) return true;
                   final q = _query.toLowerCase();
+                  final speciesName =
+                      (speciesMap[p.species] ?? p.species).toLowerCase();
                   return p.name.toLowerCase().contains(q) ||
+                      speciesName.contains(q) ||
                       p.species.toLowerCase().contains(q) ||
                       (p.breed?.toLowerCase().contains(q) ?? false);
                 }).toList();
@@ -87,9 +95,8 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final pet = filtered[index];
-                    final species =
-                        findDict(SpeciesDict.items, pet.species)?.label ??
-                            (pet.species.isEmpty ? '未分类' : pet.species);
+                    final species = speciesMap[pet.species] ??
+                        (pet.species.isEmpty ? '未分类' : pet.species);
                     final status =
                         findDict(PetStatusDict.items, pet.status)?.label ??
                             pet.status;

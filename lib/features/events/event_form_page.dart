@@ -54,24 +54,46 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
 
   Future<void> _bootstrap() async {
     final pets = await ref.read(petRepositoryProvider).watchPets().first;
-    final types = await ref.read(eventRepositoryProvider).allTypes();
     final latest = await ref.read(petRepositoryProvider).latestUsed();
     final unit = await ref
         .read(settingsRepositoryProvider)
         .get(AppConstants.settingWeightUnit, fallback: 'g');
     if (!mounted) return;
+
+    final petId =
+        widget.initialPetId ?? latest?.id ?? (pets.isEmpty ? null : pets.first.id);
+    final pet = pets.where((p) => p.id == petId).firstOrNull;
+    final types = pet == null || pet.species.isEmpty
+        ? await ref.read(eventRepositoryProvider).watchCommonTypes().first
+        : await ref.read(eventRepositoryProvider).typesForSpecies(pet.species);
+
     final preferred = widget.initialTypeCode ?? EventTypeDict.feed;
     final hasPreferred = types.any((t) => t.code == preferred);
+
     setState(() {
       _pets = pets;
       _types = types;
-      _petId =
-          widget.initialPetId ?? latest?.id ?? (pets.isEmpty ? null : pets.first.id);
+      _petId = petId;
       _typeCode = hasPreferred
           ? preferred
           : (types.isEmpty ? EventTypeDict.feed : types.first.code);
       _weightUnit = unit;
       _ready = true;
+    });
+  }
+
+  Future<void> _reloadTypesForPet(int? petId) async {
+    final pet = _pets.where((p) => p.id == petId).firstOrNull;
+    final types = pet == null || pet.species.isEmpty
+        ? await ref.read(eventRepositoryProvider).watchCommonTypes().first
+        : await ref.read(eventRepositoryProvider).typesForSpecies(pet.species);
+    if (!mounted) return;
+    setState(() {
+      _petId = petId;
+      _types = types;
+      if (!types.any((t) => t.code == _typeCode)) {
+        _typeCode = types.isEmpty ? EventTypeDict.feed : types.first.code;
+      }
     });
   }
 
@@ -112,7 +134,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         return {
           'title': _customTitleCtrl.text.trim().isEmpty
               ? (_types.where((t) => t.code == _typeCode).firstOrNull?.name ??
-                  '自定义记录')
+                  '其他记录')
               : _customTitleCtrl.text.trim(),
         };
     }
@@ -182,11 +204,11 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                       for (final p in _pets)
                         DropdownMenuItem(value: p.id, child: Text(p.name)),
                     ],
-                    onChanged: (v) => setState(() => _petId = v),
+                    onChanged: (v) => _reloadTypesForPet(v),
                   ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  key: ValueKey('type-$_typeCode-${_types.length}'),
+                  key: ValueKey('type-$_typeCode-${_types.map((e) => e.id).join()}'),
                   initialValue: _types.any((t) => t.code == _typeCode)
                       ? _typeCode
                       : (_types.isEmpty ? null : _types.first.code),

@@ -2,6 +2,7 @@ export 'dict_item.dart';
 
 import 'dict_item.dart';
 
+/// 系统预置物种种子（不含「其他」；用户自定义在设置中管理）
 abstract final class SpeciesDict {
   static const items = <DictItem>[
     DictItem(code: 'cat', label: '猫', sort: 10),
@@ -10,7 +11,6 @@ abstract final class SpeciesDict {
     DictItem(code: 'gecko', label: '守宫', sort: 40),
     DictItem(code: 'bird', label: '鸟', sort: 50),
     DictItem(code: 'turtle', label: '龟', sort: 60),
-    DictItem(code: 'other', label: '其他', sort: 90),
   ];
 }
 
@@ -42,14 +42,14 @@ abstract final class PetStatusDict {
   ];
 }
 
-/// 系统事件类型种子（与 DB event_types.code 对齐）
+/// 通用系统事件类型（speciesCode 为空）；不含旧的「自定义」
 abstract final class EventTypeDict {
   static const feed = 'feed';
   static const weight = 'weight';
   static const care = 'care';
   static const medical = 'medical';
   static const observe = 'observe';
-  static const custom = 'custom';
+  static const other = 'other';
 
   static const items = <DictItem>[
     DictItem(code: feed, label: '喂食', colorToken: 'accent.class', icon: 'restaurant', sort: 10),
@@ -57,8 +57,10 @@ abstract final class EventTypeDict {
     DictItem(code: care, label: '护理', colorToken: 'accent.class', icon: 'spa', sort: 30),
     DictItem(code: medical, label: '医疗', colorToken: 'accent.seal', icon: 'medical_services', sort: 40),
     DictItem(code: observe, label: '观察', colorToken: 'accent.class', icon: 'visibility', sort: 50),
-    DictItem(code: custom, label: '自定义', colorToken: 'stamp.archived', icon: 'edit_note', sort: 90),
+    DictItem(code: other, label: '其他', colorToken: 'stamp.archived', icon: 'more_horiz', sort: 90),
   ];
+
+  static bool isCommon(String code) => items.any((e) => e.code == code);
 }
 
 abstract final class WeightUnitDict {

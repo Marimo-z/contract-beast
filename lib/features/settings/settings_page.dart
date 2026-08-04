@@ -56,7 +56,7 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '导入备份',
-      message: '将按 id 合并（upsert）宠物、事件类型、事件与设置。不会清空现有未冲突数据。确认继续？',
+      message: '将按 id 合并（upsert）物种、宠物、事件类型、事件与设置。确认继续？',
       confirmLabel: '选择文件',
     );
     if (!confirmed) return;
@@ -82,7 +82,7 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         showAppSnack(
           context,
-          '导入完成：宠物 ${summary.pets} / 类型 ${summary.eventTypes} / 事件 ${summary.events} / 设置 ${summary.settings}',
+          '导入完成：物种 ${summary.species} / 宠物 ${summary.pets} / 类型 ${summary.eventTypes} / 事件 ${summary.events} / 设置 ${summary.settings}',
         );
       }
     } catch (e) {
@@ -109,7 +109,6 @@ class SettingsPage extends ConsumerWidget {
           const FileHeaderBar(
             itemCode: 'SITE-SETTINGS',
             title: '我的',
-            subtitle: '主题 · 单位 · 备份 · 自定义类型',
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -214,33 +213,34 @@ class SettingsPage extends ConsumerWidget {
                         icon: const Icon(Icons.download_outlined),
                         label: const Text('导入 JSON'),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '首版备份含宠物、事件类型、事件与设置；图片文件不打包。',
-                        style: TextStyle(
-                          color: colors.textMuted,
-                          fontSize: 12,
-                          height: 1.4,
-                        ),
-                      ),
                     ],
                   ),
                 ),
                 SectionBlock(
-                  title: '事件类型',
-                  englishTitle: 'Event Types',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('管理自定义事件类型'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/settings/event-types'),
+                  title: '字典管理',
+                  englishTitle: 'Dictionaries',
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('物种管理'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/settings/species'),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('自定义事件类型'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/settings/event-types'),
+                      ),
+                    ],
                   ),
                 ),
                 SectionBlock(
                   title: '关于',
                   englishTitle: 'About',
                   child: Text(
-                    '${AppConstants.appName}\n本地优先 · 离线可用 · 无账号\n复古档案 / SCP 文档风格',
+                    AppConstants.appName,
                     style: TextStyle(
                       color: colors.textMuted,
                       height: 1.5,

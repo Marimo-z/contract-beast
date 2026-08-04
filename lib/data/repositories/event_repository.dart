@@ -81,15 +81,56 @@ class EventRepository {
         .watch();
   }
 
-  Stream<List<EventType>> watchCustomTypes() {
+  /// 通用事件类型（系统 + speciesCode 为空）
+  Stream<List<EventType>> watchCommonTypes() {
     return (_db.select(_db.eventTypes)
-          ..where((t) => t.isSystem.equals(false))
-          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+          ..where((t) => t.isSystem.equals(true) & t.speciesCode.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .watch();
+  }
+
+  /// 某物种可用：通用系统类型 + 绑定该物种的自定义类型
+  Stream<List<EventType>> watchTypesForSpecies(String speciesCode) {
+    return (_db.select(_db.eventTypes)
+          ..where(
+            (t) =>
+                (t.isSystem.equals(true) & t.speciesCode.isNull()) |
+                (t.isSystem.equals(false) & t.speciesCode.equals(speciesCode)),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.isSystem),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .watch();
+  }
+
+  Future<List<EventType>> typesForSpecies(String speciesCode) {
+    return (_db.select(_db.eventTypes)
+          ..where(
+            (t) =>
+                (t.isSystem.equals(true) & t.speciesCode.isNull()) |
+                (t.isSystem.equals(false) & t.speciesCode.equals(speciesCode)),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.isSystem),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+  }
+
+  Stream<List<EventType>> watchCustomTypes({String? speciesCode}) {
+    final query = _db.select(_db.eventTypes)
+      ..where((t) => t.isSystem.equals(false));
+    if (speciesCode != null) {
+      query.where((t) => t.speciesCode.equals(speciesCode));
+    }
+    query.orderBy([(t) => OrderingTerm.desc(t.updatedAt)]);
+    return query.watch();
   }
 
   Future<int> createCustomType({
     required String name,
+    required String speciesCode,
     String? icon,
   }) async {
     final now = DateTime.now();
@@ -101,6 +142,7 @@ class EventRepository {
             icon: Value(icon ?? 'edit_note'),
             color: const Value('stamp.archived'),
             isSystem: const Value(false),
+            speciesCode: Value(speciesCode),
             schemaJson: const Value('{}'),
             createdAt: now,
             updatedAt: now,

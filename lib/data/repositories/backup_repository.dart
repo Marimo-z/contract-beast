@@ -14,12 +14,14 @@ class BackupResult {
     required this.eventTypes,
     required this.events,
     required this.settings,
+    required this.species,
   });
 
   final int pets;
   final int eventTypes;
   final int events;
   final int settings;
+  final int species;
 }
 
 class BackupRepository {
@@ -27,18 +29,20 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
     final eventTypes = await _db.select(_db.eventTypes).get();
     final events = await _db.select(_db.events).get();
     final settings = await _db.select(_db.settings).get();
+    final speciesRows = await _db.select(_db.species).get();
 
     return {
       'app': 'contract_beast',
       'version': schemaVersion,
       'exportedAt': DateTime.now().toIso8601String(),
+      'species': speciesRows.map(_speciesToJson).toList(),
       'pets': pets.map(_petToJson).toList(),
       'eventTypes': eventTypes.map(_eventTypeToJson).toList(),
       'events': events.map(_eventToJson).toList(),
@@ -64,6 +68,8 @@ class BackupRepository {
       throw const FormatException('不是契约兽备份文件');
     }
 
+    final speciesRows = (decoded['species'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
     final pets = (decoded['pets'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final eventTypes = (decoded['eventTypes'] as List? ?? const [])
@@ -74,6 +80,20 @@ class BackupRepository {
         .cast<Map<String, dynamic>>();
 
     await _db.transaction(() async {
+      for (final row in speciesRows) {
+        await _db.into(_db.species).insertOnConflictUpdate(
+              SpeciesCompanion(
+                id: Value(row['id'] as int),
+                code: Value(row['code'] as String),
+                name: Value(row['name'] as String),
+                isSystem: Value(row['isSystem'] as bool? ?? false),
+                sortOrder: Value(row['sortOrder'] as int? ?? 0),
+                createdAt: Value(_parseDate(row['createdAt'])),
+                updatedAt: Value(_parseDate(row['updatedAt'])),
+              ),
+            );
+      }
+
       for (final row in eventTypes) {
         await _db.into(_db.eventTypes).insertOnConflictUpdate(
               EventTypesCompanion(
@@ -83,6 +103,7 @@ class BackupRepository {
                 icon: Value(row['icon'] as String?),
                 color: Value(row['color'] as String?),
                 isSystem: Value(row['isSystem'] as bool? ?? false),
+                speciesCode: Value(row['speciesCode'] as String?),
                 schemaJson: Value(row['schemaJson'] as String? ?? '{}'),
                 createdAt: Value(_parseDate(row['createdAt'])),
                 updatedAt: Value(_parseDate(row['updatedAt'])),
@@ -142,12 +163,23 @@ class BackupRepository {
       eventTypes: eventTypes.length,
       events: events.length,
       settings: settings.length,
+      species: speciesRows.length,
     );
   }
 
   Future<BackupResult> importFromFile(File file) {
     return file.readAsString().then(importFromJsonString);
   }
+
+  Map<String, dynamic> _speciesToJson(SpeciesRow row) => {
+        'id': row.id,
+        'code': row.code,
+        'name': row.name,
+        'isSystem': row.isSystem,
+        'sortOrder': row.sortOrder,
+        'createdAt': row.createdAt.toIso8601String(),
+        'updatedAt': row.updatedAt.toIso8601String(),
+      };
 
   Map<String, dynamic> _petToJson(Pet pet) => {
         'id': pet.id,
@@ -171,6 +203,7 @@ class BackupRepository {
         'icon': type.icon,
         'color': type.color,
         'isSystem': type.isSystem,
+        'speciesCode': type.speciesCode,
         'schemaJson': type.schemaJson,
         'createdAt': type.createdAt.toIso8601String(),
         'updatedAt': type.updatedAt.toIso8601String(),

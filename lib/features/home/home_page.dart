@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme/app_colors.dart';
-import '../../core/dicts/app_dicts.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
@@ -15,6 +13,7 @@ import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
+import '../settings/species_page.dart';
 
 final _homePetsProvider = StreamProvider<List<Pet>>((ref) {
   return ref.watch(petRepositoryProvider).watchPets();
@@ -24,14 +23,22 @@ final _homeEventsProvider = StreamProvider<List<EventWithMeta>>((ref) {
   return ref.watch(eventRepositoryProvider).watchTimeline();
 });
 
+final _commonTypesProvider = StreamProvider<List<EventType>>((ref) {
+  return ref.watch(eventRepositoryProvider).watchCommonTypes();
+});
+
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
     final petsAsync = ref.watch(_homePetsProvider);
     final eventsAsync = ref.watch(_homeEventsProvider);
+    final typesAsync = ref.watch(_commonTypesProvider);
+    final speciesMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.name,
+    };
     final today = DateFormat('yyyy-MM-dd EEEE', 'zh_CN').format(DateTime.now());
 
     return Scaffold(
@@ -48,11 +55,6 @@ class HomePage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '今日可记录喂食、体重与观察。数据仅保存在本机。',
-                  style: TextStyle(color: colors.textMuted, height: 1.4),
-                ),
-                const SizedBox(height: 20),
                 SectionBlock(
                   title: '收容对象',
                   englishTitle: 'Active Objects',
@@ -77,14 +79,13 @@ class HomePage extends ConsumerWidget {
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
                           itemBuilder: (context, index) {
                             final pet = pets[index];
-                            final species =
-                                findDict(SpeciesDict.items, pet.species)?.label ??
-                                    (pet.species.isEmpty ? '未分类' : pet.species);
+                            final speciesLabel = speciesMap[pet.species] ??
+                                (pet.species.isEmpty ? '未分类' : pet.species);
                             return ArchiveCard(
                               width: 220,
                               code: formatPetCode(pet.id),
                               name: pet.name,
-                              speciesLabel: species,
+                              speciesLabel: speciesLabel,
                               onTap: () => context.go('/pets/${pet.id}'),
                             );
                           },
@@ -98,8 +99,13 @@ class HomePage extends ConsumerWidget {
                 SectionBlock(
                   title: '快捷记录',
                   englishTitle: 'Quick Record',
-                  child: QuickRecordRow(
-                    onRecord: (code) => context.push('/events/new?type=$code'),
+                  child: typesAsync.when(
+                    data: (types) => QuickRecordRow(
+                      types: types,
+                      onRecord: (code) => context.push('/events/new?type=$code'),
+                    ),
+                    loading: () => const LinearProgressIndicator(),
+                    error: (e, _) => Text('$e'),
                   ),
                 ),
                 SectionBlock(
@@ -110,9 +116,8 @@ class HomePage extends ConsumerWidget {
                       if (events.isEmpty) {
                         return EmptyDossier(
                           message: '暂无事件。用上方快捷按钮记下第一条。',
-                          actionLabel: '记录喂食',
-                          onAction: () =>
-                              context.push('/events/new?type=feed'),
+                          actionLabel: '记一笔',
+                          onAction: () => context.push('/events/new'),
                         );
                       }
                       return Column(
