@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
 class PetFormPage extends ConsumerStatefulWidget {
@@ -101,9 +102,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
           ),
         );
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('已保存')),
-          );
+          showAppSnack(context, '已保存');
           context.pop();
         }
       } else {
@@ -117,11 +116,13 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         );
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('档案已建立')),
-          );
+          showAppSnack(context, '档案已建立');
           context.go('/pets/$id');
         }
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppSnack(context, '保存失败：$e');
       }
     } finally {
       if (mounted) setState(() => _loading = false);

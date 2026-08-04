@@ -8,6 +8,7 @@ import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
 class EventFormPage extends ConsumerStatefulWidget {
@@ -119,9 +120,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
 
   Future<void> _save() async {
     if (_petId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先创建宠物档案')),
-      );
+      showAppSnack(context, '请先创建宠物档案');
       return;
     }
     setState(() => _loading = true);
@@ -137,10 +136,12 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             payload: payload,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已记录')),
-        );
+        showAppSnack(context, '已记录');
         context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppSnack(context, '保存失败：$e');
       }
     } finally {
       if (mounted) setState(() => _loading = false);

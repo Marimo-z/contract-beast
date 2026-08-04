@@ -8,6 +8,7 @@ import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/object_class_stamp.dart';
@@ -199,30 +200,22 @@ class PetDetailPage extends ConsumerWidget {
                     if (pet.status == PetStatusDict.active)
                       OutlinedButton(
                         onPressed: () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('归档档案'),
-                              content: const Text('归档后默认列表将隐藏该宠物，可稍后在归档中查看。'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('取消'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  child: const Text('确认归档'),
-                                ),
-                              ],
-                            ),
+                          final ok = await showAppConfirm(
+                            context,
+                            title: '归档档案',
+                            message: '归档后默认列表将隐藏该宠物，可稍后在归档中查看。',
+                            confirmLabel: '确认归档',
                           );
-                          if (ok == true) {
+                          if (!ok) return;
+                          try {
                             await ref.read(petRepositoryProvider).archive(petId);
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('已归档')),
-                              );
+                              showAppSnack(context, '已归档');
                               context.go('/pets');
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              showAppSnack(context, '归档失败：$e');
                             }
                           }
                         },

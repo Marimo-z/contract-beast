@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
@@ -80,36 +81,22 @@ class _CustomEventTypesPageState extends ConsumerState<CustomEventTypesPage> {
   }
 
   Future<void> _delete(EventType type) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除类型'),
-        content: Text('确认删除「${type.name}」？若仍有事件引用将无法删除。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+    final ok = await showAppConfirm(
+      context,
+      title: '删除类型',
+      message: '确认删除「${type.name}」？若仍有事件引用将无法删除。',
+      confirmLabel: '删除',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ref.read(eventRepositoryProvider).deleteCustomType(type.id);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已删除')),
-        );
+        showAppSnack(context, '已删除');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
-        );
+        showAppSnack(context, '$e');
       }
     }
   }

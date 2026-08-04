@@ -23,7 +23,12 @@ class FileHeaderBar extends StatelessWidget {
     final colors = context.appColors;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        14 + MediaQuery.paddingOf(context).top,
+        16,
+        14,
+      ),
       decoration: BoxDecoration(
         color: colors.header,
         border: Border(bottom: BorderSide(color: colors.accentSeal, width: 3)),

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme/app_colors.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/object_class_stamp.dart';
 import '../../shared/widgets/section_block.dart';
@@ -100,32 +101,25 @@ class EventDetailPage extends ConsumerWidget {
                         side: BorderSide(color: colors.accentSeal),
                       ),
                       onPressed: () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: const Text('删除事件'),
-                            content: const Text('删除后可从备份恢复前的数据中找回。确认删除？'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('取消'),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text('删除'),
-                              ),
-                            ],
-                          ),
+                        final ok = await showAppConfirm(
+                          context,
+                          title: '删除事件',
+                          message: '删除后可从备份恢复前的数据中找回。确认删除？',
+                          confirmLabel: '删除',
+                          destructive: true,
                         );
-                        if (ok == true) {
+                        if (!ok) return;
+                        try {
                           await ref
                               .read(eventRepositoryProvider)
                               .softDelete(eventId);
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('已删除')),
-                            );
+                            showAppSnack(context, '已删除');
                             context.pop();
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            showAppSnack(context, '删除失败：$e');
                           }
                         }
                       },

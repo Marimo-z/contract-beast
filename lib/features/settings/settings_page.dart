@@ -10,6 +10,7 @@ import '../../app/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
 import 'theme_controller.dart';
@@ -42,40 +43,23 @@ class SettingsPage extends ConsumerWidget {
         ),
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已导出：${file.path}')),
-        );
+        showAppSnack(context, '已导出：${file.path}');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出失败：$e')),
-        );
+        showAppSnack(context, '导出失败：$e');
       }
     }
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('导入备份'),
-        content: const Text(
-          '将按 id 合并（upsert）宠物、事件类型、事件与设置。不会清空现有未冲突数据。确认继续？',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('选择文件'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirm(
+      context,
+      title: '导入备份',
+      message: '将按 id 合并（upsert）宠物、事件类型、事件与设置。不会清空现有未冲突数据。确认继续？',
+      confirmLabel: '选择文件',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -86,9 +70,7 @@ class SettingsPage extends ConsumerWidget {
     final path = result.files.single.path;
     if (path == null) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('无法读取所选文件路径')),
-        );
+        showAppSnack(context, '无法读取所选文件路径');
       }
       return;
     }
@@ -98,19 +80,14 @@ class SettingsPage extends ConsumerWidget {
           .read(backupRepositoryProvider)
           .importFromFile(File(path));
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '导入完成：宠物 ${summary.pets} / 类型 ${summary.eventTypes} / 事件 ${summary.events} / 设置 ${summary.settings}',
-            ),
-          ),
+        showAppSnack(
+          context,
+          '导入完成：宠物 ${summary.pets} / 类型 ${summary.eventTypes} / 事件 ${summary.events} / 设置 ${summary.settings}',
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导入失败：$e')),
-        );
+        showAppSnack(context, '导入失败：$e');
       }
     }
   }

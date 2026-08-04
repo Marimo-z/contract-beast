@@ -108,9 +108,11 @@ class HomePage extends ConsumerWidget {
                   child: eventsAsync.when(
                     data: (events) {
                       if (events.isEmpty) {
-                        return Text(
-                          '暂无事件。点上方快捷按钮记下第一条。',
-                          style: TextStyle(color: colors.textMuted),
+                        return EmptyDossier(
+                          message: '暂无事件。用上方快捷按钮记下第一条。',
+                          actionLabel: '记录喂食',
+                          onAction: () =>
+                              context.push('/events/new?type=feed'),
                         );
                       }
                       return Column(
@@ -131,7 +133,7 @@ class HomePage extends ConsumerWidget {
                       );
                     },
                     loading: () => const CircularProgressIndicator(),
-                    error: (e, _) => Text('$e'),
+                    error: (e, _) => Text('加载失败：$e'),
                   ),
                 ),
               ],
