@@ -8,6 +8,7 @@ import '../features/home/home_page.dart';
 import '../features/pets/pet_detail_page.dart';
 import '../features/pets/pet_form_page.dart';
 import '../features/pets/pets_page.dart';
+import '../features/settings/custom_event_types_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/timeline/timeline_page.dart';
 import '../app/theme/app_colors.dart';
@@ -75,6 +76,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'event-types',
+                    builder: (context, state) => const CustomEventTypesPage(),
+                  ),
+                ],
               ),
             ],
           ),

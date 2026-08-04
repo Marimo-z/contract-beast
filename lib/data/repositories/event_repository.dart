@@ -75,6 +75,69 @@ class EventRepository {
         .get();
   }
 
+  Stream<List<EventType>> watchTypes() {
+    return (_db.select(_db.eventTypes)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .watch();
+  }
+
+  Stream<List<EventType>> watchCustomTypes() {
+    return (_db.select(_db.eventTypes)
+          ..where((t) => t.isSystem.equals(false))
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .watch();
+  }
+
+  Future<int> createCustomType({
+    required String name,
+    String? icon,
+  }) async {
+    final now = DateTime.now();
+    final code = 'custom_${now.millisecondsSinceEpoch}';
+    return _db.into(_db.eventTypes).insert(
+          EventTypesCompanion.insert(
+            code: code,
+            name: name.trim(),
+            icon: Value(icon ?? 'edit_note'),
+            color: const Value('stamp.archived'),
+            isSystem: const Value(false),
+            schemaJson: const Value('{}'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+  }
+
+  Future<void> renameCustomType(int id, String name) async {
+    final row = await (_db.select(_db.eventTypes)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null || row.isSystem) {
+      throw StateError('系统事件类型不可修改');
+    }
+    await (_db.update(_db.eventTypes)..where((t) => t.id.equals(id))).write(
+      EventTypesCompanion(
+        name: Value(name.trim()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> deleteCustomType(int id) async {
+    final row = await (_db.select(_db.eventTypes)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null || row.isSystem) {
+      throw StateError('系统事件类型不可删除');
+    }
+    final used = await (_db.select(_db.events)
+          ..where((t) => t.eventTypeId.equals(id) & t.deletedAt.isNull())
+          ..limit(1))
+        .get();
+    if (used.isNotEmpty) {
+      throw StateError('仍有事件使用该类型，无法删除');
+    }
+    await (_db.delete(_db.eventTypes)..where((t) => t.id.equals(id))).go();
+  }
+
   Future<Event?> getById(int id) {
     return (_db.select(_db.events)..where((t) => t.id.equals(id))).getSingleOrNull();
   }

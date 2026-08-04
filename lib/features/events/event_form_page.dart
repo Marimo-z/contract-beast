@@ -1,7 +1,9 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
@@ -30,8 +32,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   final _careCtrl = TextEditingController();
   final _medicineCtrl = TextEditingController();
   final _moodCtrl = TextEditingController();
+  final _customTitleCtrl = TextEditingController();
 
   List<Pet> _pets = [];
+  List<EventType> _types = [];
   int? _petId;
   String _typeCode = EventTypeDict.feed;
   DateTime _occurredAt = DateTime.now();
@@ -48,18 +52,23 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   }
 
   Future<void> _bootstrap() async {
-    final pets = await ref
-        .read(petRepositoryProvider)
-        .watchPets()
-        .first;
+    final pets = await ref.read(petRepositoryProvider).watchPets().first;
+    final types = await ref.read(eventRepositoryProvider).allTypes();
     final latest = await ref.read(petRepositoryProvider).latestUsed();
     final unit = await ref
         .read(settingsRepositoryProvider)
-        .get('weight_unit', fallback: 'g');
+        .get(AppConstants.settingWeightUnit, fallback: 'g');
     if (!mounted) return;
+    final preferred = widget.initialTypeCode ?? EventTypeDict.feed;
+    final hasPreferred = types.any((t) => t.code == preferred);
     setState(() {
       _pets = pets;
-      _petId = widget.initialPetId ?? latest?.id ?? (pets.isEmpty ? null : pets.first.id);
+      _types = types;
+      _petId =
+          widget.initialPetId ?? latest?.id ?? (pets.isEmpty ? null : pets.first.id);
+      _typeCode = hasPreferred
+          ? preferred
+          : (types.isEmpty ? EventTypeDict.feed : types.first.code);
       _weightUnit = unit;
       _ready = true;
     });
@@ -74,6 +83,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     _careCtrl.dispose();
     _medicineCtrl.dispose();
     _moodCtrl.dispose();
+    _customTitleCtrl.dispose();
     super.dispose();
   }
 
@@ -98,7 +108,12 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       case EventTypeDict.observe:
         return {'mood': _moodCtrl.text.trim()};
       default:
-        return {};
+        return {
+          'title': _customTitleCtrl.text.trim().isEmpty
+              ? (_types.where((t) => t.code == _typeCode).firstOrNull?.name ??
+                  '自定义记录')
+              : _customTitleCtrl.text.trim(),
+        };
     }
   }
 
@@ -138,8 +153,11 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final typeLabel =
-        findDict(EventTypeDict.items, _typeCode)?.label ?? _typeCode;
+    final typeLabel = _types
+            .where((t) => t.code == _typeCode)
+            .map((t) => t.name)
+            .firstOrNull ??
+        _typeCode;
 
     return Scaffold(
       body: Column(
@@ -167,13 +185,16 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                   ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  initialValue: _typeCode,
+                  key: ValueKey('type-$_typeCode-${_types.length}'),
+                  initialValue: _types.any((t) => t.code == _typeCode)
+                      ? _typeCode
+                      : (_types.isEmpty ? null : _types.first.code),
                   decoration: const InputDecoration(labelText: '事件类型'),
                   items: [
-                    for (final item in EventTypeDict.items)
+                    for (final item in _types)
                       DropdownMenuItem(
                         value: item.code,
-                        child: Text(item.label),
+                        child: Text(item.name),
                       ),
                   ],
                   onChanged: (v) =>
@@ -284,7 +305,12 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           ),
         ];
       default:
-        return const [];
+        return [
+          TextField(
+            controller: _customTitleCtrl,
+            decoration: const InputDecoration(labelText: '摘要标题'),
+          ),
+        ];
     }
   }
 }

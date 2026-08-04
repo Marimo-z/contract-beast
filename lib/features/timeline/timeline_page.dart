@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
-import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
@@ -23,6 +22,10 @@ final filteredTimelineProvider =
 
 final petsForFilterProvider = StreamProvider<List<Pet>>((ref) {
   return ref.watch(petRepositoryProvider).watchPets(includeArchived: true);
+});
+
+final eventTypesForFilterProvider = StreamProvider<List<EventType>>((ref) {
+  return ref.watch(eventRepositoryProvider).watchTypes();
 });
 
 class TimelinePage extends ConsumerStatefulWidget {
@@ -123,6 +126,7 @@ class _FilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final petsAsync = ref.watch(petsForFilterProvider);
+    final typesAsync = ref.watch(eventTypesForFilterProvider);
     return Row(
       children: [
         Expanded(
@@ -144,16 +148,20 @@ class _FilterBar extends ConsumerWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: DropdownButtonFormField<String?>(
-            key: ValueKey('type-$typeCode'),
-            initialValue: typeCode,
-            decoration: const InputDecoration(labelText: '类型'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('全部')),
-              for (final item in EventTypeDict.items)
-                DropdownMenuItem(value: item.code, child: Text(item.label)),
-            ],
-            onChanged: onTypeChanged,
+          child: typesAsync.when(
+            data: (types) => DropdownButtonFormField<String?>(
+              key: ValueKey('type-$typeCode-${types.length}'),
+              initialValue: typeCode,
+              decoration: const InputDecoration(labelText: '类型'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('全部')),
+                for (final item in types)
+                  DropdownMenuItem(value: item.code, child: Text(item.name)),
+              ],
+              onChanged: onTypeChanged,
+            ),
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
           ),
         ),
       ],
