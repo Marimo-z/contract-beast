@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +34,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(eventTypes, eventTypes.speciesCode);
             await _migrateV2Data();
           }
+          if (from < 3) {
+            await _seedSpeciesEventTypes(DateTime.now());
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -44,6 +47,7 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now();
     await _seedSpecies(now);
     await _seedEventTypes(now);
+    await _seedSpeciesEventTypes(now);
     await _seedSettings(now);
   }
 
@@ -105,6 +109,10 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _seedEventTypes(DateTime now) async {
     for (final item in EventTypeDict.items) {
+      final exists = await (select(eventTypes)
+            ..where((t) => t.code.equals(item.code)))
+          .getSingleOrNull();
+      if (exists != null) continue;
       await into(eventTypes).insert(
         EventTypesCompanion.insert(
           code: item.code,
@@ -112,6 +120,29 @@ class AppDatabase extends _$AppDatabase {
           icon: Value(item.icon),
           color: Value(item.colorToken),
           isSystem: const Value(true),
+          schemaJson: const Value('{}'),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  /// 物种默认自定义事件（可在「自定义事件类型」中改删）
+  Future<void> _seedSpeciesEventTypes(DateTime now) async {
+    for (final item in SpeciesEventTypeDict.items) {
+      final exists = await (select(eventTypes)
+            ..where((t) => t.code.equals(item.code)))
+          .getSingleOrNull();
+      if (exists != null) continue;
+      await into(eventTypes).insert(
+        EventTypesCompanion.insert(
+          code: item.code,
+          name: item.name,
+          icon: Value(item.icon),
+          color: const Value('stamp.archived'),
+          isSystem: const Value(false),
+          speciesCode: Value(item.speciesCode),
           schemaJson: const Value('{}'),
           createdAt: now,
           updatedAt: now,

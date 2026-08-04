@@ -22,6 +22,9 @@ class QuickRecordRow extends StatelessWidget {
       'medical_services' => Icons.medical_services_outlined,
       'visibility' => Icons.visibility_outlined,
       'more_horiz' => Icons.more_horiz,
+      'autorenew' => Icons.autorenew,
+      'directions_walk' => Icons.directions_walk_outlined,
+      'wb_sunny' => Icons.wb_sunny_outlined,
       _ => Icons.edit_note_outlined,
     };
   }

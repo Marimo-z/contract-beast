@@ -61,7 +61,6 @@ class SpeciesRepository {
     final row = await (_db.select(_db.species)..where((t) => t.id.equals(id)))
         .getSingleOrNull();
     if (row == null) return;
-    if (row.isSystem) throw StateError('系统物种不可删除');
 
     final usedPets = await (_db.select(_db.pets)
           ..where((t) => t.species.equals(row.code))
@@ -71,14 +70,25 @@ class SpeciesRepository {
       throw StateError('仍有宠物使用该物种，无法删除');
     }
 
-    final usedTypes = await (_db.select(_db.eventTypes)
-          ..where((t) => t.speciesCode.equals(row.code))
-          ..limit(1))
+    final boundTypes = await (_db.select(_db.eventTypes)
+          ..where((t) => t.speciesCode.equals(row.code)))
         .get();
-    if (usedTypes.isNotEmpty) {
-      throw StateError('仍有自定义事件类型绑定该物种，无法删除');
+    for (final type in boundTypes) {
+      final used = await (_db.select(_db.events)
+            ..where((t) => t.eventTypeId.equals(type.id) & t.deletedAt.isNull())
+            ..limit(1))
+          .get();
+      if (used.isNotEmpty) {
+        throw StateError('仍有事件使用该物种的「${type.name}」类型，无法删除');
+      }
     }
 
-    await (_db.delete(_db.species)..where((t) => t.id.equals(id))).go();
+    await _db.transaction(() async {
+      for (final type in boundTypes) {
+        await (_db.delete(_db.eventTypes)..where((t) => t.id.equals(type.id)))
+            .go();
+      }
+      await (_db.delete(_db.species)..where((t) => t.id.equals(id))).go();
+    });
   }
 }

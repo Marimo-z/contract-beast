@@ -2,7 +2,7 @@ export 'dict_item.dart';
 
 import 'dict_item.dart';
 
-/// 系统预置物种种子（不含「其他」；用户自定义在设置中管理）
+/// 系统预置物种种子（不含「其他」；写入 DB 后可在「我的」中增删改）
 abstract final class SpeciesDict {
   static const items = <DictItem>[
     DictItem(code: 'cat', label: '猫', sort: 10),
@@ -12,6 +12,74 @@ abstract final class SpeciesDict {
     DictItem(code: 'bird', label: '鸟', sort: 50),
     DictItem(code: 'turtle', label: '龟', sort: 60),
   ];
+}
+
+/// 按物种预置的默认「自定义」事件类型（isSystem=false，绑定 speciesCode）
+abstract final class SpeciesEventTypeDict {
+  static const items = <SpeciesEventTypeSeed>[
+    SpeciesEventTypeSeed(
+      code: 'cat_groom',
+      name: '梳毛',
+      speciesCode: 'cat',
+      icon: 'spa',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'cat_deworm',
+      name: '驱虫',
+      speciesCode: 'cat',
+      icon: 'medical_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'dog_walk',
+      name: '遛狗',
+      speciesCode: 'dog',
+      icon: 'directions_walk',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'dog_deworm',
+      name: '驱虫',
+      speciesCode: 'dog',
+      icon: 'medical_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'snake_shed',
+      name: '蜕皮',
+      speciesCode: 'snake',
+      icon: 'autorenew',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'gecko_shed',
+      name: '蜕皮',
+      speciesCode: 'gecko',
+      icon: 'autorenew',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'bird_molt',
+      name: '换羽',
+      speciesCode: 'bird',
+      icon: 'spa',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'turtle_bask',
+      name: '晒背',
+      speciesCode: 'turtle',
+      icon: 'wb_sunny',
+    ),
+  ];
+}
+
+class SpeciesEventTypeSeed {
+  const SpeciesEventTypeSeed({
+    required this.code,
+    required this.name,
+    required this.speciesCode,
+    this.icon,
+  });
+
+  final String code;
+  final String name;
+  final String speciesCode;
+  final String? icon;
 }
 
 abstract final class GenderDict {

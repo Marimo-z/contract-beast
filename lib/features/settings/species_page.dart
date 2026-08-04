@@ -84,14 +84,10 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
   }
 
   Future<void> _delete(SpeciesRow row) async {
-    if (row.isSystem) {
-      showAppSnack(context, '系统物种不可删除');
-      return;
-    }
     final ok = await showAppConfirm(
       context,
       title: '删除物种',
-      message: '确认删除「${row.name}」？',
+      message: '确认删除「${row.name}」？未使用的绑定事件类型会一并删除。',
       confirmLabel: '删除',
       destructive: true,
     );
@@ -144,7 +140,7 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                       child: ListTile(
                         title: Text(row.name),
                         subtitle: Text(
-                          row.isSystem ? '系统' : '自定义',
+                          row.isSystem ? '预置' : '自定义',
                           style: TextStyle(
                             color: colors.textMuted,
                             fontSize: 12,
@@ -158,15 +154,14 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                               onPressed: () => _rename(row),
                               icon: const Icon(Icons.edit_outlined),
                             ),
-                            if (!row.isSystem)
-                              IconButton(
-                                tooltip: '删除',
-                                onPressed: () => _delete(row),
-                                icon: Icon(
-                                  Icons.delete_outline,
-                                  color: colors.accentSeal,
-                                ),
+                            IconButton(
+                              tooltip: '删除',
+                              onPressed: () => _delete(row),
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: colors.accentSeal,
                               ),
+                            ),
                           ],
                         ),
                       ),
