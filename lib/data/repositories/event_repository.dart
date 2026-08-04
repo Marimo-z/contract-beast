@@ -224,10 +224,14 @@ class EventRepository {
     switch (typeCode) {
       case EventTypeDict.feed:
         final food = payload['food']?.toString() ?? '喂食';
-        final amount = payload['amount'];
-        final unit = payload['unit']?.toString() ?? '';
-        if (amount != null) return '$food $amount$unit';
-        return food;
+        final amount = payload['amount']?.toString().trim() ?? '';
+        final amountUnit = payload['unit']?.toString() ?? '';
+        final mass = payload['mass']?.toString().trim() ?? '';
+        final massUnit = payload['massUnit']?.toString() ?? 'g';
+        final parts = <String>[food];
+        if (amount.isNotEmpty) parts.add('$amount$amountUnit');
+        if (mass.isNotEmpty) parts.add('$mass$massUnit');
+        return parts.join(' · ');
       case EventTypeDict.weight:
         final value = payload['value'];
         final unit = payload['unit']?.toString() ?? 'g';

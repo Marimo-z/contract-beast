@@ -11,7 +11,32 @@ void main() {
           'amount': '1',
           'unit': '只',
         }),
-        '老鼠 1只',
+        '老鼠 · 1只',
+      );
+    });
+
+    test('feed with amount and mass', () {
+      expect(
+        EventRepository.buildSummary(EventTypeDict.feed, {
+          'food': '鸡胸',
+          'amount': '2',
+          'unit': '',
+          'mass': '50',
+          'massUnit': 'g',
+        }),
+        '鸡胸 · 2 · 50g',
+      );
+    });
+
+    test('feed with mass only', () {
+      expect(
+        EventRepository.buildSummary(EventTypeDict.feed, {
+          'food': '猫粮',
+          'amount': '',
+          'mass': '30',
+          'massUnit': 'g',
+        }),
+        '猫粮 · 30g',
       );
     });
 

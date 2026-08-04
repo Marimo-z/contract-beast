@@ -29,6 +29,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   final _noteCtrl = TextEditingController();
   final _foodCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
+  final _massCtrl = TextEditingController();
   final _weightCtrl = TextEditingController();
   final _careCtrl = TextEditingController();
   final _medicineCtrl = TextEditingController();
@@ -41,6 +42,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
   String _typeCode = EventTypeDict.feed;
   DateTime _occurredAt = DateTime.now();
   String _weightUnit = 'g';
+  String _massUnit = 'g';
   bool _finished = true;
   bool _loading = false;
   bool _ready = false;
@@ -78,6 +80,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           ? preferred
           : (types.isEmpty ? EventTypeDict.feed : types.first.code);
       _weightUnit = unit;
+      _massUnit = unit;
       _ready = true;
     });
   }
@@ -102,6 +105,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     _noteCtrl.dispose();
     _foodCtrl.dispose();
     _amountCtrl.dispose();
+    _massCtrl.dispose();
     _weightCtrl.dispose();
     _careCtrl.dispose();
     _medicineCtrl.dispose();
@@ -117,6 +121,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           'food': _foodCtrl.text.trim(),
           'amount': _amountCtrl.text.trim(),
           'unit': '',
+          'mass': _massCtrl.text.trim(),
+          'massUnit': _massUnit,
           'finished': _finished,
         };
       case EventTypeDict.weight:
@@ -289,7 +295,41 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           const SizedBox(height: 12),
           TextField(
             controller: _amountCtrl,
-            decoration: const InputDecoration(labelText: '数量'),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: '数量',
+              hintText: '次数 / 份数',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: _massCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: '质量',
+                    hintText: '可选',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _massUnit,
+                  decoration: const InputDecoration(labelText: '单位'),
+                  items: const [
+                    DropdownMenuItem(value: 'g', child: Text('g')),
+                    DropdownMenuItem(value: 'kg', child: Text('kg')),
+                  ],
+                  onChanged: (v) => setState(() => _massUnit = v ?? 'g'),
+                ),
+              ),
+            ],
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

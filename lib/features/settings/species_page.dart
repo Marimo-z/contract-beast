@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../data/db/app_database.dart';
@@ -52,54 +53,6 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
     }
   }
 
-  Future<void> _rename(SpeciesRow row) async {
-    final controller = TextEditingController(text: row.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('重命名'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '物种名称'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-    try {
-      await ref.read(speciesRepositoryProvider).rename(row.id, name);
-    } catch (e) {
-      if (mounted) showAppSnack(context, '$e');
-    }
-  }
-
-  Future<void> _delete(SpeciesRow row) async {
-    final ok = await showAppConfirm(
-      context,
-      title: '删除物种',
-      message: '确认删除「${row.name}」？未使用的绑定事件类型会一并删除。',
-      confirmLabel: '删除',
-      destructive: true,
-    );
-    if (!ok) return;
-    try {
-      await ref.read(speciesRepositoryProvider).delete(row.id);
-      if (mounted) showAppSnack(context, '已删除');
-    } catch (e) {
-      if (mounted) showAppSnack(context, '$e');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -146,24 +99,9 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                             fontSize: 12,
                           ),
                         ),
-                        trailing: Wrap(
-                          spacing: 4,
-                          children: [
-                            IconButton(
-                              tooltip: '重命名',
-                              onPressed: () => _rename(row),
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                            IconButton(
-                              tooltip: '删除',
-                              onPressed: () => _delete(row),
-                              icon: Icon(
-                                Icons.delete_outline,
-                                color: colors.accentSeal,
-                              ),
-                            ),
-                          ],
-                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            context.push('/settings/species/${row.code}'),
                       ),
                     );
                   },

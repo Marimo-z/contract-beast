@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
@@ -15,6 +16,7 @@ import '../../shared/widgets/object_class_stamp.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
+import '../settings/settings_page.dart';
 import '../settings/species_page.dart';
 
 final petDetailProvider = StreamProvider.family<Pet?, int>((ref, id) {
@@ -44,13 +46,16 @@ class PetDetailPage extends ConsumerWidget {
     final colors = context.appColors;
     final petAsync = ref.watch(petDetailProvider(petId));
     final eventsAsync = ref.watch(petEventsProvider(petId));
+    final datePattern =
+        ref.watch(dateFormatProvider).valueOrNull ?? 'yyyy-MM-dd';
     final speciesMap = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
     };
 
     return petAsync.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(body: Center(child: Text('$e'))),
       data: (pet) {
         if (pet == null) {
@@ -72,11 +77,20 @@ class PetDetailPage extends ConsumerWidget {
           gender,
         ].join(' · ');
 
-        String? latestOf(String code, List<EventWithMeta> events) {
+        EventWithMeta? latestOf(String code, List<EventWithMeta> events) {
           for (final e in events) {
-            if (e.eventType.code == code) return e.event.summary;
+            if (e.eventType.code == code) return e;
           }
           return null;
+        }
+
+        String formatStatus(EventWithMeta? item) {
+          if (item == null) return '—';
+          final date =
+              DateFormat('$datePattern HH:mm').format(item.event.occurredAt);
+          final summary = item.event.summary.trim();
+          if (summary.isEmpty) return date;
+          return '$summary · $date';
         }
 
         final typesAsync = ref.watch(petSpeciesTypesProvider(pet.species));
@@ -100,14 +114,6 @@ class PetDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 child: Column(
                   children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: () => context.push('/pets/$petId/edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('编辑档案'),
-                      ),
-                    ),
                     SectionBlock(
                       title: '近期状态',
                       englishTitle: 'Recent Status',
@@ -125,6 +131,8 @@ class PetDetailPage extends ConsumerWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       SizedBox(
                                         width: 72,
@@ -138,7 +146,7 @@ class PetDetailPage extends ConsumerWidget {
                                       ),
                                       Expanded(
                                         child: Text(
-                                          row.$2 ?? '—',
+                                          formatStatus(row.$2),
                                           style: TextStyle(
                                             color: colors.textPrimary,
                                           ),
@@ -216,30 +224,48 @@ class PetDetailPage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (pet.status == PetStatusDict.active)
-                      OutlinedButton(
-                        onPressed: () async {
-                          final ok = await showAppConfirm(
-                            context,
-                            title: '归档档案',
-                            message: '归档后默认列表将隐藏该宠物，可稍后在归档中查看。',
-                            confirmLabel: '确认归档',
-                          );
-                          if (!ok) return;
-                          try {
-                            await ref.read(petRepositoryProvider).archive(petId);
-                            if (context.mounted) {
-                              showAppSnack(context, '已归档');
-                              context.go('/pets');
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              showAppSnack(context, '归档失败：$e');
-                            }
-                          }
-                        },
-                        child: const Text('归档此对象'),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () =>
+                                context.push('/pets/$petId/edit'),
+                            child: const Text('编辑档案'),
+                          ),
+                        ),
+                        if (pet.status == PetStatusDict.active) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                final ok = await showAppConfirm(
+                                  context,
+                                  title: '归档档案',
+                                  message:
+                                      '归档后默认列表将隐藏该宠物，可稍后在归档中查看。',
+                                  confirmLabel: '确认归档',
+                                );
+                                if (!ok) return;
+                                try {
+                                  await ref
+                                      .read(petRepositoryProvider)
+                                      .archive(petId);
+                                  if (context.mounted) {
+                                    showAppSnack(context, '已归档');
+                                    context.go('/pets');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    showAppSnack(context, '归档失败：$e');
+                                  }
+                                }
+                              },
+                              child: const Text('归档对象'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),

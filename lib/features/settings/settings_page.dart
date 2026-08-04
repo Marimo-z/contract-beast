@@ -197,6 +197,23 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SectionBlock(
+                  title: '字典管理',
+                  englishTitle: 'Dictionaries',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('物种管理'),
+                    subtitle: Text(
+                      '物种与绑定的自定义事件类型',
+                      style: TextStyle(
+                        color: colors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/settings/species'),
+                  ),
+                ),
+                SectionBlock(
                   title: '数据备份',
                   englishTitle: 'Backup',
                   child: Column(
@@ -212,26 +229,6 @@ class SettingsPage extends ConsumerWidget {
                         onPressed: () => _import(context, ref),
                         icon: const Icon(Icons.download_outlined),
                         label: const Text('导入 JSON'),
-                      ),
-                    ],
-                  ),
-                ),
-                SectionBlock(
-                  title: '字典管理',
-                  englishTitle: 'Dictionaries',
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('物种管理'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push('/settings/species'),
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('自定义事件类型'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push('/settings/event-types'),
                       ),
                     ],
                   ),
