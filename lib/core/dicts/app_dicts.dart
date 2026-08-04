@@ -1,0 +1,87 @@
+export 'dict_item.dart';
+
+import 'dict_item.dart';
+
+abstract final class SpeciesDict {
+  static const items = <DictItem>[
+    DictItem(code: 'cat', label: '猫', sort: 10),
+    DictItem(code: 'dog', label: '狗', sort: 20),
+    DictItem(code: 'snake', label: '蛇', sort: 30),
+    DictItem(code: 'gecko', label: '守宫', sort: 40),
+    DictItem(code: 'bird', label: '鸟', sort: 50),
+    DictItem(code: 'turtle', label: '龟', sort: 60),
+    DictItem(code: 'other', label: '其他', sort: 90),
+  ];
+}
+
+abstract final class GenderDict {
+  static const items = <DictItem>[
+    DictItem(code: 'unknown', label: '未知', sort: 10),
+    DictItem(code: 'male', label: '公', shortLabel: '♂', sort: 20),
+    DictItem(code: 'female', label: '母', shortLabel: '♀', sort: 30),
+  ];
+}
+
+abstract final class PetStatusDict {
+  static const active = 'active';
+  static const archived = 'archived';
+
+  static const items = <DictItem>[
+    DictItem(
+      code: active,
+      label: '在养',
+      colorToken: 'stamp.safe',
+      sort: 10,
+    ),
+    DictItem(
+      code: archived,
+      label: '已归档',
+      colorToken: 'stamp.archived',
+      sort: 20,
+    ),
+  ];
+}
+
+/// 系统事件类型种子（与 DB event_types.code 对齐）
+abstract final class EventTypeDict {
+  static const feed = 'feed';
+  static const weight = 'weight';
+  static const care = 'care';
+  static const medical = 'medical';
+  static const observe = 'observe';
+  static const custom = 'custom';
+
+  static const items = <DictItem>[
+    DictItem(code: feed, label: '喂食', colorToken: 'accent.class', icon: 'restaurant', sort: 10),
+    DictItem(code: weight, label: '体重', colorToken: 'accent.class', icon: 'monitor_weight', sort: 20),
+    DictItem(code: care, label: '护理', colorToken: 'accent.class', icon: 'spa', sort: 30),
+    DictItem(code: medical, label: '医疗', colorToken: 'accent.seal', icon: 'medical_services', sort: 40),
+    DictItem(code: observe, label: '观察', colorToken: 'accent.class', icon: 'visibility', sort: 50),
+    DictItem(code: custom, label: '自定义', colorToken: 'stamp.archived', icon: 'edit_note', sort: 90),
+  ];
+}
+
+abstract final class WeightUnitDict {
+  static const items = <DictItem>[
+    DictItem(code: 'g', label: '克 (g)', shortLabel: 'g', sort: 10),
+    DictItem(code: 'kg', label: '千克 (kg)', shortLabel: 'kg', sort: 20),
+  ];
+}
+
+abstract final class DateFormatDict {
+  static const items = <DictItem>[
+    DictItem(code: 'yyyy-MM-dd', label: '2026-08-04', sort: 10),
+    DictItem(code: 'yyyy/MM/dd', label: '2026/08/04', sort: 20),
+    DictItem(code: 'MM-dd', label: '08-04', sort: 30),
+  ];
+}
+
+abstract final class ThemeModeDict {
+  static const light = 'light';
+  static const dark = 'dark';
+
+  static const items = <DictItem>[
+    DictItem(code: light, label: '明亮（纸质档案）', sort: 10),
+    DictItem(code: dark, label: '暗色（夜档）', sort: 20),
+  ];
+}

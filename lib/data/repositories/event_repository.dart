@@ -1,0 +1,141 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../../core/dicts/app_dicts.dart';
+import '../db/app_database.dart';
+
+class EventWithMeta {
+  EventWithMeta({
+    required this.event,
+    required this.pet,
+    required this.eventType,
+  });
+
+  final Event event;
+  final Pet pet;
+  final EventType eventType;
+}
+
+class EventRepository {
+  EventRepository(this._db);
+
+  final AppDatabase _db;
+
+  Stream<List<EventWithMeta>> watchTimeline({
+    int? petId,
+    String? eventTypeCode,
+    DateTime? from,
+    DateTime? to,
+  }) {
+    final query = _db.select(_db.events).join([
+      innerJoin(_db.pets, _db.pets.id.equalsExp(_db.events.petId)),
+      innerJoin(
+        _db.eventTypes,
+        _db.eventTypes.id.equalsExp(_db.events.eventTypeId),
+      ),
+    ])
+      ..where(_db.events.deletedAt.isNull())
+      ..orderBy([OrderingTerm.desc(_db.events.occurredAt)]);
+
+    if (petId != null) {
+      query.where(_db.events.petId.equals(petId));
+    }
+    if (eventTypeCode != null) {
+      query.where(_db.eventTypes.code.equals(eventTypeCode));
+    }
+    if (from != null) {
+      query.where(_db.events.occurredAt.isBiggerOrEqualValue(from));
+    }
+    if (to != null) {
+      query.where(_db.events.occurredAt.isSmallerOrEqualValue(to));
+    }
+
+    return query.watch().map((rows) {
+      return rows
+          .map(
+            (row) => EventWithMeta(
+              event: row.readTable(_db.events),
+              pet: row.readTable(_db.pets),
+              eventType: row.readTable(_db.eventTypes),
+            ),
+          )
+          .toList();
+    });
+  }
+
+  Future<EventType?> typeByCode(String code) {
+    return (_db.select(_db.eventTypes)..where((t) => t.code.equals(code)))
+        .getSingleOrNull();
+  }
+
+  Future<List<EventType>> allTypes() {
+    return (_db.select(_db.eventTypes)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+  }
+
+  Future<Event?> getById(int id) {
+    return (_db.select(_db.events)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<int> create({
+    required int petId,
+    required String eventTypeCode,
+    required DateTime occurredAt,
+    required String summary,
+    String? note,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    final type = await typeByCode(eventTypeCode);
+    if (type == null) {
+      throw StateError('未知事件类型: $eventTypeCode');
+    }
+    final now = DateTime.now();
+    return _db.into(_db.events).insert(
+          EventsCompanion.insert(
+            petId: petId,
+            eventTypeId: type.id,
+            occurredAt: occurredAt,
+            summary: Value(summary),
+            note: Value(note),
+            payloadJson: Value(jsonEncode(payload)),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+  }
+
+  Future<void> softDelete(int id) async {
+    await (_db.update(_db.events)..where((t) => t.id.equals(id))).write(
+      EventsCompanion(
+        deletedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  static String buildSummary(String typeCode, Map<String, dynamic> payload) {
+    switch (typeCode) {
+      case EventTypeDict.feed:
+        final food = payload['food']?.toString() ?? '喂食';
+        final amount = payload['amount'];
+        final unit = payload['unit']?.toString() ?? '';
+        if (amount != null) return '$food $amount$unit';
+        return food;
+      case EventTypeDict.weight:
+        final value = payload['value'];
+        final unit = payload['unit']?.toString() ?? 'g';
+        return value == null ? '体重记录' : '$value$unit';
+      case EventTypeDict.care:
+        return payload['item']?.toString() ?? '护理';
+      case EventTypeDict.medical:
+        return payload['medicine']?.toString() ?? '医疗';
+      case EventTypeDict.observe:
+        final mood = payload['mood']?.toString();
+        return mood == null || mood.isEmpty ? '观察记录' : '精神：$mood';
+      default:
+        return payload['title']?.toString() ?? '自定义记录';
+    }
+  }
+}

@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/events/event_detail_page.dart';
+import '../features/events/event_form_page.dart';
+import '../features/home/home_page.dart';
+import '../features/pets/pet_detail_page.dart';
+import '../features/pets/pet_form_page.dart';
+import '../features/pets/pets_page.dart';
+import '../features/settings/settings_page.dart';
+import '../features/timeline/timeline_page.dart';
+import '../app/theme/app_colors.dart';
+
+final _rootKey = GlobalKey<NavigatorState>();
+
+final routerProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/home',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/pets',
+                builder: (context, state) => const PetsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) => const PetFormPage(),
+                  ),
+                  GoRoute(
+                    path: ':petId',
+                    builder: (context, state) {
+                      final id = int.parse(state.pathParameters['petId']!);
+                      return PetDetailPage(petId: id);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) {
+                          final id = int.parse(state.pathParameters['petId']!);
+                          return PetFormPage(petId: id);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/timeline',
+                builder: (context, state) => const TimelinePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsPage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/events/new',
+        builder: (context, state) {
+          return EventFormPage(
+            initialTypeCode: state.uri.queryParameters['type'],
+            initialPetId: int.tryParse(
+              state.uri.queryParameters['petId'] ?? '',
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/events/:eventId',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['eventId']!);
+          return EventDetailPage(eventId: id);
+        },
+      ),
+    ],
+  );
+});
+
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.borderRule)),
+        ),
+        child: NavigationBar(
+          height: 64,
+          backgroundColor: colors.surface,
+          indicatorColor: colors.accentClass.withValues(alpha: 0.15),
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: navigationShell.goBranch,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: '首页',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.pets_outlined),
+              selectedIcon: Icon(Icons.pets),
+              label: '宠物',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.view_timeline_outlined),
+              selectedIcon: Icon(Icons.view_timeline),
+              label: '时间线',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.folder_shared_outlined),
+              selectedIcon: Icon(Icons.folder_shared),
+              label: '我的',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

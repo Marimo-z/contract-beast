@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../app/theme/app_colors.dart';
+import '../../core/dicts/app_dicts.dart';
+import '../../core/utils/pet_code.dart';
+import '../../data/db/app_database.dart';
+import '../../data/repositories/event_repository.dart';
+import '../../data/repositories/providers.dart';
+import '../../shared/widgets/archive_card.dart';
+import '../../shared/widgets/empty_dossier.dart';
+import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/quick_record_row.dart';
+import '../../shared/widgets/section_block.dart';
+import '../../shared/widgets/timeline_entry.dart';
+
+final _homePetsProvider = StreamProvider<List<Pet>>((ref) {
+  return ref.watch(petRepositoryProvider).watchPets();
+});
+
+final _homeEventsProvider = StreamProvider<List<EventWithMeta>>((ref) {
+  return ref.watch(eventRepositoryProvider).watchTimeline();
+});
+
+class HomePage extends ConsumerWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
+    final petsAsync = ref.watch(_homePetsProvider);
+    final eventsAsync = ref.watch(_homeEventsProvider);
+    final today = DateFormat('yyyy-MM-dd EEEE', 'zh_CN').format(DateTime.now());
+
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          FileHeaderBar(
+            itemCode: 'SITE-HOME',
+            title: '档案概览',
+            subtitle: today,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '今日可记录喂食、体重与观察。数据仅保存在本机。',
+                  style: TextStyle(color: colors.textMuted, height: 1.4),
+                ),
+                const SizedBox(height: 20),
+                SectionBlock(
+                  title: '收容对象',
+                  englishTitle: 'Active Objects',
+                  trailing: TextButton(
+                    onPressed: () => context.go('/pets/new'),
+                    child: const Text('建档'),
+                  ),
+                  child: petsAsync.when(
+                    data: (pets) {
+                      if (pets.isEmpty) {
+                        return EmptyDossier(
+                          message: '尚无档案。创建第一只宠物，开始记录。',
+                          actionLabel: '创建第一只宠物',
+                          onAction: () => context.go('/pets/new'),
+                        );
+                      }
+                      return SizedBox(
+                        height: 168,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: pets.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final pet = pets[index];
+                            final species =
+                                findDict(SpeciesDict.items, pet.species)?.label ??
+                                    (pet.species.isEmpty ? '未分类' : pet.species);
+                            return ArchiveCard(
+                              width: 220,
+                              code: formatPetCode(pet.id),
+                              name: pet.name,
+                              speciesLabel: species,
+                              onTap: () => context.go('/pets/${pet.id}'),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (e, _) => Text('$e'),
+                  ),
+                ),
+                SectionBlock(
+                  title: '快捷记录',
+                  englishTitle: 'Quick Record',
+                  child: QuickRecordRow(
+                    onRecord: (code) => context.push('/events/new?type=$code'),
+                  ),
+                ),
+                SectionBlock(
+                  title: '最近记录',
+                  englishTitle: 'Recent Incidents',
+                  child: eventsAsync.when(
+                    data: (events) {
+                      if (events.isEmpty) {
+                        return Text(
+                          '暂无事件。点上方快捷按钮记下第一条。',
+                          style: TextStyle(color: colors.textMuted),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final item in events.take(8)) ...[
+                            TimelineEntry(
+                              petName: item.pet.name,
+                              eventLabel: item.eventType.name,
+                              occurredAt: item.event.occurredAt,
+                              summary: item.event.summary,
+                              notePreview: item.event.note,
+                              onTap: () =>
+                                  context.push('/events/${item.event.id}'),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        ],
+                      );
+                    },
+                    loading: () => const CircularProgressIndicator(),
+                    error: (e, _) => Text('$e'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

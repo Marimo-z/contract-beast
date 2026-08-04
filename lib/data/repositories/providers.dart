@@ -1,0 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../db/database_provider.dart';
+import 'event_repository.dart';
+import 'pet_repository.dart';
+import 'settings_repository.dart';
+
+final petRepositoryProvider = Provider<PetRepository>((ref) {
+  return PetRepository(ref.watch(databaseProvider));
+});
+
+final eventRepositoryProvider = Provider<EventRepository>((ref) {
+  return EventRepository(ref.watch(databaseProvider));
+});
+
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
+  return SettingsRepository(ref.watch(databaseProvider));
+});
