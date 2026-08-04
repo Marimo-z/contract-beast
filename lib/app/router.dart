@@ -145,22 +145,22 @@ class AppShell extends StatelessWidget {
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              selectedIcon: Icon(Icons.home_outlined),
               label: '首页',
             ),
             NavigationDestination(
               icon: Icon(Icons.pets_outlined),
-              selectedIcon: Icon(Icons.pets),
+              selectedIcon: Icon(Icons.pets_outlined),
               label: '宠物',
             ),
             NavigationDestination(
               icon: Icon(Icons.view_timeline_outlined),
-              selectedIcon: Icon(Icons.view_timeline),
+              selectedIcon: Icon(Icons.view_timeline_outlined),
               label: '时间线',
             ),
             NavigationDestination(
               icon: Icon(Icons.folder_shared_outlined),
-              selectedIcon: Icon(Icons.folder_shared),
+              selectedIcon: Icon(Icons.folder_shared_outlined),
               label: '我的',
             ),
           ],
