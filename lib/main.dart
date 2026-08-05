@@ -13,14 +13,18 @@ Future<void> main() async {
 
   final container = ProviderContainer();
   final notif = container.read(reminderNotificationServiceProvider);
-  await notif.init(
-    onNotificationTap: (payload) {
-      final ctx = rootNavigatorKey.currentContext;
-      if (ctx == null) return;
-      GoRouter.of(ctx).go('/schedule');
-    },
-  );
-  await notif.resyncAll();
+  try {
+    await notif.init(
+      onNotificationTap: (payload) {
+        final ctx = rootNavigatorKey.currentContext;
+        if (ctx == null) return;
+        GoRouter.of(ctx).go('/schedule');
+      },
+    );
+    await notif.resyncAll();
+  } catch (e, st) {
+    debugPrint('notification bootstrap skipped: $e\n$st');
+  }
 
   runApp(
     UncontrolledProviderScope(

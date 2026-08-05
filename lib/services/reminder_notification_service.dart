@@ -30,54 +30,73 @@ class ReminderNotificationService {
   static const _channelId = 'contract_beast_reminders';
   static const _channelName = '日程待办';
 
+  /// 系统弹窗通知仅 Android / iOS；桌面端待办仍可用，但不排程系统通知。
+  bool get _supportsSystemNotifications {
+    if (kIsWeb) return false;
+    return Platform.isAndroid || Platform.isIOS;
+  }
+
   Future<void> init({NotificationTapCallback? onNotificationTap}) async {
-    if (kIsWeb) return;
     onTap = onNotificationTap;
-    tzdata.initializeTimeZones();
-    try {
-      tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
-    } catch (_) {}
-
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const ios = DarwinInitializationSettings();
-    const initSettings = InitializationSettings(android: android, iOS: ios);
-
-    await _plugin.initialize(
-      settings: initSettings,
-      onDidReceiveNotificationResponse: (resp) {
-        onTap?.call(resp.payload);
-      },
-    );
-
-    if (Platform.isAndroid) {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _channelId,
-          _channelName,
-          description: '宠物循环待办提醒',
-          importance: Importance.high,
-        ),
-      );
+    if (!_supportsSystemNotifications) {
+      debugPrint('local notifications skipped on this platform');
+      return;
     }
 
-    _ready = true;
+    try {
+      tzdata.initializeTimeZones();
+      try {
+        tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
+      } catch (_) {}
+
+      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const ios = DarwinInitializationSettings();
+      const initSettings = InitializationSettings(android: android, iOS: ios);
+
+      await _plugin.initialize(
+        settings: initSettings,
+        onDidReceiveNotificationResponse: (resp) {
+          onTap?.call(resp.payload);
+        },
+      );
+
+      if (Platform.isAndroid) {
+        final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await androidPlugin?.requestNotificationsPermission();
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _channelId,
+            _channelName,
+            description: '宠物循环待办提醒',
+            importance: Importance.high,
+          ),
+        );
+      }
+
+      _ready = true;
+    } catch (e, st) {
+      debugPrint('local notifications init failed: $e\n$st');
+      _ready = false;
+    }
   }
 
   Future<void> requestPermission() async {
-    if (!_ready || kIsWeb) return;
-    if (Platform.isAndroid) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
-    } else if (Platform.isIOS) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(alert: true, badge: true, sound: true);
+    if (!_ready || !_supportsSystemNotifications) return;
+    try {
+      if (Platform.isAndroid) {
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.requestNotificationsPermission();
+      } else if (Platform.isIOS) {
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>()
+            ?.requestPermissions(alert: true, badge: true, sound: true);
+      }
+    } catch (e) {
+      debugPrint('requestPermission failed: $e');
     }
   }
 
@@ -85,46 +104,57 @@ class ReminderNotificationService {
 
   Future<void> cancel(int reminderId) async {
     if (!_ready) return;
-    await _plugin.cancel(id: _notifId(reminderId));
+    try {
+      await _plugin.cancel(id: _notifId(reminderId));
+    } catch (e) {
+      debugPrint('cancel notification failed: $e');
+    }
   }
 
   Future<void> cancelAll() async {
     if (!_ready) return;
-    await _plugin.cancelAll();
+    try {
+      await _plugin.cancelAll();
+    } catch (e) {
+      debugPrint('cancelAll failed: $e');
+    }
   }
 
   Future<void> resyncAll() async {
-    if (!_ready || kIsWeb) return;
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!_ready || !_supportsSystemNotifications) return;
 
-    final repo = _ref.read(reminderRepositoryProvider);
-    final pets = {
-      for (final p in await _ref
-          .read(petRepositoryProvider)
-          .watchPets(includeArchived: true)
-          .first)
-        p.id: p,
-    };
-    final types = {
-      for (final t in await _ref.read(eventRepositoryProvider).allTypes())
-        t.code: t,
-    };
+    try {
+      final repo = _ref.read(reminderRepositoryProvider);
+      final pets = {
+        for (final p in await _ref
+            .read(petRepositoryProvider)
+            .watchPets(includeArchived: true)
+            .first)
+          p.id: p,
+      };
+      final types = {
+        for (final t in await _ref.read(eventRepositoryProvider).allTypes())
+          t.code: t,
+      };
 
-    final enabled = await repo.allEnabled();
-    final today = dateOnly(DateTime.now());
+      final enabled = await repo.allEnabled();
+      final today = dateOnly(DateTime.now());
 
-    for (final r in enabled) {
-      await cancel(r.id);
-      final due = dateOnly(r.nextDueDate);
-      if (r.snoozeUntil != null && dateOnly(r.snoozeUntil!).isAfter(today)) {
-        await _scheduleOnDay(r, dateOnly(r.snoozeUntil!), pets, types);
-        continue;
+      for (final r in enabled) {
+        await cancel(r.id);
+        final due = dateOnly(r.nextDueDate);
+        if (r.snoozeUntil != null && dateOnly(r.snoozeUntil!).isAfter(today)) {
+          await _scheduleOnDay(r, dateOnly(r.snoozeUntil!), pets, types);
+          continue;
+        }
+        if (due.isAfter(today)) {
+          await _scheduleOnDay(r, due, pets, types);
+        } else {
+          await _scheduleOnDay(r, today, pets, types);
+        }
       }
-      if (due.isAfter(today)) {
-        await _scheduleOnDay(r, due, pets, types);
-      } else {
-        await _scheduleOnDay(r, today, pets, types);
-      }
+    } catch (e, st) {
+      debugPrint('resyncAll failed: $e\n$st');
     }
   }
 
