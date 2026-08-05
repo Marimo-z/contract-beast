@@ -17,7 +17,8 @@ class ArchiveCard extends StatelessWidget {
     required this.code,
     required this.name,
     required this.speciesLabel,
-    this.statusLabel = '在养',
+    this.statusLabel = '存活',
+    this.statusTone = StampTone.safe,
     this.breed,
     this.genderCode,
     this.ageLabel,
@@ -35,6 +36,7 @@ class ArchiveCard extends StatelessWidget {
   final String name;
   final String speciesLabel;
   final String statusLabel;
+  final StampTone statusTone;
   final String? breed;
   /// `male` / `female` / `unknown` / null
   final String? genderCode;
@@ -68,25 +70,27 @@ class ArchiveCard extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            child: useFixedBody
-                ? _FixedHomeBody(
-                    code: code,
-                    name: name,
-                    statusLabel: statusLabel,
-                    genderCode: genderCode,
-                    speciesBreed: speciesBreed,
-                    ageText: ageText,
-                  )
-                : _FlexibleBody(
-                    code: code,
-                    name: name,
-                    statusLabel: statusLabel,
-                    genderCode: genderCode,
-                    speciesBreed: speciesBreed,
-                    ageText: ageLabel,
-                    facts: facts,
-                    summaryLines: summaryLines,
-                  ),
+                child: useFixedBody
+                    ? _FixedHomeBody(
+                        code: code,
+                        name: name,
+                        statusLabel: statusLabel,
+                        statusTone: statusTone,
+                        genderCode: genderCode,
+                        speciesBreed: speciesBreed,
+                        ageText: ageText,
+                      )
+                    : _FlexibleBody(
+                        code: code,
+                        name: name,
+                        statusLabel: statusLabel,
+                        statusTone: statusTone,
+                        genderCode: genderCode,
+                        speciesBreed: speciesBreed,
+                        ageText: ageLabel,
+                        facts: facts,
+                        summaryLines: summaryLines,
+                      ),
           ),
         ),
       ],
@@ -116,6 +120,7 @@ class _FixedHomeBody extends StatelessWidget {
     required this.code,
     required this.name,
     required this.statusLabel,
+    required this.statusTone,
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
@@ -124,6 +129,7 @@ class _FixedHomeBody extends StatelessWidget {
   final String code;
   final String name;
   final String statusLabel;
+  final StampTone statusTone;
   final String? genderCode;
   final String speciesBreed;
   final String ageText;
@@ -148,7 +154,7 @@ class _FixedHomeBody extends StatelessWidget {
                 ),
               ),
             ),
-            ObjectClassStamp(label: statusLabel),
+            ObjectClassStamp(label: statusLabel, tone: statusTone),
           ],
         ),
         const SizedBox(height: 4),
@@ -215,6 +221,7 @@ class _FlexibleBody extends StatelessWidget {
     required this.code,
     required this.name,
     required this.statusLabel,
+    required this.statusTone,
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
@@ -225,6 +232,7 @@ class _FlexibleBody extends StatelessWidget {
   final String code;
   final String name;
   final String statusLabel;
+  final StampTone statusTone;
   final String? genderCode;
   final String speciesBreed;
   final String? ageText;
@@ -257,7 +265,7 @@ class _FlexibleBody extends StatelessWidget {
                 ),
               ),
             ),
-            ObjectClassStamp(label: statusLabel),
+            ObjectClassStamp(label: statusLabel, tone: statusTone),
           ],
         ),
         const SizedBox(height: 6),

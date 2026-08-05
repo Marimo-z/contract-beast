@@ -11,6 +11,7 @@ import '../../shared/widgets/archive_card.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
+import '../../shared/widgets/object_class_stamp.dart';
 import '../settings/species_page.dart';
 
 final petsListProvider =
@@ -43,7 +44,7 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           FileHeaderBar(
             itemCode: 'SITE-OBJECTS',
             title: '宠物档案库',
-            subtitle: _showArchived ? '含已归档对象' : '仅显示在养对象',
+            subtitle: _showArchived ? '含归档 / 死亡对象' : '仅显示存活对象',
             stamp: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -114,6 +115,7 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       name: pet.name,
                       speciesLabel: species,
                       statusLabel: status,
+                      statusTone: stampToneForPetStatus(pet.status),
                       breed: pet.breed,
                       genderCode: pet.gender,
                       ageLabel: age,

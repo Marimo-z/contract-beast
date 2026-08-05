@@ -78,9 +78,24 @@ class HomePage extends ConsumerWidget {
                 SectionBlock(
                   title: '收容对象',
                   englishTitle: 'Active Objects',
-                  trailing: TextButton(
+                  trailing: OutlinedButton.icon(
                     onPressed: () => context.go('/pets/new'),
-                    child: const Text('建档'),
+                    icon: const Icon(Icons.note_add_outlined, size: 18),
+                    label: const Text('建档'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.accentClass,
+                      side: BorderSide(color: colors.accentClass),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      minimumSize: const Size(0, 40),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
                   ),
                   child: petsAsync.when(
                     data: (pets) {

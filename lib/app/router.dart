@@ -17,6 +17,7 @@ import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_page.dart';
 import '../features/stats/stats_page.dart';
 import '../app/theme/app_colors.dart';
+import '../shared/widgets/app_bottom_nav_bar.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -205,45 +206,14 @@ class AppShell extends StatelessWidget {
     final colors = context.appColors;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border(top: BorderSide(color: colors.borderRule)),
-        ),
-        child: NavigationBar(
-          height: 64,
-          backgroundColor: colors.surface,
-          indicatorColor: colors.accentClass.withValues(alpha: 0.15),
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _onTabSelected,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_outlined),
-              label: '首页',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              selectedIcon: Icon(Icons.calendar_month_outlined),
-              label: '日程',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.pets_outlined),
-              selectedIcon: Icon(Icons.pets_outlined),
-              label: '宠物',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights_outlined),
-              label: '统计',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.folder_shared_outlined),
-              selectedIcon: Icon(Icons.folder_shared_outlined),
-              label: '我的',
-            ),
-          ],
+      bottomNavigationBar: ColoredBox(
+        color: colors.surface,
+        child: SafeArea(
+          top: false,
+          child: AppBottomNavBar(
+            selectedIndex: navigationShell.currentIndex,
+            onSelect: _onTabSelected,
+          ),
         ),
       ),
     );

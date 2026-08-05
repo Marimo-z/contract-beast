@@ -111,9 +111,7 @@ class PetDetailPage extends ConsumerWidget {
                 subtitle: classLine,
                 stamp: ObjectClassStamp(
                   label: status,
-                  tone: pet.status == PetStatusDict.archived
-                      ? StampTone.archived
-                      : StampTone.safe,
+                  tone: stampToneForPetStatus(pet.status),
                 ),
               ),
               Padding(
@@ -230,7 +228,7 @@ class PetDetailPage extends ConsumerWidget {
                                   context,
                                   title: '归档档案',
                                   message:
-                                      '归档后默认列表将隐藏该宠物，可稍后在归档中查看。',
+                                      '归档后默认列表将隐藏该宠物，可在「查看归档」中找到。',
                                   confirmLabel: '确认归档',
                                 );
                                 if (!ok) return;
@@ -240,7 +238,6 @@ class PetDetailPage extends ConsumerWidget {
                                       .archive(petId);
                                   if (context.mounted) {
                                     showAppSnack(context, '已归档');
-                                    context.go('/pets');
                                   }
                                 } catch (e) {
                                   if (context.mounted) {
@@ -248,7 +245,73 @@ class PetDetailPage extends ConsumerWidget {
                                   }
                                 }
                               },
-                              child: const Text('归档对象'),
+                              child: const Text('归档'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: colors.accentSeal,
+                                side: BorderSide(color: colors.accentSeal),
+                              ),
+                              onPressed: () async {
+                                final ok = await showAppConfirm(
+                                  context,
+                                  title: '标记死亡',
+                                  message:
+                                      '将状态改为「死亡」，默认列表不再显示。可在归档中查看。',
+                                  confirmLabel: '确认',
+                                );
+                                if (!ok) return;
+                                try {
+                                  await ref
+                                      .read(petRepositoryProvider)
+                                      .markDead(petId);
+                                  if (context.mounted) {
+                                    showAppSnack(context, '已标记死亡');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    showAppSnack(context, '操作失败：$e');
+                                  }
+                                }
+                              },
+                              child: const Text('死亡'),
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: colors.accentSeal,
+                                side: BorderSide(color: colors.accentSeal),
+                              ),
+                              onPressed: () async {
+                                final ok = await showAppConfirm(
+                                  context,
+                                  title: '删除档案',
+                                  message:
+                                      '将永久删除该宠物及其全部事件、待办，无法恢复。',
+                                  confirmLabel: '确认删除',
+                                );
+                                if (!ok) return;
+                                try {
+                                  await ref
+                                      .read(petRepositoryProvider)
+                                      .delete(petId);
+                                  if (context.mounted) {
+                                    showAppSnack(context, '档案已删除');
+                                    context.go('/pets');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    showAppSnack(context, '删除失败：$e');
+                                  }
+                                }
+                              },
+                              child: const Text('删除'),
                             ),
                           ),
                         ],

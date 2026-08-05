@@ -54,13 +54,26 @@ class PetRepository {
     return _db.update(_db.pets).replace(pet.copyWith(updatedAt: DateTime.now()));
   }
 
-  Future<void> archive(int id) async {
+  Future<void> setStatus(int id, String status) async {
     await (_db.update(_db.pets)..where((t) => t.id.equals(id))).write(
       PetsCompanion(
-        status: const Value(PetStatusDict.archived),
+        status: Value(status),
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  Future<void> archive(int id) => setStatus(id, PetStatusDict.archived);
+
+  Future<void> markDead(int id) => setStatus(id, PetStatusDict.dead);
+
+  /// 硬删除宠物及其事件、待办（不可恢复）
+  Future<void> delete(int id) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.reminders)..where((t) => t.petId.equals(id))).go();
+      await (_db.delete(_db.events)..where((t) => t.petId.equals(id))).go();
+      await (_db.delete(_db.pets)..where((t) => t.id.equals(id))).go();
+    });
   }
 
   Future<Pet?> latestUsed() async {

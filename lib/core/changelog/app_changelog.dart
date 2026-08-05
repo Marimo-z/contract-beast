@@ -19,6 +19,19 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.1.0',
+      build: '6',
+      date: '2026-08-05',
+      title: '中间宠物凸起 · 存活/归档/死亡 · 可删档',
+      highlights: [
+        '底部导航中间「宠物」圆形凸起，选中颜色对比更清楚',
+        '状态改为：存活（绿）/ 归档（灰）/ 死亡（红）',
+        '归档或死亡后可删除档案（含事件与待办）',
+        '顶栏按钮加高；首页「建档」带边框与图标',
+        '编辑档案时可改状态',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.0.2',
       build: '5',
       date: '2026-08-05',

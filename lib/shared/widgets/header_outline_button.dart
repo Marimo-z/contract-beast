@@ -20,18 +20,23 @@ class HeaderOutlineButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: colors.textOnHeader,
-        side: BorderSide(color: colors.textOnHeader.withValues(alpha: 0.75)),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        minimumSize: Size.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        side: BorderSide(
+          color: colors.textOnHeader.withValues(alpha: 0.85),
+          width: 1.4,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        minimumSize: const Size(0, 40),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: colors.textOnHeader,
-          fontSize: 13,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
         ),
       ),
     );

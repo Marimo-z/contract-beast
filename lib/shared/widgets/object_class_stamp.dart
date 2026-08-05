@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/dicts/app_dicts.dart';
 
 class ObjectClassStamp extends StatelessWidget {
   const ObjectClassStamp({
@@ -43,3 +44,9 @@ class ObjectClassStamp extends StatelessWidget {
 }
 
 enum StampTone { safe, watch, archived, seal }
+
+StampTone stampToneForPetStatus(String status) => switch (status) {
+      PetStatusDict.dead => StampTone.seal,
+      PetStatusDict.archived => StampTone.archived,
+      _ => StampTone.safe,
+    };

@@ -112,7 +112,7 @@ class StatsPage extends ConsumerWidget {
               .toList()
             ..sort((a, b) => b.count.compareTo(a.count));
 
-          // 物种构成（在养对象）
+          // 物种构成（存活对象）
           final speciesCount = <String, int>{};
           for (final p in pets) {
             final label = speciesMap[p.species] ??
@@ -200,7 +200,7 @@ class StatsPage extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: _KpiCard(
-                            label: '在养',
+                            label: '存活',
                             value: '${pets.length}',
                             unit: '只',
                           ),

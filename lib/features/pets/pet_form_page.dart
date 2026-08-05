@@ -26,6 +26,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   final _noteCtrl = TextEditingController();
 
   String _gender = 'unknown';
+  String _status = PetStatusDict.active;
   String? _speciesCode;
   DateTime? _birthday;
   DateTime? _adoptedAt;
@@ -54,6 +55,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _breedCtrl.text = pet.breed ?? '';
       _noteCtrl.text = pet.note ?? '';
       _gender = pet.gender;
+      _status = pet.status;
       _birthday = pet.birthday;
       _adoptedAt = pet.adoptedAt;
       _speciesCode = pet.species.isEmpty ? null : pet.species;
@@ -88,6 +90,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
               _breedCtrl.text.trim().isEmpty ? null : _breedCtrl.text.trim(),
             ),
             gender: _gender,
+            status: _status,
             birthday: Value(_birthday),
             adoptedAt: Value(_adoptedAt),
             note: Value(
@@ -213,6 +216,26 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                         onChanged: (v) =>
                             setState(() => _gender = v ?? 'unknown'),
                       ),
+                      if (isEdit) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: PetStatusDict.items
+                                  .any((i) => i.code == _status)
+                              ? _status
+                              : PetStatusDict.active,
+                          decoration: const InputDecoration(labelText: '状态'),
+                          items: [
+                            for (final item in PetStatusDict.items)
+                              DropdownMenuItem(
+                                value: item.code,
+                                child: Text(item.label),
+                              ),
+                          ],
+                          onChanged: (v) => setState(
+                            () => _status = v ?? PetStatusDict.active,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       ListTile(
                         contentPadding: EdgeInsets.zero,

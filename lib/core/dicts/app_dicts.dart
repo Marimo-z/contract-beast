@@ -111,21 +111,30 @@ abstract final class GenderDict {
 abstract final class PetStatusDict {
   static const active = 'active';
   static const archived = 'archived';
+  static const dead = 'dead';
 
   static const items = <DictItem>[
     DictItem(
       code: active,
-      label: '在养',
+      label: '存活',
       colorToken: 'stamp.safe',
       sort: 10,
     ),
     DictItem(
       code: archived,
-      label: '已归档',
+      label: '归档',
       colorToken: 'stamp.archived',
       sort: 20,
     ),
+    DictItem(
+      code: dead,
+      label: '死亡',
+      colorToken: 'stamp.seal',
+      sort: 30,
+    ),
   ];
+
+  static bool isListedByDefault(String status) => status == active;
 }
 
 /// 通用系统事件类型（speciesCode 为空）
