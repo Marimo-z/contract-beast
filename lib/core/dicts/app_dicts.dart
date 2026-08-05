@@ -48,10 +48,22 @@ abstract final class SpeciesEventTypeDict {
       icon: 'autorenew',
     ),
     SpeciesEventTypeSeed(
+      code: 'snake_sanitize',
+      name: '消毒',
+      speciesCode: 'snake',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'gecko_shed',
       name: '蜕皮',
       speciesCode: 'gecko',
       icon: 'autorenew',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'gecko_sanitize',
+      name: '消毒',
+      speciesCode: 'gecko',
+      icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
       code: 'bird_molt',
@@ -64,6 +76,12 @@ abstract final class SpeciesEventTypeDict {
       name: '晒背',
       speciesCode: 'turtle',
       icon: 'wb_sunny',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'turtle_sanitize',
+      name: '消毒',
+      speciesCode: 'turtle',
+      icon: 'cleaning_services',
     ),
   ];
 }
@@ -110,13 +128,15 @@ abstract final class PetStatusDict {
   ];
 }
 
-/// 通用系统事件类型（speciesCode 为空）；不含旧的「自定义」
+/// 通用系统事件类型（speciesCode 为空）
 abstract final class EventTypeDict {
   static const feed = 'feed';
   static const weight = 'weight';
   static const care = 'care';
   static const medical = 'medical';
   static const observe = 'observe';
+  static const breed = 'breed';
+  /// 历史遗留，不再出现在快捷记录/新建下拉里
   static const other = 'other';
 
   static const items = <DictItem>[
@@ -125,7 +145,7 @@ abstract final class EventTypeDict {
     DictItem(code: care, label: '护理', colorToken: 'accent.class', icon: 'spa', sort: 30),
     DictItem(code: medical, label: '医疗', colorToken: 'accent.seal', icon: 'medical_services', sort: 40),
     DictItem(code: observe, label: '观察', colorToken: 'accent.class', icon: 'visibility', sort: 50),
-    DictItem(code: other, label: '其他', colorToken: 'stamp.archived', icon: 'more_horiz', sort: 90),
+    DictItem(code: breed, label: '繁殖', colorToken: 'accent.class', icon: 'favorite', sort: 60),
   ];
 
   static bool isCommon(String code) => items.any((e) => e.code == code);

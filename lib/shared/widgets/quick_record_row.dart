@@ -25,6 +25,8 @@ class QuickRecordRow extends StatelessWidget {
       'autorenew' => Icons.autorenew,
       'directions_walk' => Icons.directions_walk_outlined,
       'wb_sunny' => Icons.wb_sunny_outlined,
+      'favorite' => Icons.favorite_outline,
+      'cleaning_services' => Icons.cleaning_services_outlined,
       _ => Icons.edit_note_outlined,
     };
   }

@@ -81,20 +81,27 @@ class EventRepository {
         .watch();
   }
 
-  /// 通用事件类型（系统 + speciesCode 为空）
+  /// 通用事件类型（系统 + speciesCode 为空）；排除已下线的「其他」
   Stream<List<EventType>> watchCommonTypes() {
     return (_db.select(_db.eventTypes)
-          ..where((t) => t.isSystem.equals(true) & t.speciesCode.isNull())
+          ..where(
+            (t) =>
+                t.isSystem.equals(true) &
+                t.speciesCode.isNull() &
+                t.code.isNotValue(EventTypeDict.other),
+          )
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .watch();
   }
 
-  /// 某物种可用：通用系统类型 + 绑定该物种的自定义类型
+  /// 某物种可用：通用系统类型（不含「其他」）+ 绑定该物种的自定义类型
   Stream<List<EventType>> watchTypesForSpecies(String speciesCode) {
     return (_db.select(_db.eventTypes)
           ..where(
             (t) =>
-                (t.isSystem.equals(true) & t.speciesCode.isNull()) |
+                (t.isSystem.equals(true) &
+                    t.speciesCode.isNull() &
+                    t.code.isNotValue(EventTypeDict.other)) |
                 (t.isSystem.equals(false) & t.speciesCode.equals(speciesCode)),
           )
           ..orderBy([
@@ -108,7 +115,9 @@ class EventRepository {
     return (_db.select(_db.eventTypes)
           ..where(
             (t) =>
-                (t.isSystem.equals(true) & t.speciesCode.isNull()) |
+                (t.isSystem.equals(true) &
+                    t.speciesCode.isNull() &
+                    t.code.isNotValue(EventTypeDict.other)) |
                 (t.isSystem.equals(false) & t.speciesCode.equals(speciesCode)),
           )
           ..orderBy([
@@ -243,6 +252,9 @@ class EventRepository {
       case EventTypeDict.observe:
         final mood = payload['mood']?.toString();
         return mood == null || mood.isEmpty ? '观察记录' : '精神：$mood';
+      case EventTypeDict.breed:
+        final title = payload['title']?.toString().trim() ?? '';
+        return title.isEmpty ? '繁殖记录' : title;
       default:
         return payload['title']?.toString() ?? '自定义记录';
     }

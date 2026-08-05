@@ -137,6 +137,12 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         return {'medicine': _medicineCtrl.text.trim()};
       case EventTypeDict.observe:
         return {'mood': _moodCtrl.text.trim()};
+      case EventTypeDict.breed:
+        return {
+          'title': _customTitleCtrl.text.trim().isEmpty
+              ? '繁殖记录'
+              : _customTitleCtrl.text.trim(),
+        };
       default:
         return {
           'title': _customTitleCtrl.text.trim().isEmpty
@@ -372,6 +378,16 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           TextField(
             controller: _moodCtrl,
             decoration: const InputDecoration(labelText: '精神状态'),
+          ),
+        ];
+      case EventTypeDict.breed:
+        return [
+          TextField(
+            controller: _customTitleCtrl,
+            decoration: const InputDecoration(
+              labelText: '摘要',
+              hintText: '如：交配 / 产卵 / 孵化',
+            ),
           ),
         ];
       default:
