@@ -61,6 +61,37 @@ class ArchiveCard extends StatelessWidget {
     // 列表页仍可用 facts/summary；首页用固定四行结构
     final useFixedBody = height != null;
 
+    final body = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(width: 3, color: colors.accentClass),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: useFixedBody
+                ? _FixedHomeBody(
+                    code: code,
+                    name: name,
+                    statusLabel: statusLabel,
+                    genderCode: genderCode,
+                    speciesBreed: speciesBreed,
+                    ageText: ageText,
+                  )
+                : _FlexibleBody(
+                    code: code,
+                    name: name,
+                    statusLabel: statusLabel,
+                    genderCode: genderCode,
+                    speciesBreed: speciesBreed,
+                    ageText: ageLabel,
+                    facts: facts,
+                    summaryLines: summaryLines,
+                  ),
+          ),
+        ),
+      ],
+    );
+
     final card = Material(
       color: colors.surface,
       shape: RoundedRectangleBorder(
@@ -70,36 +101,8 @@ class ArchiveCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: colors.accentClass),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: useFixedBody
-                    ? _FixedHomeBody(
-                        code: code,
-                        name: name,
-                        statusLabel: statusLabel,
-                        genderCode: genderCode,
-                        speciesBreed: speciesBreed,
-                        ageText: ageText,
-                      )
-                    : _FlexibleBody(
-                        code: code,
-                        name: name,
-                        statusLabel: statusLabel,
-                        genderCode: genderCode,
-                        speciesBreed: speciesBreed,
-                        ageText: ageLabel,
-                        facts: facts,
-                        summaryLines: summaryLines,
-                      ),
-              ),
-            ),
-          ],
-        ),
+        // 列表场景高度无界，需 IntrinsicHeight 才能 stretch 左侧色条
+        child: height != null ? body : IntrinsicHeight(child: body),
       ),
     );
 

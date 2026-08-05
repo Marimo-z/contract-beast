@@ -20,14 +20,14 @@ abstract final class AppChangelog {
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
       version: '1.0.2',
-      build: '4',
+      build: '5',
       date: '2026-08-05',
-      title: '顶栏更齐 · 日程更好滑 · 切 Tab 不卡二级页',
+      title: '修好宠物列表 · 顶栏更齐 · 日程更好滑',
       highlights: [
+        '修复宠物页档案卡不显示（列表高度布局错误）',
         '宠物 / 日程去掉悬浮按钮，新建入口挪到顶栏',
         '日程整页可滚，月历不再占死底部列表',
-        '首页顶栏补上 Logo；各页顶栏副标题高度对齐',
-        '离开宠物 / 我的 Tab 会清掉二级页，回来更干净',
+        '首页顶栏补上 Logo；切 Tab 会清掉二级页',
         '修了「我的」页列表点击水波纹的调试警告',
       ],
     ),
