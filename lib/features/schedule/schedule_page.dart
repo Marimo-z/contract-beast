@@ -11,6 +11,7 @@ import '../../services/reminder_notification_service.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/timeline_entry.dart';
 
 final _monthEventsProvider =
@@ -106,19 +107,14 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             stamp: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextButton(
+                HeaderOutlineButton(
+                  label: '待办',
                   onPressed: () => context.push('/reminders'),
-                  child: Text(
-                    '待办',
-                    style: TextStyle(color: colors.textOnHeader),
-                  ),
                 ),
-                TextButton(
+                const SizedBox(width: 8),
+                HeaderOutlineButton(
+                  label: '事件',
                   onPressed: () => context.push('/events/new'),
-                  child: Text(
-                    '记一笔',
-                    style: TextStyle(color: colors.textOnHeader),
-                  ),
                 ),
               ],
             ),
