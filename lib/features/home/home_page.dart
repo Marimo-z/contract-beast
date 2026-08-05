@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
@@ -41,6 +42,7 @@ class HomePage extends ConsumerWidget {
         s.code: s.name,
     };
     final today = DateFormat('yyyy-MM-dd EEEE', 'zh_CN').format(DateTime.now());
+    final colors = context.appColors;
 
     return Scaffold(
       body: ListView(
@@ -50,6 +52,23 @@ class HomePage extends ConsumerWidget {
             itemCode: 'SITE-HOME',
             title: '档案概览',
             subtitle: today,
+            stamp: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: colors.textOnHeader.withValues(alpha: 0.4),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Image.asset(
+                  'assets/branding/app_icon.png',
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

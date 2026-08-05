@@ -22,6 +22,11 @@ final _rootKey = GlobalKey<NavigatorState>();
 
 GlobalKey<NavigatorState> get rootNavigatorKey => _rootKey;
 
+/// 带嵌套二级页的 Tab 分支 Navigator，切走时 pop 回根以释放页面
+final _petsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-pets');
+final _settingsBranchKey =
+    GlobalKey<NavigatorState>(debugLabel: 'branch-settings');
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootKey,
@@ -49,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _petsBranchKey,
             routes: [
               GoRoute(
                 path: '/pets',
@@ -87,6 +93,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _settingsBranchKey,
             routes: [
               GoRoute(
                 path: '/settings',
@@ -165,6 +172,34 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
+  static GlobalKey<NavigatorState>? _branchKey(int index) => switch (index) {
+        2 => _petsBranchKey,
+        4 => _settingsBranchKey,
+        _ => null,
+      };
+
+  /// 将指定 Tab 分支的二级栈清回根页并释放页面
+  static void _popBranchToRoot(int branchIndex) {
+    final nav = _branchKey(branchIndex)?.currentState;
+    if (nav == null) return;
+    while (nav.canPop()) {
+      nav.pop();
+    }
+  }
+
+  void _onTabSelected(int index) {
+    final current = navigationShell.currentIndex;
+    if (index != current) {
+      // 离开当前 Tab：立刻清掉其二级页（宠物详情、物种管理等）
+      _popBranchToRoot(current);
+    }
+    // 进入目标 Tab：始终落到该 Tab 主页（再点一次当前 Tab 也回主页）
+    navigationShell.goBranch(
+      index,
+      initialLocation: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -180,7 +215,7 @@ class AppShell extends StatelessWidget {
           backgroundColor: colors.surface,
           indicatorColor: colors.accentClass.withValues(alpha: 0.15),
           selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: navigationShell.goBranch,
+          onDestinationSelected: _onTabSelected,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: const [
             NavigationDestination(

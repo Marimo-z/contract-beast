@@ -433,12 +433,14 @@ class _SettingsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
+    // 用 Material 铺底色，避免 ListTile 水波纹被中间不透明 Container 挡住
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: colors.borderRule),
+        side: BorderSide(color: colors.borderRule),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(children: children),
     );
   }

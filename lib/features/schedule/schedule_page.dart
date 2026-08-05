@@ -105,6 +105,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
           FileHeaderBar(
             itemCode: 'SITE-SCHEDULE',
             title: '日程',
+            subtitle: '月历 · 待办与事件',
             stamp: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -120,92 +121,92 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-            child: Row(
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
-                IconButton(
-                  onPressed: () => _shiftMonth(-1),
-                  icon: const Icon(Icons.chevron_left),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => _shiftMonth(-1),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          monthLabel,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _shiftMonth(1),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
                 ),
-                Expanded(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: eventsAsync.when(
+                    data: (events) {
+                      final eventDays = <DateTime>{};
+                      for (final e in events) {
+                        eventDays.add(dateOnly(e.event.occurredAt));
+                      }
+                      final reminderDays = <DateTime>{};
+                      final reminders =
+                          remindersAsync.valueOrNull ?? const [];
+                      for (final item in reminders) {
+                        if (!item.reminder.enabled) continue;
+                        final mark = effectiveReminderDay(item.reminder);
+                        if (mark.year == _month.year &&
+                            mark.month == _month.month) {
+                          reminderDays.add(mark);
+                        }
+                      }
+                      return _MonthGrid(
+                        month: _month,
+                        selected: _selected,
+                        eventDays: eventDays,
+                        reminderDays: reminderDays,
+                        onSelect: (d) => setState(() => _selected = d),
+                      );
+                    },
+                    loading: () => const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                    error: (e, _) => Text('$e'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    monthLabel,
-                    textAlign: TextAlign.center,
+                    DateFormat('M月d日 EEEE', 'zh_CN').format(_selected),
                     style: TextStyle(
+                      color: colors.textMuted,
                       fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => _shiftMonth(1),
-                  icon: const Icon(Icons.chevron_right),
+                const SizedBox(height: 8),
+                _DayPanel(
+                  day: _selected,
+                  eventsAsync: eventsAsync,
+                  remindersAsync: remindersAsync,
+                  onComplete: _completeReminder,
+                  onSnooze: _snooze,
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: eventsAsync.when(
-              data: (events) {
-                final eventDays = <DateTime>{};
-                for (final e in events) {
-                  eventDays.add(dateOnly(e.event.occurredAt));
-                }
-                final reminderDays = <DateTime>{};
-                final reminders = remindersAsync.valueOrNull ?? const [];
-                for (final item in reminders) {
-                  if (!item.reminder.enabled) continue;
-                  final mark = effectiveReminderDay(item.reminder);
-                  if (mark.year == _month.year && mark.month == _month.month) {
-                    reminderDays.add(mark);
-                  }
-                }
-                return _MonthGrid(
-                  month: _month,
-                  selected: _selected,
-                  eventDays: eventDays,
-                  reminderDays: reminderDays,
-                  onSelect: (d) => setState(() => _selected = d),
-                );
-              },
-              loading: () => const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (e, _) => Text('$e'),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                DateFormat('M月d日 EEEE', 'zh_CN').format(_selected),
-                style: TextStyle(
-                  color: colors.textMuted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _DayPanel(
-              day: _selected,
-              eventsAsync: eventsAsync,
-              remindersAsync: remindersAsync,
-              onComplete: _completeReminder,
-              onSnooze: _snooze,
-            ),
-          ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/reminders/new'),
-        icon: const Icon(Icons.alarm_add_outlined),
-        label: const Text('新建待办'),
       ),
     );
   }
@@ -231,7 +232,6 @@ class _MonthGrid extends StatelessWidget {
     final colors = context.appColors;
     final first = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    // Monday=1 ... Sunday=7 → index 0=Mon
     final lead = (first.weekday + 6) % 7;
     final cells = lead + daysInMonth;
     final rows = ((cells + 6) ~/ 7);
@@ -370,7 +370,7 @@ class _DayPanel extends StatelessWidget {
 
     if (dayEvents.isEmpty && dueReminders.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: EmptyDossier(
           message: '这一天暂无事件或待办。',
           actionLabel: '记一笔',
@@ -379,86 +379,94 @@ class _DayPanel extends StatelessWidget {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-      children: [
-        if (dueReminders.isNotEmpty) ...[
-          Text(
-            '待办',
-            style: TextStyle(color: colors.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          for (final item in dueReminders) ...[
-            Material(
-              color: colors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
-                side: BorderSide(color: colors.accentSeal.withValues(alpha: 0.5)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.reminder.title?.trim().isNotEmpty == true
-                          ? item.reminder.title!
-                          : '${item.pet.name} · ${item.eventTypeName}',
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (dueReminders.isNotEmpty) ...[
+            Text(
+              '待办',
+              style: TextStyle(color: colors.textMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            for (final item in dueReminders) ...[
+              Material(
+                color: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
+                  side: BorderSide(
+                    color: colors.accentSeal.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.reminder.title?.trim().isNotEmpty == true
+                            ? item.reminder.title!
+                            : '${item.pet.name} · ${item.eventTypeName}',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _reminderSubtitle(item, today),
-                      style: TextStyle(color: colors.textMuted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () => onComplete(item),
-                            child: const Text('完成'),
-                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _reminderSubtitle(item, today),
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          fontSize: 12,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => onSnooze(item),
-                            child: const Text('延期一天'),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () => onComplete(item),
+                              child: const Text('完成'),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => onSnooze(item),
+                              child: const Text('延期一天'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: 8),
+            ],
             const SizedBox(height: 8),
           ],
-          const SizedBox(height: 8),
-        ],
-        if (dayEvents.isNotEmpty) ...[
-          Text(
-            '事件',
-            style: TextStyle(color: colors.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          for (final item in dayEvents) ...[
-            TimelineEntry(
-              petName: item.pet.name,
-              eventLabel: item.eventType.name,
-              occurredAt: item.event.occurredAt,
-              summary: item.event.summary,
-              notePreview: item.event.note,
-              onTap: () => context.push('/events/${item.event.id}'),
+          if (dayEvents.isNotEmpty) ...[
+            Text(
+              '事件',
+              style: TextStyle(color: colors.textMuted, fontSize: 12),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            for (final item in dayEvents) ...[
+              TimelineEntry(
+                petName: item.pet.name,
+                eventLabel: item.eventType.name,
+                occurredAt: item.event.occurredAt,
+                summary: item.event.summary,
+                notePreview: item.event.note,
+                onTap: () => context.push('/events/${item.event.id}'),
+              ),
+              const SizedBox(height: 8),
+            ],
           ],
         ],
-      ],
+      ),
     );
   }
 }

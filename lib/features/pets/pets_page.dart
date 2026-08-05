@@ -44,9 +44,20 @@ class _PetsPageState extends ConsumerState<PetsPage> {
             itemCode: 'SITE-OBJECTS',
             title: '宠物档案库',
             subtitle: _showArchived ? '含已归档对象' : '仅显示在养对象',
-            stamp: HeaderOutlineButton(
-              label: _showArchived ? '隐藏归档' : '查看归档',
-              onPressed: () => setState(() => _showArchived = !_showArchived),
+            stamp: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                HeaderOutlineButton(
+                  label: _showArchived ? '隐藏归档' : '查看归档',
+                  onPressed: () =>
+                      setState(() => _showArchived = !_showArchived),
+                ),
+                const SizedBox(width: 8),
+                HeaderOutlineButton(
+                  label: '新增',
+                  onPressed: () => context.push('/pets/new'),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -87,7 +98,7 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                 }
 
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: filtered.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
@@ -128,11 +139,6 @@ class _PetsPageState extends ConsumerState<PetsPage> {
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/pets/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('新增宠物'),
       ),
     );
   }

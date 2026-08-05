@@ -7,6 +7,7 @@ import '../../data/repositories/providers.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 
 final remindersListProvider = StreamProvider<List<ReminderWithMeta>>((ref) {
   return ref.watch(reminderRepositoryProvider).watchAllWithMeta();
@@ -23,9 +24,14 @@ class RemindersListPage extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          const FileHeaderBar(
+          FileHeaderBar(
             itemCode: 'REMINDERS',
             title: '待办管理',
+            subtitle: '循环提醒清单',
+            stamp: HeaderOutlineButton(
+              label: '新建待办',
+              onPressed: () => context.push('/reminders/new'),
+            ),
           ),
           Expanded(
             child: async.when(
@@ -41,7 +47,7 @@ class RemindersListPage extends ConsumerWidget {
                   );
                 }
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
@@ -86,11 +92,6 @@ class RemindersListPage extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/reminders/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('新建待办'),
       ),
     );
   }
