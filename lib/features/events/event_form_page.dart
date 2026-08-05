@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +89,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       _massUnit = unit;
       _ready = true;
     });
+    await _fillFromLastRecord();
   }
 
   Future<void> _reloadTypesForPet(int? petId) async {
@@ -102,6 +105,65 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         _typeCode = types.isEmpty ? EventTypeDict.feed : types.first.code;
       }
     });
+    await _fillFromLastRecord();
+  }
+
+  void _clearTypeFields() {
+    _foodCtrl.clear();
+    _amountCtrl.clear();
+    _massCtrl.clear();
+    _weightCtrl.clear();
+    _careCtrl.clear();
+    _medicineCtrl.clear();
+    _moodCtrl.clear();
+    _customTitleCtrl.clear();
+    _noteCtrl.clear();
+    _finished = true;
+  }
+
+  void _applyPayload(Map<String, dynamic> map) {
+    switch (_typeCode) {
+      case EventTypeDict.feed:
+        _foodCtrl.text = '${map['food'] ?? ''}';
+        _amountCtrl.text = '${map['amount'] ?? ''}';
+        _massCtrl.text = '${map['mass'] ?? ''}';
+        final mu = map['massUnit']?.toString();
+        if (mu == 'g' || mu == 'kg') _massUnit = mu!;
+        _finished = map['finished'] != false;
+      case EventTypeDict.weight:
+        final value = map['value'];
+        _weightCtrl.text = value == null ? '' : '$value';
+        final wu = map['unit']?.toString();
+        if (wu == 'g' || wu == 'kg') _weightUnit = wu!;
+      case EventTypeDict.care:
+        _careCtrl.text = '${map['item'] ?? ''}';
+      case EventTypeDict.medical:
+        _medicineCtrl.text = '${map['medicine'] ?? ''}';
+      case EventTypeDict.observe:
+        _moodCtrl.text = '${map['mood'] ?? ''}';
+      case EventTypeDict.breed:
+        _customTitleCtrl.text = '${map['title'] ?? ''}';
+      default:
+        _customTitleCtrl.text = '${map['title'] ?? ''}';
+    }
+  }
+
+  Future<void> _fillFromLastRecord() async {
+    if (_petId == null) return;
+    final last = await ref.read(eventRepositoryProvider).latestForPetAndType(
+          petId: _petId!,
+          eventTypeCode: _typeCode,
+        );
+    if (!mounted) return;
+    _clearTypeFields();
+    if (last != null) {
+      try {
+        final map = jsonDecode(last.payloadJson) as Map<String, dynamic>;
+        _applyPayload(map);
+        _noteCtrl.text = last.note ?? '';
+      } catch (_) {}
+    }
+    setState(() {});
   }
 
   @override
@@ -298,8 +360,10 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                           child: Text(item.name),
                         ),
                     ],
-                    onChanged: (v) =>
-                        setState(() => _typeCode = v ?? EventTypeDict.feed),
+                    onChanged: (v) async {
+                      setState(() => _typeCode = v ?? EventTypeDict.feed);
+                      await _fillFromLastRecord();
+                    },
                   ),
                 const SizedBox(height: 12),
                 ListTile(
@@ -396,6 +460,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  key: ValueKey('mass-$_massUnit'),
                   initialValue: _massUnit,
                   decoration: const InputDecoration(labelText: '单位'),
                   items: const [

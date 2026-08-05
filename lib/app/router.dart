@@ -14,9 +14,12 @@ import '../features/schedule/schedule_page.dart';
 import '../features/settings/changelog_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
+import '../features/settings/species_onboarding_page.dart';
 import '../features/settings/species_page.dart';
 import '../features/stats/stats_page.dart';
 import '../app/theme/app_colors.dart';
+import '../core/constants/app_constants.dart';
+import '../data/repositories/providers.dart';
 import '../shared/widgets/app_bottom_nav_bar.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -32,7 +35,22 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/home',
+    redirect: (context, state) async {
+      final loc = state.matchedLocation;
+      if (loc.startsWith('/onboarding')) return null;
+      final done = await ref.read(settingsRepositoryProvider).get(
+            AppConstants.settingSpeciesOnboardingDone,
+            fallback: '0',
+          );
+      if (done != '1') return '/onboarding/species';
+      return null;
+    },
     routes: [
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/onboarding/species',
+        builder: (context, state) => const SpeciesOnboardingPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);

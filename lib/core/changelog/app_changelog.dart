@@ -19,6 +19,19 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.2.0',
+      build: '7',
+      date: '2026-08-05',
+      title: '首次选物种 · 记事带上次 · 待办更好改',
+      highlights: [
+        '第一次打开可挑选常用物种，其余隐藏；物种可拖排序、可隐藏',
+        '记事选好宠物+类型后，自动带上上次填写内容',
+        '新建待办默认间隔 0（一次性），右侧有加减按钮',
+        '预置更多物种：仓鼠、蜘蛛、鱼、兔等',
+        '「我的」可清缓存；主题与体重单位同一行',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.1.0',
       build: '6',
       date: '2026-08-05',

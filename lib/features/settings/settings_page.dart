@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -93,6 +94,43 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _clearCache(BuildContext context) async {
+    final confirmed = await showAppConfirm(
+      context,
+      title: '清除缓存',
+      message: '会清理临时文件与图片缓存，不会动你的档案、事件和备份偏好。',
+      confirmLabel: '清除',
+    );
+    if (!confirmed) return;
+
+    try {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+
+      Future<void> wipeDir(Directory dir) async {
+        if (!await dir.exists()) return;
+        await for (final entity in dir.list()) {
+          try {
+            await entity.delete(recursive: true);
+          } catch (_) {}
+        }
+      }
+
+      await wipeDir(await getTemporaryDirectory());
+      try {
+        await wipeDir(await getApplicationCacheDirectory());
+      } catch (_) {}
+
+      if (context.mounted) {
+        showAppSnack(context, '缓存已清理');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnack(context, '清理失败：$e');
+      }
+    }
+  }
+
   Future<void> _checkUpdate(BuildContext context) async {
     final latest = AppChangelog.latest;
     final current = AppConstants.appVersion;
@@ -177,44 +215,67 @@ class SettingsPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _PrefLabel(text: '主题'),
-                      const SizedBox(height: 8),
-                      _ChipRow(
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final item in ThemeModeDict.items)
-                            _ChoiceChip(
-                              label: item.label,
-                              selected: currentTheme == item.code,
-                              onTap: () {
-                                ref.read(themeControllerProvider).setMode(
-                                      item.code == ThemeModeDict.dark
-                                          ? ThemeMode.dark
-                                          : ThemeMode.light,
-                                    );
-                              },
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const _PrefLabel(text: '主题'),
+                                const SizedBox(height: 8),
+                                _ChipRow(
+                                  children: [
+                                    for (final item in ThemeModeDict.items)
+                                      _ChoiceChip(
+                                        label: item.label,
+                                        selected: currentTheme == item.code,
+                                        onTap: () {
+                                          ref
+                                              .read(themeControllerProvider)
+                                              .setMode(
+                                                item.code == ThemeModeDict.dark
+                                                    ? ThemeMode.dark
+                                                    : ThemeMode.light,
+                                              );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ],
                             ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const _PrefLabel(text: '体重单位'),
+                                const SizedBox(height: 8),
+                                _ChipRow(
+                                  children: [
+                                    for (final item in WeightUnitDict.items)
+                                      _ChoiceChip(
+                                        label: item.shortLabel ?? item.label,
+                                        selected: weightUnit == item.code,
+                                        onTap: () {
+                                          ref
+                                              .read(settingsRepositoryProvider)
+                                              .set(
+                                                AppConstants.settingWeightUnit,
+                                                item.code,
+                                              );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      _PrefLabel(text: '体重单位'),
-                      const SizedBox(height: 8),
-                      _ChipRow(
-                        children: [
-                          for (final item in WeightUnitDict.items)
-                            _ChoiceChip(
-                              label: item.shortLabel ?? item.label,
-                              selected: weightUnit == item.code,
-                              onTap: () {
-                                ref.read(settingsRepositoryProvider).set(
-                                      AppConstants.settingWeightUnit,
-                                      item.code,
-                                    );
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _PrefLabel(text: '日期格式'),
+                      const _PrefLabel(text: '日期格式'),
                       const SizedBox(height: 8),
                       _ChipRow(
                         children: [
@@ -256,6 +317,12 @@ class SettingsPage extends ConsumerWidget {
                         title: '导入备份',
                         subtitle: '从 JSON 合并回档案库',
                         onTap: () => _import(context, ref),
+                      ),
+                      _NavTile(
+                        icon: Icons.cleaning_services_outlined,
+                        title: '清除缓存',
+                        subtitle: '临时文件与图片缓存，不动档案数据',
+                        onTap: () => _clearCache(context),
                         showDivider: false,
                       ),
                     ],

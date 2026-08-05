@@ -127,7 +127,7 @@ class ReminderRepository {
           RemindersCompanion.insert(
             petId: petId,
             eventTypeCode: eventTypeCode,
-            intervalDays: intervalDays < 1 ? 1 : intervalDays,
+            intervalDays: intervalDays < 0 ? 0 : intervalDays,
             nextDueDate: dateOnly(nextDueDate),
             remindHour: Value(remindHour),
             remindMinute: Value(remindMinute),
@@ -144,7 +144,7 @@ class ReminderRepository {
       RemindersCompanion(
         petId: Value(row.petId),
         eventTypeCode: Value(row.eventTypeCode),
-        intervalDays: Value(row.intervalDays < 1 ? 1 : row.intervalDays),
+        intervalDays: Value(row.intervalDays < 0 ? 0 : row.intervalDays),
         nextDueDate: Value(dateOnly(row.nextDueDate)),
         remindHour: Value(row.remindHour),
         remindMinute: Value(row.remindMinute),
@@ -161,9 +161,20 @@ class ReminderRepository {
   }
 
   /// 完成：推进 nextDue，清 snooze（不写事件，由上层写）
+  /// intervalDays == 0 视为一次性，完成后关闭提醒
   Future<void> advanceAfterComplete(int id, {DateTime? fromDate}) async {
     final row = await getById(id);
     if (row == null) return;
+    if (row.intervalDays < 1) {
+      await (_db.update(_db.reminders)..where((t) => t.id.equals(id))).write(
+        RemindersCompanion(
+          enabled: const Value(false),
+          snoozeUntil: const Value(null),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      return;
+    }
     final base = dateOnly(fromDate ?? DateTime.now());
     final next = base.add(Duration(days: row.intervalDays));
     await (_db.update(_db.reminders)..where((t) => t.id.equals(id))).write(

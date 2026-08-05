@@ -26,7 +26,7 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
   List<EventType> _types = [];
   int? _petId;
   String _typeCode = EventTypeDict.feed;
-  final _intervalCtrl = TextEditingController(text: '5');
+  final _intervalCtrl = TextEditingController(text: '0');
   final _titleCtrl = TextEditingController();
   DateTime _nextDue = dateOnly(DateTime.now());
   TimeOfDay _remindAt = const TimeOfDay(hour: 9, minute: 0);
@@ -139,9 +139,9 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
       showAppSnack(context, '请选择宠物');
       return;
     }
-    final interval = int.tryParse(_intervalCtrl.text.trim()) ?? 0;
-    if (interval < 1) {
-      showAppSnack(context, '间隔天数至少为 1');
+    final interval = int.tryParse(_intervalCtrl.text.trim()) ?? -1;
+    if (interval < 0) {
+      showAppSnack(context, '间隔天数不能为负数');
       return;
     }
     setState(() => _loading = true);
@@ -248,13 +248,51 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
                       setState(() => _typeCode = v ?? EventTypeDict.feed),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _intervalCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: '间隔天数',
-                    hintText: '例如 5',
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _intervalCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '间隔天数',
+                          hintText: '0 = 一次性（完成后关闭）',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.outlined(
+                            tooltip: '减少',
+                            onPressed: () {
+                              final v =
+                                  int.tryParse(_intervalCtrl.text.trim()) ?? 0;
+                              setState(() {
+                                _intervalCtrl.text = '${(v - 1).clamp(0, 9999)}';
+                              });
+                            },
+                            icon: const Icon(Icons.remove),
+                          ),
+                          IconButton.outlined(
+                            tooltip: '增加',
+                            onPressed: () {
+                              final v =
+                                  int.tryParse(_intervalCtrl.text.trim()) ?? 0;
+                              setState(() {
+                                _intervalCtrl.text = '${(v + 1).clamp(0, 9999)}';
+                              });
+                            },
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 ListTile(

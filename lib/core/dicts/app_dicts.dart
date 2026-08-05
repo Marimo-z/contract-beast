@@ -4,13 +4,24 @@ import 'dict_item.dart';
 
 /// 系统预置物种种子（不含「其他」；写入 DB 后可在「我的」中增删改）
 abstract final class SpeciesDict {
+  /// 常用哺乳 → 鸟 → 水生 → 爬行 → 节肢，便于建档挑选
   static const items = <DictItem>[
     DictItem(code: 'cat', label: '猫', sort: 10),
     DictItem(code: 'dog', label: '狗', sort: 20),
-    DictItem(code: 'snake', label: '蛇', sort: 30),
-    DictItem(code: 'gecko', label: '守宫', sort: 40),
-    DictItem(code: 'bird', label: '鸟', sort: 50),
-    DictItem(code: 'turtle', label: '龟', sort: 60),
+    DictItem(code: 'rabbit', label: '兔', sort: 30),
+    DictItem(code: 'hamster', label: '仓鼠', sort: 40),
+    DictItem(code: 'guinea_pig', label: '豚鼠', sort: 50),
+    DictItem(code: 'hedgehog', label: '刺猬', sort: 60),
+    DictItem(code: 'bird', label: '鸟', sort: 70),
+    DictItem(code: 'fish', label: '鱼', sort: 80),
+    DictItem(code: 'turtle', label: '龟', sort: 90),
+    DictItem(code: 'axolotl', label: '美西螈', sort: 100),
+    DictItem(code: 'frog', label: '蛙', sort: 110),
+    DictItem(code: 'snake', label: '蛇', sort: 120),
+    DictItem(code: 'gecko', label: '守宫', sort: 130),
+    DictItem(code: 'lizard', label: '蜥蜴', sort: 140),
+    DictItem(code: 'spider', label: '蜘蛛', sort: 150),
+    DictItem(code: 'hermit_crab', label: '寄居蟹', sort: 160),
   ];
 }
 
@@ -82,6 +93,84 @@ abstract final class SpeciesEventTypeDict {
       name: '消毒',
       speciesCode: 'turtle',
       icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hamster_bedding',
+      name: '换垫料',
+      speciesCode: 'hamster',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'rabbit_groom',
+      name: '梳毛',
+      speciesCode: 'rabbit',
+      icon: 'spa',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'guinea_pig_nail',
+      name: '剪甲',
+      speciesCode: 'guinea_pig',
+      icon: 'content_cut',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hedgehog_bath',
+      name: '清洁',
+      speciesCode: 'hedgehog',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'fish_water',
+      name: '换水',
+      speciesCode: 'fish',
+      icon: 'water_drop',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'axolotl_water',
+      name: '换水',
+      speciesCode: 'axolotl',
+      icon: 'water_drop',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'frog_water',
+      name: '换水',
+      speciesCode: 'frog',
+      icon: 'water_drop',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'lizard_shed',
+      name: '蜕皮',
+      speciesCode: 'lizard',
+      icon: 'autorenew',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'lizard_sanitize',
+      name: '消毒',
+      speciesCode: 'lizard',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'spider_shed',
+      name: '蜕皮',
+      speciesCode: 'spider',
+      icon: 'autorenew',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'spider_bedding',
+      name: '换垫料',
+      speciesCode: 'spider',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hermit_crab_shell',
+      name: '换壳',
+      speciesCode: 'hermit_crab',
+      icon: 'home',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hermit_crab_water',
+      name: '换水',
+      speciesCode: 'hermit_crab',
+      icon: 'water_drop',
     ),
   ];
 }

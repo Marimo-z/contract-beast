@@ -8,9 +8,16 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 
+/// 物种管理（含隐藏）完整列表
 final speciesListProvider = StreamProvider<List<SpeciesRow>>((ref) {
   return ref.watch(speciesRepositoryProvider).watchAll();
+});
+
+/// 建档下拉：仅未隐藏
+final speciesVisibleProvider = StreamProvider<List<SpeciesRow>>((ref) {
+  return ref.watch(speciesRepositoryProvider).watchVisible();
 });
 
 class SpeciesPage extends ConsumerStatefulWidget {
@@ -53,6 +60,13 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
     }
   }
 
+  Future<void> _onReorder(List<SpeciesRow> rows, int oldIndex, int newIndex) async {
+    final list = [...rows];
+    final item = list.removeAt(oldIndex);
+    list.insert(newIndex, item);
+    await ref.read(speciesRepositoryProvider).reorder(list.map((e) => e.id).toList());
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -61,9 +75,14 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
     return Scaffold(
       body: Column(
         children: [
-          const FileHeaderBar(
+          FileHeaderBar(
             itemCode: 'SPECIES',
             title: '物种管理',
+            subtitle: '长按拖动可调整顺序',
+            stamp: HeaderOutlineButton(
+              label: '新增',
+              onPressed: _add,
+            ),
           ),
           Expanded(
             child: async.when(
@@ -78,30 +97,62 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                     ),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                return ReorderableListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   itemCount: rows.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  onReorderItem: (oldIndex, newIndex) =>
+                      _onReorder(rows, oldIndex, newIndex),
+                  // 透明代理，避免把 item 底部间距当成白底一起抬起
+                  proxyDecorator: (child, index, animation) {
+                    return AnimatedBuilder(
+                      animation: animation,
+                      builder: (context, child) {
+                        final t = Curves.easeInOut.transform(animation.value);
+                        return Material(
+                          elevation: 4 * t,
+                          color: Colors.transparent,
+                          shadowColor: colors.header.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(4),
+                          child: child,
+                        );
+                      },
+                      child: child,
+                    );
+                  },
                   itemBuilder: (context, index) {
                     final row = rows[index];
-                    return Material(
-                      color: colors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        side: BorderSide(color: colors.borderRule),
-                      ),
-                      child: ListTile(
-                        title: Text(row.name),
-                        subtitle: Text(
-                          row.isSystem ? '预置' : '自定义',
-                          style: TextStyle(
-                            color: colors.textMuted,
-                            fontSize: 12,
-                          ),
+                    return Padding(
+                      key: ValueKey(row.id),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: colors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                          side: BorderSide(color: colors.borderRule),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () =>
-                            context.push('/settings/species/${row.code}'),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.drag_handle,
+                            color: colors.textMuted,
+                          ),
+                          title: Text(row.name),
+                          subtitle: Text(
+                            [
+                              row.isSystem ? '预置' : '自定义',
+                              if (row.isHidden) '已隐藏',
+                            ].join(' · '),
+                            style: TextStyle(
+                              color: row.isHidden
+                                  ? colors.accentSeal
+                                  : colors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              context.push('/settings/species/${row.code}'),
+                        ),
                       ),
                     );
                   },
@@ -112,11 +163,6 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(Icons.add),
-        label: const Text('新增物种'),
       ),
     );
   }

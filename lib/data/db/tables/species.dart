@@ -8,6 +8,8 @@ class Species extends Table {
   TextColumn get name => text()();
   BoolColumn get isSystem => boolean().withDefault(const Constant(false))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  /// 隐藏后不出现在建档等下拉框中，物种管理里仍可见
+  BoolColumn get isHidden => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }

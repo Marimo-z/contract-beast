@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +45,20 @@ class AppDatabase extends _$AppDatabase {
             final now = DateTime.now();
             await _seedEventTypes(now);
             await _seedSpeciesEventTypes(now);
+          }
+          if (from < 6) {
+            final now = DateTime.now();
+            await _seedSpecies(now);
+            await _seedSpeciesEventTypes(now);
+          }
+          if (from < 7) {
+            await m.addColumn(species, species.isHidden);
+            await m.addColumn(eventTypes, eventTypes.sortOrder);
+            final now = DateTime.now();
+            await _seedSpecies(now);
+            await _syncSystemSpeciesSort(now);
+            await _seedSpeciesEventTypes(now);
+            await _backfillEventTypeSortOrders(now);
           }
         },
         beforeOpen: (details) async {
@@ -109,6 +123,7 @@ class AppDatabase extends _$AppDatabase {
           name: item.label,
           isSystem: const Value(true),
           sortOrder: Value(item.sort),
+          isHidden: const Value(false),
           createdAt: now,
           updatedAt: now,
         ),
@@ -116,12 +131,28 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// 按字典刷新系统物种排序（不改名称 / 隐藏状态）
+  Future<void> _syncSystemSpeciesSort(DateTime now) async {
+    for (final item in SpeciesDict.items) {
+      await (update(species)..where((t) => t.code.equals(item.code))).write(
+        SpeciesCompanion(
+          sortOrder: Value(item.sort),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
   Future<void> _seedEventTypes(DateTime now) async {
+    var order = 10;
     for (final item in EventTypeDict.items) {
       final exists = await (select(eventTypes)
             ..where((t) => t.code.equals(item.code)))
           .getSingleOrNull();
-      if (exists != null) continue;
+      if (exists != null) {
+        order += 10;
+        continue;
+      }
       await into(eventTypes).insert(
         EventTypesCompanion.insert(
           code: item.code,
@@ -129,20 +160,25 @@ class AppDatabase extends _$AppDatabase {
           icon: Value(item.icon),
           color: Value(item.colorToken),
           isSystem: const Value(true),
+          sortOrder: Value(order),
           schemaJson: const Value('{}'),
           createdAt: now,
           updatedAt: now,
         ),
       );
+      order += 10;
     }
   }
 
   /// 物种默认自定义事件（可在「自定义事件类型」中改删）
   Future<void> _seedSpeciesEventTypes(DateTime now) async {
+    final counters = <String, int>{};
     for (final item in SpeciesEventTypeDict.items) {
       final exists = await (select(eventTypes)
             ..where((t) => t.code.equals(item.code)))
           .getSingleOrNull();
+      final next = (counters[item.speciesCode] ?? 0) + 10;
+      counters[item.speciesCode] = next;
       if (exists != null) continue;
       await into(eventTypes).insert(
         EventTypesCompanion.insert(
@@ -152,9 +188,31 @@ class AppDatabase extends _$AppDatabase {
           color: const Value('stamp.archived'),
           isSystem: const Value(false),
           speciesCode: Value(item.speciesCode),
+          sortOrder: Value(next),
           schemaJson: const Value('{}'),
           createdAt: now,
           updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  /// 旧数据：按 id 为同物种自定义类型补 sortOrder
+  Future<void> _backfillEventTypeSortOrders(DateTime now) async {
+    final customs = await (select(eventTypes)
+          ..where((t) => t.isSystem.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    final counters = <String, int>{};
+    for (final row in customs) {
+      final key = row.speciesCode ?? '';
+      final next = (counters[key] ?? 0) + 10;
+      counters[key] = next;
+      if (row.sortOrder == next) continue;
+      await (update(eventTypes)..where((t) => t.id.equals(row.id))).write(
+        EventTypesCompanion(
+          sortOrder: Value(next),
+          updatedAt: Value(now),
         ),
       );
     }

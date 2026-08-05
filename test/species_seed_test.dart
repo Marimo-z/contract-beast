@@ -18,7 +18,18 @@ void main() {
     await db.customSelect('SELECT 1').get();
 
     final species = await db.select(db.species).get();
-    expect(species.map((e) => e.code), containsAll(['cat', 'dog', 'snake']));
+    expect(
+      species.map((e) => e.code),
+      containsAll([
+        'cat',
+        'dog',
+        'snake',
+        'hamster',
+        'spider',
+        'fish',
+        'rabbit',
+      ]),
+    );
 
     final types = await db.select(db.eventTypes).get();
     final shed = types.where((t) => t.code == 'snake_shed').single;

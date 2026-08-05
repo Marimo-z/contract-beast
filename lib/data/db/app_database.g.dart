@@ -771,6 +771,18 @@ class $EventTypesTable extends EventTypes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _schemaJsonMeta = const VerificationMeta(
     'schemaJson',
   );
@@ -814,6 +826,7 @@ class $EventTypesTable extends EventTypes
     color,
     isSystem,
     speciesCode,
+    sortOrder,
     schemaJson,
     createdAt,
     updatedAt,
@@ -876,6 +889,12 @@ class $EventTypesTable extends EventTypes
         ),
       );
     }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
     if (data.containsKey('schema_json')) {
       context.handle(
         _schemaJsonMeta,
@@ -935,6 +954,10 @@ class $EventTypesTable extends EventTypes
         DriftSqlType.string,
         data['${effectivePrefix}species_code'],
       ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
       schemaJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}schema_json'],
@@ -966,6 +989,7 @@ class EventType extends DataClass implements Insertable<EventType> {
 
   /// 为空表示通用事件类型；自定义类型必须绑定物种 code
   final String? speciesCode;
+  final int sortOrder;
   final String schemaJson;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -977,6 +1001,7 @@ class EventType extends DataClass implements Insertable<EventType> {
     this.color,
     required this.isSystem,
     this.speciesCode,
+    required this.sortOrder,
     required this.schemaJson,
     required this.createdAt,
     required this.updatedAt,
@@ -997,6 +1022,7 @@ class EventType extends DataClass implements Insertable<EventType> {
     if (!nullToAbsent || speciesCode != null) {
       map['species_code'] = Variable<String>(speciesCode);
     }
+    map['sort_order'] = Variable<int>(sortOrder);
     map['schema_json'] = Variable<String>(schemaJson);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1016,6 +1042,7 @@ class EventType extends DataClass implements Insertable<EventType> {
       speciesCode: speciesCode == null && nullToAbsent
           ? const Value.absent()
           : Value(speciesCode),
+      sortOrder: Value(sortOrder),
       schemaJson: Value(schemaJson),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1035,6 +1062,7 @@ class EventType extends DataClass implements Insertable<EventType> {
       color: serializer.fromJson<String?>(json['color']),
       isSystem: serializer.fromJson<bool>(json['isSystem']),
       speciesCode: serializer.fromJson<String?>(json['speciesCode']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       schemaJson: serializer.fromJson<String>(json['schemaJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1051,6 +1079,7 @@ class EventType extends DataClass implements Insertable<EventType> {
       'color': serializer.toJson<String?>(color),
       'isSystem': serializer.toJson<bool>(isSystem),
       'speciesCode': serializer.toJson<String?>(speciesCode),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'schemaJson': serializer.toJson<String>(schemaJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1065,6 +1094,7 @@ class EventType extends DataClass implements Insertable<EventType> {
     Value<String?> color = const Value.absent(),
     bool? isSystem,
     Value<String?> speciesCode = const Value.absent(),
+    int? sortOrder,
     String? schemaJson,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -1076,6 +1106,7 @@ class EventType extends DataClass implements Insertable<EventType> {
     color: color.present ? color.value : this.color,
     isSystem: isSystem ?? this.isSystem,
     speciesCode: speciesCode.present ? speciesCode.value : this.speciesCode,
+    sortOrder: sortOrder ?? this.sortOrder,
     schemaJson: schemaJson ?? this.schemaJson,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1091,6 +1122,7 @@ class EventType extends DataClass implements Insertable<EventType> {
       speciesCode: data.speciesCode.present
           ? data.speciesCode.value
           : this.speciesCode,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       schemaJson: data.schemaJson.present
           ? data.schemaJson.value
           : this.schemaJson,
@@ -1109,6 +1141,7 @@ class EventType extends DataClass implements Insertable<EventType> {
           ..write('color: $color, ')
           ..write('isSystem: $isSystem, ')
           ..write('speciesCode: $speciesCode, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('schemaJson: $schemaJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -1125,6 +1158,7 @@ class EventType extends DataClass implements Insertable<EventType> {
     color,
     isSystem,
     speciesCode,
+    sortOrder,
     schemaJson,
     createdAt,
     updatedAt,
@@ -1140,6 +1174,7 @@ class EventType extends DataClass implements Insertable<EventType> {
           other.color == this.color &&
           other.isSystem == this.isSystem &&
           other.speciesCode == this.speciesCode &&
+          other.sortOrder == this.sortOrder &&
           other.schemaJson == this.schemaJson &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -1153,6 +1188,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
   final Value<String?> color;
   final Value<bool> isSystem;
   final Value<String?> speciesCode;
+  final Value<int> sortOrder;
   final Value<String> schemaJson;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1164,6 +1200,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     this.color = const Value.absent(),
     this.isSystem = const Value.absent(),
     this.speciesCode = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.schemaJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1176,6 +1213,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     this.color = const Value.absent(),
     this.isSystem = const Value.absent(),
     this.speciesCode = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.schemaJson = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -1191,6 +1229,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     Expression<String>? color,
     Expression<bool>? isSystem,
     Expression<String>? speciesCode,
+    Expression<int>? sortOrder,
     Expression<String>? schemaJson,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1203,6 +1242,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
       if (color != null) 'color': color,
       if (isSystem != null) 'is_system': isSystem,
       if (speciesCode != null) 'species_code': speciesCode,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (schemaJson != null) 'schema_json': schemaJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1217,6 +1257,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     Value<String?>? color,
     Value<bool>? isSystem,
     Value<String?>? speciesCode,
+    Value<int>? sortOrder,
     Value<String>? schemaJson,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1229,6 +1270,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
       color: color ?? this.color,
       isSystem: isSystem ?? this.isSystem,
       speciesCode: speciesCode ?? this.speciesCode,
+      sortOrder: sortOrder ?? this.sortOrder,
       schemaJson: schemaJson ?? this.schemaJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1259,6 +1301,9 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
     if (speciesCode.present) {
       map['species_code'] = Variable<String>(speciesCode.value);
     }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
     if (schemaJson.present) {
       map['schema_json'] = Variable<String>(schemaJson.value);
     }
@@ -1281,6 +1326,7 @@ class EventTypesCompanion extends UpdateCompanion<EventType> {
           ..write('color: $color, ')
           ..write('isSystem: $isSystem, ')
           ..write('speciesCode: $speciesCode, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('schemaJson: $schemaJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -2215,6 +2261,21 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
+  @override
+  late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2244,6 +2305,7 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
     name,
     isSystem,
     sortOrder,
+    isHidden,
     createdAt,
     updatedAt,
   ];
@@ -2288,6 +2350,12 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
       context.handle(
         _sortOrderMeta,
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('is_hidden')) {
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -2335,6 +2403,10 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2358,6 +2430,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
   final String name;
   final bool isSystem;
   final int sortOrder;
+
+  /// 隐藏后不出现在建档等下拉框中，物种管理里仍可见
+  final bool isHidden;
   final DateTime createdAt;
   final DateTime updatedAt;
   const SpeciesRow({
@@ -2366,6 +2441,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     required this.name,
     required this.isSystem,
     required this.sortOrder,
+    required this.isHidden,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2377,6 +2453,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     map['name'] = Variable<String>(name);
     map['is_system'] = Variable<bool>(isSystem);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['is_hidden'] = Variable<bool>(isHidden);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2389,6 +2466,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       name: Value(name),
       isSystem: Value(isSystem),
       sortOrder: Value(sortOrder),
+      isHidden: Value(isHidden),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2405,6 +2483,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       name: serializer.fromJson<String>(json['name']),
       isSystem: serializer.fromJson<bool>(json['isSystem']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isHidden: serializer.fromJson<bool>(json['isHidden']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2418,6 +2497,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       'name': serializer.toJson<String>(name),
       'isSystem': serializer.toJson<bool>(isSystem),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'isHidden': serializer.toJson<bool>(isHidden),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2429,6 +2509,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     String? name,
     bool? isSystem,
     int? sortOrder,
+    bool? isHidden,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => SpeciesRow(
@@ -2437,6 +2518,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     name: name ?? this.name,
     isSystem: isSystem ?? this.isSystem,
     sortOrder: sortOrder ?? this.sortOrder,
+    isHidden: isHidden ?? this.isHidden,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2447,6 +2529,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       name: data.name.present ? data.name.value : this.name,
       isSystem: data.isSystem.present ? data.isSystem.value : this.isSystem,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2460,6 +2543,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           ..write('name: $name, ')
           ..write('isSystem: $isSystem, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('isHidden: $isHidden, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2467,8 +2551,16 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, code, name, isSystem, sortOrder, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    code,
+    name,
+    isSystem,
+    sortOrder,
+    isHidden,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2478,6 +2570,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           other.name == this.name &&
           other.isSystem == this.isSystem &&
           other.sortOrder == this.sortOrder &&
+          other.isHidden == this.isHidden &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2488,6 +2581,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
   final Value<String> name;
   final Value<bool> isSystem;
   final Value<int> sortOrder;
+  final Value<bool> isHidden;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const SpeciesCompanion({
@@ -2496,6 +2590,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     this.name = const Value.absent(),
     this.isSystem = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.isHidden = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2505,6 +2600,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     required String name,
     this.isSystem = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.isHidden = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : code = Value(code),
@@ -2517,6 +2613,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Expression<String>? name,
     Expression<bool>? isSystem,
     Expression<int>? sortOrder,
+    Expression<bool>? isHidden,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2526,6 +2623,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       if (name != null) 'name': name,
       if (isSystem != null) 'is_system': isSystem,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (isHidden != null) 'is_hidden': isHidden,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2537,6 +2635,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Value<String>? name,
     Value<bool>? isSystem,
     Value<int>? sortOrder,
+    Value<bool>? isHidden,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2546,6 +2645,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       name: name ?? this.name,
       isSystem: isSystem ?? this.isSystem,
       sortOrder: sortOrder ?? this.sortOrder,
+      isHidden: isHidden ?? this.isHidden,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2569,6 +2669,9 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (isHidden.present) {
+      map['is_hidden'] = Variable<bool>(isHidden.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2586,6 +2689,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
           ..write('name: $name, ')
           ..write('isSystem: $isSystem, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('isHidden: $isHidden, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3666,6 +3770,7 @@ typedef $$EventTypesTableCreateCompanionBuilder =
       Value<String?> color,
       Value<bool> isSystem,
       Value<String?> speciesCode,
+      Value<int> sortOrder,
       Value<String> schemaJson,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -3679,6 +3784,7 @@ typedef $$EventTypesTableUpdateCompanionBuilder =
       Value<String?> color,
       Value<bool> isSystem,
       Value<String?> speciesCode,
+      Value<int> sortOrder,
       Value<String> schemaJson,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -3725,6 +3831,11 @@ class $$EventTypesTableFilterComposer
 
   ColumnFilters<String> get speciesCode => $composableBuilder(
     column: $table.speciesCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3788,6 +3899,11 @@ class $$EventTypesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get schemaJson => $composableBuilder(
     column: $table.schemaJson,
     builder: (column) => ColumnOrderings(column),
@@ -3835,6 +3951,9 @@ class $$EventTypesTableAnnotationComposer
     column: $table.speciesCode,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
   GeneratedColumn<String> get schemaJson => $composableBuilder(
     column: $table.schemaJson,
@@ -3886,6 +4005,7 @@ class $$EventTypesTableTableManager
                 Value<String?> color = const Value.absent(),
                 Value<bool> isSystem = const Value.absent(),
                 Value<String?> speciesCode = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<String> schemaJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -3897,6 +4017,7 @@ class $$EventTypesTableTableManager
                 color: color,
                 isSystem: isSystem,
                 speciesCode: speciesCode,
+                sortOrder: sortOrder,
                 schemaJson: schemaJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -3910,6 +4031,7 @@ class $$EventTypesTableTableManager
                 Value<String?> color = const Value.absent(),
                 Value<bool> isSystem = const Value.absent(),
                 Value<String?> speciesCode = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<String> schemaJson = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -3921,6 +4043,7 @@ class $$EventTypesTableTableManager
                 color: color,
                 isSystem: isSystem,
                 speciesCode: speciesCode,
+                sortOrder: sortOrder,
                 schemaJson: schemaJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -4399,6 +4522,7 @@ typedef $$SpeciesTableCreateCompanionBuilder =
       required String name,
       Value<bool> isSystem,
       Value<int> sortOrder,
+      Value<bool> isHidden,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -4409,6 +4533,7 @@ typedef $$SpeciesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<bool> isSystem,
       Value<int> sortOrder,
+      Value<bool> isHidden,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -4444,6 +4569,11 @@ class $$SpeciesTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4492,6 +4622,11 @@ class $$SpeciesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4526,6 +4661,9 @@ class $$SpeciesTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isHidden =>
+      $composableBuilder(column: $table.isHidden, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4570,6 +4708,7 @@ class $$SpeciesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<bool> isSystem = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => SpeciesCompanion(
@@ -4578,6 +4717,7 @@ class $$SpeciesTableTableManager
                 name: name,
                 isSystem: isSystem,
                 sortOrder: sortOrder,
+                isHidden: isHidden,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -4588,6 +4728,7 @@ class $$SpeciesTableTableManager
                 required String name,
                 Value<bool> isSystem = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => SpeciesCompanion.insert(
@@ -4596,6 +4737,7 @@ class $$SpeciesTableTableManager
                 name: name,
                 isSystem: isSystem,
                 sortOrder: sortOrder,
+                isHidden: isHidden,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

@@ -9,6 +9,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 
 final speciesByCodeProvider =
     StreamProvider.family<SpeciesRow?, String>((ref, code) {
@@ -62,6 +63,23 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
       await ref.read(speciesRepositoryProvider).rename(row.id, name);
     } catch (e) {
       if (mounted) showAppSnack(context, '$e');
+    }
+  }
+
+  Future<void> _toggleHidden(SpeciesRow row) async {
+    final hide = !row.isHidden;
+    final ok = await showAppConfirm(
+      context,
+      title: hide ? '隐藏物种' : '显示物种',
+      message: hide
+          ? '隐藏后，「${row.name}」不会出现在建档下拉中，已有档案不受影响。'
+          : '显示后，「${row.name}」会重新出现在建档下拉中。',
+      confirmLabel: hide ? '隐藏' : '显示',
+    );
+    if (!ok) return;
+    await ref.read(speciesRepositoryProvider).setHidden(row.id, hide);
+    if (mounted) {
+      showAppSnack(context, hide ? '已隐藏' : '已显示');
     }
   }
 
@@ -190,20 +208,42 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                 itemCode: species.code.toUpperCase(),
                 title: species.name,
                 subtitle: species.isSystem ? '预置物种' : '自定义物种',
+                stamp: HeaderOutlineButton(
+                  label: '新增类型',
+                  onPressed: _addType,
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _renameSpecies(species),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('重命名'),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _renameSpecies(species),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('重命名'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _toggleHidden(species),
+                            icon: Icon(
+                              species.isHidden
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 18,
+                            ),
+                            label: Text(species.isHidden ? '显示' : '隐藏'),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () => _deleteSpecies(species),
                         icon: Icon(
@@ -225,7 +265,7 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '自定义事件类型',
+                    '自定义事件类型（长按拖动排序）',
                     style: TextStyle(
                       color: colors.textMuted,
                       fontSize: 13,
@@ -247,37 +287,71 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                         ),
                       );
                     }
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                    return ReorderableListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       itemCount: types.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      onReorderItem: (oldIndex, newIndex) async {
+                        final list = [...types];
+                        final item = list.removeAt(oldIndex);
+                        list.insert(newIndex, item);
+                        await ref
+                            .read(eventRepositoryProvider)
+                            .reorderCustomTypes(list.map((e) => e.id).toList());
+                      },
+                      proxyDecorator: (child, index, animation) {
+                        return AnimatedBuilder(
+                          animation: animation,
+                          builder: (context, child) {
+                            final t =
+                                Curves.easeInOut.transform(animation.value);
+                            return Material(
+                              elevation: 4 * t,
+                              color: Colors.transparent,
+                              shadowColor:
+                                  colors.header.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(4),
+                              child: child,
+                            );
+                          },
+                          child: child,
+                        );
+                      },
                       itemBuilder: (context, index) {
                         final type = types[index];
-                        return Material(
-                          color: colors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            side: BorderSide(color: colors.borderRule),
-                          ),
-                          child: ListTile(
-                            title: Text(type.name),
-                            trailing: Wrap(
-                              spacing: 4,
-                              children: [
-                                IconButton(
-                                  tooltip: '重命名',
-                                  onPressed: () => _renameType(type),
-                                  icon: const Icon(Icons.edit_outlined),
-                                ),
-                                IconButton(
-                                  tooltip: '删除',
-                                  onPressed: () => _deleteType(type),
-                                  icon: Icon(
-                                    Icons.delete_outline,
-                                    color: colors.accentSeal,
+                        return Padding(
+                          key: ValueKey(type.id),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: colors.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                              side: BorderSide(color: colors.borderRule),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.drag_handle,
+                                color: colors.textMuted,
+                              ),
+                              title: Text(type.name),
+                              trailing: Wrap(
+                                spacing: 4,
+                                children: [
+                                  IconButton(
+                                    tooltip: '重命名',
+                                    onPressed: () => _renameType(type),
+                                    icon: const Icon(Icons.edit_outlined),
                                   ),
-                                ),
-                              ],
+                                  IconButton(
+                                    tooltip: '删除',
+                                    onPressed: () => _deleteType(type),
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      color: colors.accentSeal,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -290,11 +364,6 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                 ),
               ),
             ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: _addType,
-            icon: const Icon(Icons.add),
-            label: const Text('新增类型'),
           ),
         );
       },

@@ -43,7 +43,7 @@ class _PetsPageState extends ConsumerState<PetsPage> {
         children: [
           FileHeaderBar(
             itemCode: 'SITE-OBJECTS',
-            title: '宠物档案库',
+            title: '宠物',
             subtitle: _showArchived ? '含归档 / 死亡对象' : '仅显示存活对象',
             stamp: Row(
               mainAxisSize: MainAxisSize.min,

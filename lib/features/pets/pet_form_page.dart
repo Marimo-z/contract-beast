@@ -146,7 +146,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final speciesAsync = ref.watch(speciesListProvider);
+    final speciesAsync = ref.watch(speciesVisibleProvider);
+    final allSpeciesAsync = ref.watch(speciesListProvider);
 
     if (!_loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -163,7 +164,15 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
             child: speciesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('$e')),
-              data: (species) {
+              data: (visible) {
+                final all = allSpeciesAsync.valueOrNull ?? visible;
+                // 隐藏物种若已绑定当前档案，编辑时仍要出现在选项里
+                final species = [
+                  ...visible,
+                  if (_speciesCode != null &&
+                      !visible.any((s) => s.code == _speciesCode))
+                    ...all.where((s) => s.code == _speciesCode),
+                ];
                 final selected = (_speciesCode != null &&
                         species.any((s) => s.code == _speciesCode))
                     ? _speciesCode
@@ -281,7 +290,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                 ? null
                 : () {
                     final species =
-                        ref.read(speciesListProvider).valueOrNull ?? const [];
+                        ref.read(speciesVisibleProvider).valueOrNull ?? const [];
                     _save(species);
                   },
             child: Text(_loading ? '保存中…' : '保存档案'),

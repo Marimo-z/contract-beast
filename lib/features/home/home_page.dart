@@ -50,7 +50,7 @@ class HomePage extends ConsumerWidget {
         children: [
           FileHeaderBar(
             itemCode: 'SITE-HOME',
-            title: '档案概览',
+            title: '档案',
             subtitle: today,
             stamp: DecoratedBox(
               decoration: BoxDecoration(

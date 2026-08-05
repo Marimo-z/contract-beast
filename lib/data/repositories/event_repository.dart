@@ -106,6 +106,7 @@ class EventRepository {
           )
           ..orderBy([
             (t) => OrderingTerm.desc(t.isSystem),
+            (t) => OrderingTerm.asc(t.sortOrder),
             (t) => OrderingTerm.asc(t.id),
           ]))
         .watch();
@@ -122,6 +123,7 @@ class EventRepository {
           )
           ..orderBy([
             (t) => OrderingTerm.desc(t.isSystem),
+            (t) => OrderingTerm.asc(t.sortOrder),
             (t) => OrderingTerm.asc(t.id),
           ]))
         .get();
@@ -133,7 +135,10 @@ class EventRepository {
     if (speciesCode != null) {
       query.where((t) => t.speciesCode.equals(speciesCode));
     }
-    query.orderBy([(t) => OrderingTerm.desc(t.updatedAt)]);
+    query.orderBy([
+      (t) => OrderingTerm.asc(t.sortOrder),
+      (t) => OrderingTerm.asc(t.id),
+    ]);
     return query.watch();
   }
 
@@ -144,6 +149,15 @@ class EventRepository {
   }) async {
     final now = DateTime.now();
     final code = 'custom_${now.millisecondsSinceEpoch}';
+    final maxSort = await (_db.select(_db.eventTypes)
+          ..where(
+            (t) =>
+                t.isSystem.equals(false) & t.speciesCode.equals(speciesCode),
+          )
+          ..orderBy([(t) => OrderingTerm.desc(t.sortOrder)])
+          ..limit(1))
+        .getSingleOrNull();
+    final sort = (maxSort?.sortOrder ?? 0) + 10;
     return _db.into(_db.eventTypes).insert(
           EventTypesCompanion.insert(
             code: code,
@@ -152,6 +166,7 @@ class EventRepository {
             color: const Value('stamp.archived'),
             isSystem: const Value(false),
             speciesCode: Value(speciesCode),
+            sortOrder: Value(sort),
             schemaJson: const Value('{}'),
             createdAt: now,
             updatedAt: now,
@@ -189,8 +204,43 @@ class EventRepository {
     await (_db.delete(_db.eventTypes)..where((t) => t.id.equals(id))).go();
   }
 
+  Future<void> reorderCustomTypes(List<int> orderedIds) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      for (var i = 0; i < orderedIds.length; i++) {
+        await (_db.update(_db.eventTypes)
+              ..where((t) => t.id.equals(orderedIds[i])))
+            .write(
+          EventTypesCompanion(
+            sortOrder: Value((i + 1) * 10),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
+  }
+
   Future<Event?> getById(int id) {
     return (_db.select(_db.events)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  /// 某宠某类型最近一条未删除事件（用于表单默认填充）
+  Future<Event?> latestForPetAndType({
+    required int petId,
+    required String eventTypeCode,
+  }) async {
+    final type = await typeByCode(eventTypeCode);
+    if (type == null) return null;
+    return (_db.select(_db.events)
+          ..where(
+            (t) =>
+                t.petId.equals(petId) &
+                t.eventTypeId.equals(type.id) &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])
+          ..limit(1))
+        .getSingleOrNull();
   }
 
   Future<int> create({
