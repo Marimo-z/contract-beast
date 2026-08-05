@@ -1,21 +1,214 @@
 # 契约兽
 
-本地优先的宠物档案与事件记录 App（Flutter）。
+本地优先的宠物档案与事件记录 App。  
+为任意物种建立对象档案，记录喂食、体重、护理、医疗与日程待办；数据存于本机，可导出 JSON 备份。不登录，不上云。
+
+视觉方向：复古档案 / SCP 收容文档排版，支持明暗主题。
+
+---
+
+## 功能概览
+
+底部导航：**首页 / 日程 / 宠物 / 统计 / 我的**
+
+| 模块 | 说明 |
+|------|------|
+| 首页 | 收容对象卡片、快捷记录、最近事件 |
+| 日程 | 月历（事件绿点 / 待办红点）、循环待办、完成填表、延期、本地通知 |
+| 宠物 | 档案库、建档/编辑、归档、单宠详情与事件日志 |
+| 统计 | 记录趋势、类型分布、物种构成、年龄分布与名册、体重走势 |
+| 我的 | 主题/单位/日期、物种管理、备份、检查更新、更新公告、关于 |
+
+---
+
+## 技术栈
+
+- Flutter + Riverpod + go_router
+- Drift (SQLite) 本地存储
+- fl_chart 统计图表
+- flutter_local_notifications 日程提醒（仅 Android / iOS）
+
+当前版本见 `pubspec.yaml` 的 `version` 字段（格式：`主.次.补丁+构建号`，如 `1.0.1+2`）。
+
+---
 
 ## 环境要求
 
-- Flutter SDK（本机可装到 `C:\Work\Tools\flutter`）
-- Android Studio / Xcode（真机或模拟器运行）
+- Flutter SDK（建议本机路径：`C:\Work\Tools\flutter`）
+- Android SDK（真机或模拟器）
+- Windows 可本地跑桌面端；**系统通知仅 Android / iOS 生效**
+
+---
+
+## 本地开发
 
 ```powershell
 $env:Path = "C:\Work\Tools\flutter\bin;" + $env:Path
+$env:PUB_HOSTED_URL = "https://pub.flutter-io.cn"
+$env:FLUTTER_STORAGE_BASE_URL = "https://storage.flutter-io.cn"
+
+cd C:\Work\Project\contract-beast
 flutter pub get
-dart run build_runner build
+
+# 修改 Drift 表结构后需要重新生成
+dart run build_runner build --delete-conflicting-outputs
+
 flutter run
+# 指定设备
+flutter devices
+flutter run -d <deviceId>
 ```
 
-## 文档
+常用检查：
 
+```powershell
+flutter analyze
+flutter test
+```
+
+---
+
+## 打包正式版 APK
+
+### 1. 确认版本号
+
+同时修改两处（保持一致）：
+
+1. `pubspec.yaml` → `version: x.y.z+build`
+2. `lib/core/constants/app_constants.dart` → `appVersion` / `appBuild`
+
+示例：
+
+```yaml
+# pubspec.yaml
+version: 1.0.2+3
+```
+
+```dart
+// app_constants.dart
+static const appVersion = '1.0.2';
+static const appBuild = '3';
+```
+
+### 2. 构建 Release
+
+```powershell
+$env:Path = "C:\Work\Tools\flutter\bin;" + $env:Path
+$env:PUB_HOSTED_URL = "https://pub.flutter-io.cn"
+$env:FLUTTER_STORAGE_BASE_URL = "https://storage.flutter-io.cn"
+
+flutter build apk --release
+```
+
+产物默认路径：
+
+```text
+build\app\outputs\flutter-apk\app-release.apk
+```
+
+### 3. 按版本命名拷贝到 dist
+
+```powershell
+New-Item -ItemType Directory -Force -Path dist | Out-Null
+Copy-Item -Force `
+  build\app\outputs\flutter-apk\app-release.apk `
+  "dist\契约兽-1.0.2.apk"
+```
+
+约定：
+
+| 类型 | 命名示例 |
+|------|----------|
+| 正式版 | `契约兽-1.0.2.apk` |
+| 调试版（可选） | `契约兽-1.0.2-debug.apk` |
+
+`dist/` 已加入 `.gitignore`，APK 不入库。
+
+### 4. 提交与发版建议流程
+
+1. 改代码 → `flutter analyze` / 必要测试  
+2. 升版本号（上述两处）  
+4. 更新 README「更新公告」与 `lib/core/changelog/app_changelog.dart`  
+5. 本地 `git commit`（默认不 push）  
+6. `flutter build apk --release` 并拷贝到 `dist\`
+
+---
+
+## 版本升级规范
+
+采用语义化版本：`MAJOR.MINOR.PATCH+BUILD`
+
+| 变更类型 | 如何升 | 示例 |
+|----------|--------|------|
+| 修复、文案、小优化 | PATCH + BUILD | `1.0.1+2` → `1.0.2+3` |
+| 新功能、Tab/模块级改动 | MINOR + BUILD | `1.0.2+3` → `1.1.0+4` |
+| 不兼容变更（数据迁移大改等） | MAJOR + BUILD | `1.1.0+4` → `2.0.0+5` |
+
+说明：
+
+- `+BUILD`（构建号）**每次发包都递增**，便于区分同版本号的不同构建。
+- Drift `schemaVersion` 若有表结构变更，需写迁移；与 App 展示版本号独立。
+- 关于页展示的是 `AppConstants.appVersion` / `appBuild`，务必与 `pubspec.yaml` 同步。
+
+数据库迁移检查清单：
+
+1. 修改 `lib/data/db/tables/` 或 schema  
+2. 提高 `AppDatabase.schemaVersion`  
+3. 在 `onUpgrade` 写迁移逻辑  
+4. `dart run build_runner build --delete-conflicting-outputs`  
+5. 真机验证旧库升级路径  
+
+---
+
+## 更新公告
+
+按版本倒序记录，发版时在本节顶部追加。
+
+### 1.0.1（2026-08-05）
+
+**构建号：** `+3` · 产物：`dist/契约兽-1.0.1.apk`
+
+- 新增底部 **统计** Tab；顺序：首页 / 日程 / 宠物 / 统计 / 我的  
+- 统计：记录趋势、事件类型、物种构成、年龄分布与名册、体重走势  
+- 修复日程「延期一天」：红点、日详情、通知按有效提醒日排程；逾期尽快提醒  
+- 完成待办改为进入事件表单填写后再推进  
+- 首页收容卡片：名称+性别图标、物种·品种一行、统一高度  
+- 宠物详情：近期状态含自定义类型；空备注隐藏模块  
+- **「我的」页重排**：选项芯片、统一面板；检查更新、更新公告；关于文案口语化  
+- App 内更新公告与 README 同步维护（`lib/core/changelog/app_changelog.dart`）  
+- 依赖：`share_plus` / `file_picker` 升级以兼容 AGP Built-in Kotlin  
+
+### 1.0.0（2026-08-05）
+
+**构建号：** `+1` · 产物：`dist/契约兽-1.0.0.apk`
+
+- MVP 正式版：宠物档案、事件记录、快捷记录、物种与自定义事件类型  
+- 日程月历 + 循环待办 + Android 本地通知  
+- JSON 备份导入导出、明暗主题、复古档案 UI  
+- 应用名「契约兽」与档案戳图标  
+
+---
+
+## 目录速览
+
+```text
+lib/
+  app/                 # 主题、路由
+  core/                # 字典、常量、工具
+  data/                # Drift 表、仓库、备份
+  features/            # 首页 / 日程 / 宠物 / 统计 / 设置 / 事件
+  services/            # 本地通知等
+  shared/widgets/      # 档案卡、顶栏、时间线条目等
+docs/                  # 设计规格与任务文档
+dist/                  # 本地正式 APK（不入库）
+```
+
+- App 内更新公告：`lib/core/changelog/app_changelog.dart`（与本节同步）
 - 产品设计：`docs/superpowers/specs/2026-06-28-contract-beast-design.md`
 - UI / IA：`docs/superpowers/specs/2026-08-04-contract-beast-ui-ia-design.md`
-- 开发任务：`docs/tasks/active/task-20260804-contract-beast-mvp.md`
+
+---
+
+## 许可
+
+私有项目，未声明开源协议前请勿外传源码与正式包。

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/changelog/app_changelog.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/repositories/providers.dart';
@@ -44,7 +45,7 @@ class SettingsPage extends ConsumerWidget {
         ),
       );
       if (context.mounted) {
-        showAppSnack(context, '已导出：${file.path}');
+        showAppSnack(context, '备份已打包出门，记得收好');
       }
     } catch (e) {
       if (context.mounted) {
@@ -57,7 +58,7 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '导入备份',
-      message: '将按 id 合并（upsert）物种、宠物、事件类型、事件与设置。确认继续？',
+      message: '会把备份里的档案合并进来（按 id 覆盖同名记录）。确定继续？',
       confirmLabel: '选择文件',
     );
     if (!confirmed) return;
@@ -70,7 +71,7 @@ class SettingsPage extends ConsumerWidget {
     final path = file.path;
     if (path == null) {
       if (context.mounted) {
-        showAppSnack(context, '无法读取所选文件路径');
+        showAppSnack(context, '读不到这个文件路径');
       }
       return;
     }
@@ -82,7 +83,7 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         showAppSnack(
           context,
-          '导入完成：物种 ${summary.species} / 宠物 ${summary.pets} / 类型 ${summary.eventTypes} / 事件 ${summary.events} / 待办 ${summary.reminders} / 设置 ${summary.settings}',
+          '归档完成：宠物 ${summary.pets} · 事件 ${summary.events} · 待办 ${summary.reminders}',
         );
       }
     } catch (e) {
@@ -90,6 +91,60 @@ class SettingsPage extends ConsumerWidget {
         showAppSnack(context, '导入失败：$e');
       }
     }
+  }
+
+  Future<void> _checkUpdate(BuildContext context) async {
+    final latest = AppChangelog.latest;
+    final current = AppConstants.appVersion;
+    final isLatest = current == latest.version;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final colors = ctx.appColors;
+        return AlertDialog(
+          title: Text(isLatest ? '已经是最新啦' : '发现新版本'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '当前：v$current（build ${AppConstants.appBuild}）',
+                style: GoogleFonts.ibmPlexMono(
+                  fontSize: 12,
+                  color: colors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isLatest
+                    ? '收容站今天没有新快递。公告里的最新也是 v${latest.version}，你已经到手了。'
+                    : '公告里的最新是 v${latest.version}（${latest.title}）。\n'
+                        '本包暂无在线升级通道，请向发放渠道索取新 APK 安装。',
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  height: 1.45,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                context.push('/settings/changelog');
+              },
+              child: const Text('看公告'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('好的'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -109,126 +164,121 @@ class SettingsPage extends ConsumerWidget {
           const FileHeaderBar(
             itemCode: 'SITE-SETTINGS',
             title: '我的',
+            subtitle: '偏好 · 备份 · 版本',
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SectionBlock(
-                  title: '主题',
-                  englishTitle: 'Theme Mode',
+                  title: '外观与格式',
+                  englishTitle: 'Preferences',
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final item in ThemeModeDict.items)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(item.label),
-                          trailing: Icon(
-                            currentTheme == item.code
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: currentTheme == item.code
-                                ? colors.accentClass
-                                : colors.textMuted,
-                          ),
-                          onTap: () {
-                            ref.read(themeControllerProvider).setMode(
-                                  item.code == ThemeModeDict.dark
-                                      ? ThemeMode.dark
-                                      : ThemeMode.light,
-                                );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-                SectionBlock(
-                  title: '体重单位',
-                  englishTitle: 'Weight Unit',
-                  child: Column(
-                    children: [
-                      for (final item in WeightUnitDict.items)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(item.label),
-                          trailing: Icon(
-                            weightUnit == item.code
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: weightUnit == item.code
-                                ? colors.accentClass
-                                : colors.textMuted,
-                          ),
-                          onTap: () {
-                            ref.read(settingsRepositoryProvider).set(
-                                  AppConstants.settingWeightUnit,
-                                  item.code,
-                                );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-                SectionBlock(
-                  title: '日期格式',
-                  englishTitle: 'Date Format',
-                  child: Column(
-                    children: [
-                      for (final item in DateFormatDict.items)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(item.label),
-                          trailing: Icon(
-                            dateFormat == item.code
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: dateFormat == item.code
-                                ? colors.accentClass
-                                : colors.textMuted,
-                          ),
-                          onTap: () {
-                            ref.read(settingsRepositoryProvider).set(
-                                  AppConstants.settingDateFormat,
-                                  item.code,
-                                );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-                SectionBlock(
-                  title: '字典管理',
-                  englishTitle: 'Dictionaries',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('物种管理'),
-                    subtitle: Text(
-                      '物种与绑定的自定义事件类型',
-                      style: TextStyle(
-                        color: colors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/settings/species'),
-                  ),
-                ),
-                SectionBlock(
-                  title: '数据备份',
-                  englishTitle: 'Backup',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => _export(context, ref),
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: const Text('导出 JSON'),
-                      ),
+                      _PrefLabel(text: '主题'),
                       const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _import(context, ref),
-                        icon: const Icon(Icons.download_outlined),
-                        label: const Text('导入 JSON'),
+                      _ChipRow(
+                        children: [
+                          for (final item in ThemeModeDict.items)
+                            _ChoiceChip(
+                              label: item.label,
+                              selected: currentTheme == item.code,
+                              onTap: () {
+                                ref.read(themeControllerProvider).setMode(
+                                      item.code == ThemeModeDict.dark
+                                          ? ThemeMode.dark
+                                          : ThemeMode.light,
+                                    );
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _PrefLabel(text: '体重单位'),
+                      const SizedBox(height: 8),
+                      _ChipRow(
+                        children: [
+                          for (final item in WeightUnitDict.items)
+                            _ChoiceChip(
+                              label: item.shortLabel ?? item.label,
+                              selected: weightUnit == item.code,
+                              onTap: () {
+                                ref.read(settingsRepositoryProvider).set(
+                                      AppConstants.settingWeightUnit,
+                                      item.code,
+                                    );
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _PrefLabel(text: '日期格式'),
+                      const SizedBox(height: 8),
+                      _ChipRow(
+                        children: [
+                          for (final item in DateFormatDict.items)
+                            _ChoiceChip(
+                              label: item.label,
+                              selected: dateFormat == item.code,
+                              onTap: () {
+                                ref.read(settingsRepositoryProvider).set(
+                                      AppConstants.settingDateFormat,
+                                      item.code,
+                                    );
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SectionBlock(
+                  title: '档案与备份',
+                  englishTitle: 'Archive',
+                  child: _SettingsPanel(
+                    children: [
+                      _NavTile(
+                        icon: Icons.pets_outlined,
+                        title: '物种管理',
+                        subtitle: '物种，以及绑定的自定义事件类型',
+                        onTap: () => context.push('/settings/species'),
+                      ),
+                      _NavTile(
+                        icon: Icons.upload_file_outlined,
+                        title: '导出备份',
+                        subtitle: '打包成 JSON，发给自己或换机带走',
+                        onTap: () => _export(context, ref),
+                      ),
+                      _NavTile(
+                        icon: Icons.download_outlined,
+                        title: '导入备份',
+                        subtitle: '从 JSON 合并回档案库',
+                        onTap: () => _import(context, ref),
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
+                ),
+                SectionBlock(
+                  title: '版本',
+                  englishTitle: 'Release',
+                  child: _SettingsPanel(
+                    children: [
+                      _NavTile(
+                        icon: Icons.system_update_alt_outlined,
+                        title: '检查更新',
+                        subtitle:
+                            '当前 v${AppConstants.appVersion} · build ${AppConstants.appBuild}',
+                        onTap: () => _checkUpdate(context),
+                      ),
+                      _NavTile(
+                        icon: Icons.campaign_outlined,
+                        title: '更新公告',
+                        subtitle: AppChangelog.latest.title,
+                        onTap: () => context.push('/settings/changelog'),
+                        showDivider: false,
                       ),
                     ],
                   ),
@@ -236,48 +286,58 @@ class SettingsPage extends ConsumerWidget {
                 SectionBlock(
                   title: '关于',
                   englishTitle: 'About',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppConstants.appName,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          height: 1.4,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: colors.borderRule),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppConstants.appName,
+                          style: GoogleFonts.libreBaskerville(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '本地优先的宠物档案站点。为任意物种建立对象档案，'
-                        '记录喂食、体重、护理、医疗与日程待办。'
-                        '数据存于本机，可导出 JSON 备份。不登录，不上云。',
-                        style: TextStyle(
-                          color: colors.textMuted,
-                          height: 1.55,
-                          fontSize: 13,
+                        const SizedBox(height: 4),
+                        Text(
+                          '给毛孩子、鳞孩子、壳孩子准备的小本本',
+                          style: TextStyle(
+                            color: colors.accentClass,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'VERSION ${AppConstants.appVersion}  ·  BUILD ${AppConstants.appBuild}',
-                        style: GoogleFonts.ibmPlexMono(
-                          fontSize: 11,
-                          letterSpacing: 0.4,
-                          color: colors.textMuted,
+                        const SizedBox(height: 12),
+                        Text(
+                          '喂了啥、多重了、该消毒了……随手记一笔就行。\n'
+                          '数据全在你手机里：不登录、不上云、不偷看。\n'
+                          '没有会员，没有广告，只有一份会慢慢变厚的档案。\n'
+                          '养啥都行——只要你愿意给它建档。',
+                          style: TextStyle(
+                            color: colors.textMuted,
+                            height: 1.55,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'SITE-CB  ·  OFFLINE ARCHIVE',
-                        style: GoogleFonts.ibmPlexMono(
-                          fontSize: 10,
-                          letterSpacing: 1,
-                          color: colors.textMuted.withValues(alpha: 0.85),
+                        const SizedBox(height: 14),
+                        Divider(height: 1, color: colors.borderRule),
+                        const SizedBox(height: 10),
+                        Text(
+                          'v${AppConstants.appVersion}  ·  build ${AppConstants.appBuild}',
+                          style: GoogleFonts.ibmPlexMono(
+                            fontSize: 11,
+                            color: colors.textMuted,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -285,6 +345,148 @@ class SettingsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PrefLabel extends StatelessWidget {
+  const _PrefLabel({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: context.appColors.textMuted,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _ChipRow extends StatelessWidget {
+  const _ChipRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: children,
+    );
+  }
+}
+
+class _ChoiceChip extends StatelessWidget {
+  const _ChoiceChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Material(
+      color: selected
+          ? colors.accentClass.withValues(alpha: 0.12)
+          : colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(4),
+        side: BorderSide(
+          color: selected ? colors.accentClass : colors.borderRule,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? colors.accentClass : colors.textPrimary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsPanel extends StatelessWidget {
+  const _SettingsPanel({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: colors.borderRule),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  const _NavTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.showDivider = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Column(
+      children: [
+        ListTile(
+          leading: Icon(icon, color: colors.accentClass),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(color: colors.textMuted, fontSize: 12),
+          ),
+          trailing: Icon(Icons.chevron_right, color: colors.textMuted),
+          onTap: onTap,
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            indent: 56,
+            color: colors.borderRule.withValues(alpha: 0.7),
+          ),
+      ],
     );
   }
 }

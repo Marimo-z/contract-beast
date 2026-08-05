@@ -11,6 +11,7 @@ import '../features/pets/pets_page.dart';
 import '../features/schedule/reminder_form_page.dart';
 import '../features/schedule/reminders_list_page.dart';
 import '../features/schedule/schedule_page.dart';
+import '../features/settings/changelog_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_page.dart';
@@ -103,6 +104,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         },
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'changelog',
+                    builder: (context, state) => const ChangelogPage(),
                   ),
                 ],
               ),
