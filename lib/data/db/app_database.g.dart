@@ -2593,6 +2593,726 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
   }
 }
 
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, Reminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<int> petId = GeneratedColumn<int>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventTypeCodeMeta = const VerificationMeta(
+    'eventTypeCode',
+  );
+  @override
+  late final GeneratedColumn<String> eventTypeCode = GeneratedColumn<String>(
+    'event_type_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _intervalDaysMeta = const VerificationMeta(
+    'intervalDays',
+  );
+  @override
+  late final GeneratedColumn<int> intervalDays = GeneratedColumn<int>(
+    'interval_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nextDueDateMeta = const VerificationMeta(
+    'nextDueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextDueDate = GeneratedColumn<DateTime>(
+    'next_due_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remindHourMeta = const VerificationMeta(
+    'remindHour',
+  );
+  @override
+  late final GeneratedColumn<int> remindHour = GeneratedColumn<int>(
+    'remind_hour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(9),
+  );
+  static const VerificationMeta _remindMinuteMeta = const VerificationMeta(
+    'remindMinute',
+  );
+  @override
+  late final GeneratedColumn<int> remindMinute = GeneratedColumn<int>(
+    'remind_minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _snoozeUntilMeta = const VerificationMeta(
+    'snoozeUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> snoozeUntil = GeneratedColumn<DateTime>(
+    'snooze_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petId,
+    eventTypeCode,
+    intervalDays,
+    nextDueDate,
+    remindHour,
+    remindMinute,
+    enabled,
+    title,
+    snoozeUntil,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('event_type_code')) {
+      context.handle(
+        _eventTypeCodeMeta,
+        eventTypeCode.isAcceptableOrUnknown(
+          data['event_type_code']!,
+          _eventTypeCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeCodeMeta);
+    }
+    if (data.containsKey('interval_days')) {
+      context.handle(
+        _intervalDaysMeta,
+        intervalDays.isAcceptableOrUnknown(
+          data['interval_days']!,
+          _intervalDaysMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_intervalDaysMeta);
+    }
+    if (data.containsKey('next_due_date')) {
+      context.handle(
+        _nextDueDateMeta,
+        nextDueDate.isAcceptableOrUnknown(
+          data['next_due_date']!,
+          _nextDueDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nextDueDateMeta);
+    }
+    if (data.containsKey('remind_hour')) {
+      context.handle(
+        _remindHourMeta,
+        remindHour.isAcceptableOrUnknown(data['remind_hour']!, _remindHourMeta),
+      );
+    }
+    if (data.containsKey('remind_minute')) {
+      context.handle(
+        _remindMinuteMeta,
+        remindMinute.isAcceptableOrUnknown(
+          data['remind_minute']!,
+          _remindMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('snooze_until')) {
+      context.handle(
+        _snoozeUntilMeta,
+        snoozeUntil.isAcceptableOrUnknown(
+          data['snooze_until']!,
+          _snoozeUntilMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      eventTypeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type_code'],
+      )!,
+      intervalDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_days'],
+      )!,
+      nextDueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_due_date'],
+      )!,
+      remindHour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_hour'],
+      )!,
+      remindMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_minute'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      snoozeUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}snooze_until'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+}
+
+class Reminder extends DataClass implements Insertable<Reminder> {
+  final int id;
+  final int petId;
+  final String eventTypeCode;
+  final int intervalDays;
+
+  /// 逻辑到期日（逾期不自动跳过）
+  final DateTime nextDueDate;
+  final int remindHour;
+  final int remindMinute;
+  final bool enabled;
+  final String? title;
+
+  /// 延期到该日 0 点前不再催促（待办仍算逾期）
+  final DateTime? snoozeUntil;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Reminder({
+    required this.id,
+    required this.petId,
+    required this.eventTypeCode,
+    required this.intervalDays,
+    required this.nextDueDate,
+    required this.remindHour,
+    required this.remindMinute,
+    required this.enabled,
+    this.title,
+    this.snoozeUntil,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['pet_id'] = Variable<int>(petId);
+    map['event_type_code'] = Variable<String>(eventTypeCode);
+    map['interval_days'] = Variable<int>(intervalDays);
+    map['next_due_date'] = Variable<DateTime>(nextDueDate);
+    map['remind_hour'] = Variable<int>(remindHour);
+    map['remind_minute'] = Variable<int>(remindMinute);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || snoozeUntil != null) {
+      map['snooze_until'] = Variable<DateTime>(snoozeUntil);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      eventTypeCode: Value(eventTypeCode),
+      intervalDays: Value(intervalDays),
+      nextDueDate: Value(nextDueDate),
+      remindHour: Value(remindHour),
+      remindMinute: Value(remindMinute),
+      enabled: Value(enabled),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      snoozeUntil: snoozeUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snoozeUntil),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Reminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reminder(
+      id: serializer.fromJson<int>(json['id']),
+      petId: serializer.fromJson<int>(json['petId']),
+      eventTypeCode: serializer.fromJson<String>(json['eventTypeCode']),
+      intervalDays: serializer.fromJson<int>(json['intervalDays']),
+      nextDueDate: serializer.fromJson<DateTime>(json['nextDueDate']),
+      remindHour: serializer.fromJson<int>(json['remindHour']),
+      remindMinute: serializer.fromJson<int>(json['remindMinute']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      title: serializer.fromJson<String?>(json['title']),
+      snoozeUntil: serializer.fromJson<DateTime?>(json['snoozeUntil']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'petId': serializer.toJson<int>(petId),
+      'eventTypeCode': serializer.toJson<String>(eventTypeCode),
+      'intervalDays': serializer.toJson<int>(intervalDays),
+      'nextDueDate': serializer.toJson<DateTime>(nextDueDate),
+      'remindHour': serializer.toJson<int>(remindHour),
+      'remindMinute': serializer.toJson<int>(remindMinute),
+      'enabled': serializer.toJson<bool>(enabled),
+      'title': serializer.toJson<String?>(title),
+      'snoozeUntil': serializer.toJson<DateTime?>(snoozeUntil),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Reminder copyWith({
+    int? id,
+    int? petId,
+    String? eventTypeCode,
+    int? intervalDays,
+    DateTime? nextDueDate,
+    int? remindHour,
+    int? remindMinute,
+    bool? enabled,
+    Value<String?> title = const Value.absent(),
+    Value<DateTime?> snoozeUntil = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Reminder(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    eventTypeCode: eventTypeCode ?? this.eventTypeCode,
+    intervalDays: intervalDays ?? this.intervalDays,
+    nextDueDate: nextDueDate ?? this.nextDueDate,
+    remindHour: remindHour ?? this.remindHour,
+    remindMinute: remindMinute ?? this.remindMinute,
+    enabled: enabled ?? this.enabled,
+    title: title.present ? title.value : this.title,
+    snoozeUntil: snoozeUntil.present ? snoozeUntil.value : this.snoozeUntil,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Reminder copyWithCompanion(RemindersCompanion data) {
+    return Reminder(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      eventTypeCode: data.eventTypeCode.present
+          ? data.eventTypeCode.value
+          : this.eventTypeCode,
+      intervalDays: data.intervalDays.present
+          ? data.intervalDays.value
+          : this.intervalDays,
+      nextDueDate: data.nextDueDate.present
+          ? data.nextDueDate.value
+          : this.nextDueDate,
+      remindHour: data.remindHour.present
+          ? data.remindHour.value
+          : this.remindHour,
+      remindMinute: data.remindMinute.present
+          ? data.remindMinute.value
+          : this.remindMinute,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      title: data.title.present ? data.title.value : this.title,
+      snoozeUntil: data.snoozeUntil.present
+          ? data.snoozeUntil.value
+          : this.snoozeUntil,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reminder(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('eventTypeCode: $eventTypeCode, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('nextDueDate: $nextDueDate, ')
+          ..write('remindHour: $remindHour, ')
+          ..write('remindMinute: $remindMinute, ')
+          ..write('enabled: $enabled, ')
+          ..write('title: $title, ')
+          ..write('snoozeUntil: $snoozeUntil, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    petId,
+    eventTypeCode,
+    intervalDays,
+    nextDueDate,
+    remindHour,
+    remindMinute,
+    enabled,
+    title,
+    snoozeUntil,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reminder &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.eventTypeCode == this.eventTypeCode &&
+          other.intervalDays == this.intervalDays &&
+          other.nextDueDate == this.nextDueDate &&
+          other.remindHour == this.remindHour &&
+          other.remindMinute == this.remindMinute &&
+          other.enabled == this.enabled &&
+          other.title == this.title &&
+          other.snoozeUntil == this.snoozeUntil &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RemindersCompanion extends UpdateCompanion<Reminder> {
+  final Value<int> id;
+  final Value<int> petId;
+  final Value<String> eventTypeCode;
+  final Value<int> intervalDays;
+  final Value<DateTime> nextDueDate;
+  final Value<int> remindHour;
+  final Value<int> remindMinute;
+  final Value<bool> enabled;
+  final Value<String?> title;
+  final Value<DateTime?> snoozeUntil;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.eventTypeCode = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.nextDueDate = const Value.absent(),
+    this.remindHour = const Value.absent(),
+    this.remindMinute = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.title = const Value.absent(),
+    this.snoozeUntil = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    this.id = const Value.absent(),
+    required int petId,
+    required String eventTypeCode,
+    required int intervalDays,
+    required DateTime nextDueDate,
+    this.remindHour = const Value.absent(),
+    this.remindMinute = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.title = const Value.absent(),
+    this.snoozeUntil = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) : petId = Value(petId),
+       eventTypeCode = Value(eventTypeCode),
+       intervalDays = Value(intervalDays),
+       nextDueDate = Value(nextDueDate),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Reminder> custom({
+    Expression<int>? id,
+    Expression<int>? petId,
+    Expression<String>? eventTypeCode,
+    Expression<int>? intervalDays,
+    Expression<DateTime>? nextDueDate,
+    Expression<int>? remindHour,
+    Expression<int>? remindMinute,
+    Expression<bool>? enabled,
+    Expression<String>? title,
+    Expression<DateTime>? snoozeUntil,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (eventTypeCode != null) 'event_type_code': eventTypeCode,
+      if (intervalDays != null) 'interval_days': intervalDays,
+      if (nextDueDate != null) 'next_due_date': nextDueDate,
+      if (remindHour != null) 'remind_hour': remindHour,
+      if (remindMinute != null) 'remind_minute': remindMinute,
+      if (enabled != null) 'enabled': enabled,
+      if (title != null) 'title': title,
+      if (snoozeUntil != null) 'snooze_until': snoozeUntil,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? petId,
+    Value<String>? eventTypeCode,
+    Value<int>? intervalDays,
+    Value<DateTime>? nextDueDate,
+    Value<int>? remindHour,
+    Value<int>? remindMinute,
+    Value<bool>? enabled,
+    Value<String?>? title,
+    Value<DateTime?>? snoozeUntil,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      eventTypeCode: eventTypeCode ?? this.eventTypeCode,
+      intervalDays: intervalDays ?? this.intervalDays,
+      nextDueDate: nextDueDate ?? this.nextDueDate,
+      remindHour: remindHour ?? this.remindHour,
+      remindMinute: remindMinute ?? this.remindMinute,
+      enabled: enabled ?? this.enabled,
+      title: title ?? this.title,
+      snoozeUntil: snoozeUntil ?? this.snoozeUntil,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<int>(petId.value);
+    }
+    if (eventTypeCode.present) {
+      map['event_type_code'] = Variable<String>(eventTypeCode.value);
+    }
+    if (intervalDays.present) {
+      map['interval_days'] = Variable<int>(intervalDays.value);
+    }
+    if (nextDueDate.present) {
+      map['next_due_date'] = Variable<DateTime>(nextDueDate.value);
+    }
+    if (remindHour.present) {
+      map['remind_hour'] = Variable<int>(remindHour.value);
+    }
+    if (remindMinute.present) {
+      map['remind_minute'] = Variable<int>(remindMinute.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (snoozeUntil.present) {
+      map['snooze_until'] = Variable<DateTime>(snoozeUntil.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('eventTypeCode: $eventTypeCode, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('nextDueDate: $nextDueDate, ')
+          ..write('remindHour: $remindHour, ')
+          ..write('remindMinute: $remindMinute, ')
+          ..write('enabled: $enabled, ')
+          ..write('title: $title, ')
+          ..write('snoozeUntil: $snoozeUntil, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2601,6 +3321,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EventsTable events = $EventsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $SpeciesTable species = $SpeciesTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2611,6 +3332,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     events,
     settings,
     species,
+    reminders,
   ];
 }
 
@@ -3899,6 +4621,339 @@ typedef $$SpeciesTableProcessedTableManager =
       SpeciesRow,
       PrefetchHooks Function()
     >;
+typedef $$RemindersTableCreateCompanionBuilder =
+    RemindersCompanion Function({
+      Value<int> id,
+      required int petId,
+      required String eventTypeCode,
+      required int intervalDays,
+      required DateTime nextDueDate,
+      Value<int> remindHour,
+      Value<int> remindMinute,
+      Value<bool> enabled,
+      Value<String?> title,
+      Value<DateTime?> snoozeUntil,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+    });
+typedef $$RemindersTableUpdateCompanionBuilder =
+    RemindersCompanion Function({
+      Value<int> id,
+      Value<int> petId,
+      Value<String> eventTypeCode,
+      Value<int> intervalDays,
+      Value<DateTime> nextDueDate,
+      Value<int> remindHour,
+      Value<int> remindMinute,
+      Value<bool> enabled,
+      Value<String?> title,
+      Value<DateTime?> snoozeUntil,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventTypeCode => $composableBuilder(
+    column: $table.eventTypeCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextDueDate => $composableBuilder(
+    column: $table.nextDueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindHour => $composableBuilder(
+    column: $table.remindHour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventTypeCode => $composableBuilder(
+    column: $table.eventTypeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextDueDate => $composableBuilder(
+    column: $table.nextDueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindHour => $composableBuilder(
+    column: $table.remindHour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get eventTypeCode => $composableBuilder(
+    column: $table.eventTypeCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextDueDate => $composableBuilder(
+    column: $table.nextDueDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remindHour => $composableBuilder(
+    column: $table.remindHour,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remindMinute => $composableBuilder(
+    column: $table.remindMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get snoozeUntil => $composableBuilder(
+    column: $table.snoozeUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemindersTable,
+          Reminder,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (Reminder, BaseReferences<_$AppDatabase, $RemindersTable, Reminder>),
+          Reminder,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$AppDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> petId = const Value.absent(),
+                Value<String> eventTypeCode = const Value.absent(),
+                Value<int> intervalDays = const Value.absent(),
+                Value<DateTime> nextDueDate = const Value.absent(),
+                Value<int> remindHour = const Value.absent(),
+                Value<int> remindMinute = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<DateTime?> snoozeUntil = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                petId: petId,
+                eventTypeCode: eventTypeCode,
+                intervalDays: intervalDays,
+                nextDueDate: nextDueDate,
+                remindHour: remindHour,
+                remindMinute: remindMinute,
+                enabled: enabled,
+                title: title,
+                snoozeUntil: snoozeUntil,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int petId,
+                required String eventTypeCode,
+                required int intervalDays,
+                required DateTime nextDueDate,
+                Value<int> remindHour = const Value.absent(),
+                Value<int> remindMinute = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<DateTime?> snoozeUntil = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+              }) => RemindersCompanion.insert(
+                id: id,
+                petId: petId,
+                eventTypeCode: eventTypeCode,
+                intervalDays: intervalDays,
+                nextDueDate: nextDueDate,
+                remindHour: remindHour,
+                remindMinute: remindMinute,
+                enabled: enabled,
+                title: title,
+                snoozeUntil: snoozeUntil,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemindersTable,
+      Reminder,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (Reminder, BaseReferences<_$AppDatabase, $RemindersTable, Reminder>),
+      Reminder,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3912,4 +4967,6 @@ class $AppDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$SpeciesTableTableManager get species =>
       $$SpeciesTableTableManager(_db, _db.species);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
 }

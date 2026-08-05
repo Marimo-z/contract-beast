@@ -151,7 +151,7 @@ abstract final class ThemeModeDict {
   static const dark = 'dark';
 
   static const items = <DictItem>[
-    DictItem(code: light, label: '明亮（纸质档案）', sort: 10),
-    DictItem(code: dark, label: '暗色（夜档）', sort: 20),
+    DictItem(code: light, label: '明亮', sort: 10),
+    DictItem(code: dark, label: '暗色', sort: 20),
   ];
 }

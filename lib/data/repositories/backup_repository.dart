@@ -15,6 +15,7 @@ class BackupResult {
     required this.events,
     required this.settings,
     required this.species,
+    required this.reminders,
   });
 
   final int pets;
@@ -22,6 +23,7 @@ class BackupResult {
   final int events;
   final int settings;
   final int species;
+  final int reminders;
 }
 
 class BackupRepository {
@@ -29,7 +31,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 2;
+  static const schemaVersion = 4;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -37,6 +39,7 @@ class BackupRepository {
     final events = await _db.select(_db.events).get();
     final settings = await _db.select(_db.settings).get();
     final speciesRows = await _db.select(_db.species).get();
+    final reminderRows = await _db.select(_db.reminders).get();
 
     return {
       'app': 'contract_beast',
@@ -46,6 +49,7 @@ class BackupRepository {
       'pets': pets.map(_petToJson).toList(),
       'eventTypes': eventTypes.map(_eventTypeToJson).toList(),
       'events': events.map(_eventToJson).toList(),
+      'reminders': reminderRows.map(_reminderToJson).toList(),
       'settings': settings.map(_settingToJson).toList(),
     };
   }
@@ -75,6 +79,8 @@ class BackupRepository {
     final eventTypes = (decoded['eventTypes'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final events = (decoded['events'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    final reminders = (decoded['reminders'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final settings = (decoded['settings'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
@@ -147,6 +153,25 @@ class BackupRepository {
             );
       }
 
+      for (final row in reminders) {
+        await _db.into(_db.reminders).insertOnConflictUpdate(
+              RemindersCompanion(
+                id: Value(row['id'] as int),
+                petId: Value(row['petId'] as int),
+                eventTypeCode: Value(row['eventTypeCode'] as String),
+                intervalDays: Value(row['intervalDays'] as int? ?? 1),
+                nextDueDate: Value(_parseDate(row['nextDueDate'])),
+                remindHour: Value(row['remindHour'] as int? ?? 9),
+                remindMinute: Value(row['remindMinute'] as int? ?? 0),
+                enabled: Value(row['enabled'] as bool? ?? true),
+                title: Value(row['title'] as String?),
+                snoozeUntil: Value(_parseDateOrNull(row['snoozeUntil'])),
+                createdAt: Value(_parseDate(row['createdAt'])),
+                updatedAt: Value(_parseDate(row['updatedAt'])),
+              ),
+            );
+      }
+
       for (final row in settings) {
         await _db.into(_db.settings).insertOnConflictUpdate(
               SettingsCompanion(
@@ -164,6 +189,7 @@ class BackupRepository {
       events: events.length,
       settings: settings.length,
       species: speciesRows.length,
+      reminders: reminders.length,
     );
   }
 
@@ -220,6 +246,21 @@ class BackupRepository {
         'createdAt': event.createdAt.toIso8601String(),
         'updatedAt': event.updatedAt.toIso8601String(),
         'deletedAt': event.deletedAt?.toIso8601String(),
+      };
+
+  Map<String, dynamic> _reminderToJson(Reminder row) => {
+        'id': row.id,
+        'petId': row.petId,
+        'eventTypeCode': row.eventTypeCode,
+        'intervalDays': row.intervalDays,
+        'nextDueDate': row.nextDueDate.toIso8601String(),
+        'remindHour': row.remindHour,
+        'remindMinute': row.remindMinute,
+        'enabled': row.enabled,
+        'title': row.title,
+        'snoozeUntil': row.snoozeUntil?.toIso8601String(),
+        'createdAt': row.createdAt.toIso8601String(),
+        'updatedAt': row.updatedAt.toIso8601String(),
       };
 
   Map<String, dynamic> _settingToJson(Setting row) => {

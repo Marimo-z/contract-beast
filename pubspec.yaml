@@ -23,6 +23,8 @@ dependencies:
   share_plus: ^11.0.0
   file_picker: ^10.2.0
   cross_file: ^0.3.4
+  flutter_local_notifications: ^22.2.0
+  timezone: ^0.11.1
 
 dev_dependencies:
   flutter_test:

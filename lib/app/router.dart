@@ -8,13 +8,17 @@ import '../features/home/home_page.dart';
 import '../features/pets/pet_detail_page.dart';
 import '../features/pets/pet_form_page.dart';
 import '../features/pets/pets_page.dart';
+import '../features/schedule/reminder_form_page.dart';
+import '../features/schedule/reminders_list_page.dart';
+import '../features/schedule/schedule_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_page.dart';
-import '../features/timeline/timeline_page.dart';
 import '../app/theme/app_colors.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
+
+GlobalKey<NavigatorState> get rootNavigatorKey => _rootKey;
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -67,8 +71,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/timeline',
-                builder: (context, state) => const TimelinePage(),
+                path: '/schedule',
+                builder: (context, state) => const SchedulePage(),
               ),
             ],
           ),
@@ -117,6 +121,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           return EventDetailPage(eventId: id);
         },
       ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/reminders',
+        builder: (context, state) => const RemindersListPage(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const ReminderFormPage(),
+          ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (context, state) {
+              final id = int.parse(state.pathParameters['id']!);
+              return ReminderFormPage(reminderId: id);
+            },
+          ),
+        ],
+      ),
     ],
   );
 });
@@ -154,9 +176,9 @@ class AppShell extends StatelessWidget {
               label: '宠物',
             ),
             NavigationDestination(
-              icon: Icon(Icons.view_timeline_outlined),
-              selectedIcon: Icon(Icons.view_timeline_outlined),
-              label: '时间线',
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month_outlined),
+              label: '日程',
             ),
             NavigationDestination(
               icon: Icon(Icons.folder_shared_outlined),

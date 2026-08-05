@@ -8,6 +8,7 @@ import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../services/reminder_notification_service.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
@@ -163,6 +164,12 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             payload: payload,
           );
+      await ref.read(reminderRepositoryProvider).advanceMatchingEvent(
+            petId: _petId!,
+            eventTypeCode: _typeCode,
+            occurredAt: _occurredAt,
+          );
+      await ref.read(reminderNotificationServiceProvider).resyncAll();
       if (mounted) {
         showAppSnack(context, '已记录');
         context.pop();

@@ -6,12 +6,13 @@ import '../../core/dicts/app_dicts.dart';
 import 'tables/event_types.dart';
 import 'tables/events.dart';
 import 'tables/pets.dart';
+import 'tables/reminders.dart';
 import 'tables/settings.dart';
 import 'tables/species.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Pets, EventTypes, Events, Settings, Species])
+@DriftDatabase(tables: [Pets, EventTypes, Events, Settings, Species, Reminders])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -20,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +37,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await _seedSpeciesEventTypes(DateTime.now());
+          }
+          if (from < 4) {
+            await m.createTable(reminders);
           }
         },
         beforeOpen: (details) async {
