@@ -47,9 +47,12 @@ class RemindersListPage extends ConsumerWidget {
                   itemBuilder: (context, index) {
                     final item = items[index];
                     final r = item.reminder;
-                    final due = dateOnly(r.nextDueDate);
-                    final dueText =
-                        '${due.year}-${due.month.toString().padLeft(2, '0')}-${due.day.toString().padLeft(2, '0')}';
+                    final mark = effectiveReminderDay(r);
+                    final markText =
+                        '${mark.month.toString().padLeft(2, '0')}-${mark.day.toString().padLeft(2, '0')}';
+                    final snoozed = r.snoozeUntil != null &&
+                        dateOnly(r.snoozeUntil!)
+                            .isAfter(dateOnly(DateTime.now()));
                     return Material(
                       color: colors.surface,
                       shape: RoundedRectangleBorder(
@@ -63,7 +66,8 @@ class RemindersListPage extends ConsumerWidget {
                               : '${item.pet.name} · ${item.eventTypeName}',
                         ),
                         subtitle: Text(
-                          '每 ${r.intervalDays} 天 · 下次 $dueText'
+                          '每 ${r.intervalDays} 天 · '
+                          '${snoozed ? '延期至' : '下次'} $markText'
                           '${r.enabled ? '' : ' · 已关闭'}',
                           style: TextStyle(
                             color: colors.textMuted,

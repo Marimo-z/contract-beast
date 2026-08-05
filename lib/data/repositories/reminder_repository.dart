@@ -4,6 +4,20 @@ import '../db/app_database.dart';
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// 日历红点 / 日详情 / 通知排程共用的「有效提醒日」：
+/// - 已延期到未来 → 延期日
+/// - 未到期 → 到期日
+/// - 已逾期（未延期）→ 今天
+DateTime effectiveReminderDay(Reminder r, [DateTime? now]) {
+  final today = dateOnly(now ?? DateTime.now());
+  final due = dateOnly(r.nextDueDate);
+  final sn = r.snoozeUntil == null ? null : dateOnly(r.snoozeUntil!);
+  if (sn != null && sn.isAfter(today)) return sn;
+  if (due.isAfter(today)) return due;
+  return today;
+}
+
+
 class ReminderWithMeta {
   ReminderWithMeta({
     required this.reminder,
@@ -200,25 +214,16 @@ class ReminderRepository {
     return advanced;
   }
 
-  /// 某月内有到期/逾期展示意义的待办日期集合（nextDueDate 落在月内，或逾期贯穿到今天）
+  /// 某月内应显示红点的日期（按有效提醒日）
   Future<Set<DateTime>> reminderMarkDatesInMonth(DateTime month) async {
     final start = DateTime(month.year, month.month, 1);
     final end = DateTime(month.year, month.month + 1, 0);
-    final today = dateOnly(DateTime.now());
     final all = await allEnabled();
     final marks = <DateTime>{};
     for (final r in all) {
-      final due = dateOnly(r.nextDueDate);
-      // 月历上：到期日当天标红；若逾期且与本月有交集，从 max(due,start) 到 min(today,end) 每天可标——但太密，只标 due 与「今天若逾期」
-      if (!due.isBefore(start) && !due.isAfter(end)) {
-        marks.add(due);
-      }
-      if (!due.isAfter(today) &&
-          !today.isBefore(start) &&
-          !today.isAfter(end)) {
-        if (r.snoozeUntil == null || !dateOnly(r.snoozeUntil!).isAfter(today)) {
-          marks.add(today);
-        }
+      final mark = effectiveReminderDay(r);
+      if (!mark.isBefore(start) && !mark.isAfter(end)) {
+        marks.add(mark);
       }
     }
     return marks;

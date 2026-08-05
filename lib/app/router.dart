@@ -14,6 +14,7 @@ import '../features/schedule/schedule_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_page.dart';
+import '../features/stats/stats_page.dart';
 import '../app/theme/app_colors.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -35,6 +36,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/schedule',
+                builder: (context, state) => const SchedulePage(),
               ),
             ],
           ),
@@ -71,8 +80,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/schedule',
-                builder: (context, state) => const SchedulePage(),
+                path: '/stats',
+                builder: (context, state) => const StatsPage(),
               ),
             ],
           ),
@@ -109,6 +118,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             initialTypeCode: state.uri.queryParameters['type'],
             initialPetId: int.tryParse(
               state.uri.queryParameters['petId'] ?? '',
+            ),
+            completeReminderId: int.tryParse(
+              state.uri.queryParameters['reminderId'] ?? '',
             ),
           );
         },
@@ -164,6 +176,7 @@ class AppShell extends StatelessWidget {
           indicatorColor: colors.accentClass.withValues(alpha: 0.15),
           selectedIndex: navigationShell.currentIndex,
           onDestinationSelected: navigationShell.goBranch,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -171,14 +184,19 @@ class AppShell extends StatelessWidget {
               label: '首页',
             ),
             NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month_outlined),
+              label: '日程',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.pets_outlined),
               selectedIcon: Icon(Icons.pets_outlined),
               label: '宠物',
             ),
             NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              selectedIcon: Icon(Icons.calendar_month_outlined),
-              label: '日程',
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights_outlined),
+              label: '统计',
             ),
             NavigationDestination(
               icon: Icon(Icons.folder_shared_outlined),

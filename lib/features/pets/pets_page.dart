@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
+import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -31,7 +31,6 @@ class _PetsPageState extends ConsumerState<PetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final petsAsync = ref.watch(petsListProvider(_showArchived));
     final speciesMap = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
@@ -98,15 +97,26 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                     final status =
                         findDict(PetStatusDict.items, pet.status)?.label ??
                             pet.status;
+                    final age = formatPetAge(pet.birthday);
                     return ArchiveCard(
                       code: formatPetCode(pet.id),
                       name: pet.name,
                       speciesLabel: species,
                       statusLabel: status,
+                      breed: pet.breed,
+                      genderCode: pet.gender,
+                      ageLabel: age,
+                      facts: [
+                        if (pet.adoptedAt != null)
+                          ArchiveCardFact(
+                            label: '收养',
+                            value:
+                                '${pet.adoptedAt!.year}-${pet.adoptedAt!.month.toString().padLeft(2, '0')}-${pet.adoptedAt!.day.toString().padLeft(2, '0')}',
+                          ),
+                      ],
                       summaryLines: [
-                        if (pet.breed != null && pet.breed!.isNotEmpty)
-                          '品种：${pet.breed}',
-                        if (pet.note != null && pet.note!.isNotEmpty) pet.note!,
+                        if (pet.note != null && pet.note!.trim().isNotEmpty)
+                          pet.note!.trim(),
                       ],
                       onTap: () => context.push('/pets/${pet.id}'),
                     );

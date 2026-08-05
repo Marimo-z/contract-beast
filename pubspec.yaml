@@ -1,7 +1,7 @@
 name: contract_beast
 description: 契约兽 — 本地优先的宠物档案与事件记录
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.12.2
@@ -20,11 +20,12 @@ dependencies:
   intl: ^0.20.2
   google_fonts: ^6.2.1
   collection: ^1.19.1
-  share_plus: ^11.0.0
-  file_picker: ^10.2.0
+  share_plus: ^13.3.0
+  file_picker: ^12.0.0-beta.7
   cross_file: ^0.3.4
   flutter_local_notifications: ^22.2.0
   timezone: ^0.11.1
+  fl_chart: ^1.2.0
 
 dev_dependencies:
   flutter_test:

@@ -63,27 +63,28 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
 
   Future<void> _completeReminder(ReminderWithMeta item) async {
     final r = item.reminder;
-    try {
-      await ref.read(eventRepositoryProvider).create(
-            petId: r.petId,
-            eventTypeCode: r.eventTypeCode,
-            occurredAt: DateTime.now(),
-            summary: '待办完成 · ${item.eventTypeName}',
-            payload: {'source': 'reminder', 'reminderId': r.id},
-          );
-      await ref.read(reminderRepositoryProvider).advanceAfterComplete(r.id);
-      await ref.read(reminderNotificationServiceProvider).resyncAll();
-      if (mounted) showAppSnack(context, '已完成并记入事件');
-    } catch (e) {
-      if (mounted) showAppSnack(context, '完成失败：$e');
-    }
+    await context.push(
+      '/events/new?type=${Uri.encodeComponent(r.eventTypeCode)}'
+      '&petId=${r.petId}&reminderId=${r.id}',
+    );
   }
 
   Future<void> _snooze(ReminderWithMeta item) async {
     try {
       await ref.read(reminderRepositoryProvider).snoozeOneDay(item.reminder.id);
       await ref.read(reminderNotificationServiceProvider).resyncAll();
-      if (mounted) showAppSnack(context, '已延期至明天再提醒');
+      if (!mounted) return;
+      final tomorrow = dateOnly(DateTime.now()).add(const Duration(days: 1));
+      final hh = item.reminder.remindHour.toString().padLeft(2, '0');
+      final mm = item.reminder.remindMinute.toString().padLeft(2, '0');
+      setState(() {
+        _selected = tomorrow;
+        _month = DateTime(tomorrow.year, tomorrow.month);
+      });
+      showAppSnack(
+        context,
+        '已延期至 ${DateFormat('M月d日', 'zh_CN').format(tomorrow)} $hh:$mm 再提醒',
+      );
     } catch (e) {
       if (mounted) showAppSnack(context, '$e');
     }
@@ -154,20 +155,11 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                 }
                 final reminderDays = <DateTime>{};
                 final reminders = remindersAsync.valueOrNull ?? const [];
-                final today = dateOnly(DateTime.now());
                 for (final item in reminders) {
                   if (!item.reminder.enabled) continue;
-                  final due = dateOnly(item.reminder.nextDueDate);
-                  if (due.year == _month.year && due.month == _month.month) {
-                    reminderDays.add(due);
-                  }
-                  if (!due.isAfter(today) &&
-                      today.year == _month.year &&
-                      today.month == _month.month) {
-                    final sn = item.reminder.snoozeUntil;
-                    if (sn == null || !dateOnly(sn).isAfter(today)) {
-                      reminderDays.add(today);
-                    }
+                  final mark = effectiveReminderDay(item.reminder);
+                  if (mark.year == _month.year && mark.month == _month.month) {
+                    reminderDays.add(mark);
                   }
                 }
                 return _MonthGrid(
@@ -373,15 +365,7 @@ class _DayPanel extends StatelessWidget {
 
     final dueReminders = (remindersAsync.valueOrNull ?? const []).where((item) {
       if (!item.reminder.enabled) return false;
-      final due = dateOnly(item.reminder.nextDueDate);
-      if (due.isAfter(d)) return false;
-      // only show on the selected day if: selected is today and overdue/due, OR selected == due date
-      if (d == today) {
-        final sn = item.reminder.snoozeUntil;
-        if (sn != null && dateOnly(sn).isAfter(today)) return false;
-        return !due.isAfter(today);
-      }
-      return due == d;
+      return effectiveReminderDay(item.reminder) == d;
     }).toList();
 
     if (dayEvents.isEmpty && dueReminders.isEmpty) {
@@ -427,9 +411,7 @@ class _DayPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      dateOnly(item.reminder.nextDueDate).isBefore(today)
-                          ? '已逾期 · 每 ${item.reminder.intervalDays} 天'
-                          : '今日到期 · 每 ${item.reminder.intervalDays} 天',
+                      _reminderSubtitle(item, today),
                       style: TextStyle(color: colors.textMuted, fontSize: 12),
                     ),
                     const SizedBox(height: 8),
@@ -479,4 +461,23 @@ class _DayPanel extends StatelessWidget {
       ],
     );
   }
+}
+
+String _reminderSubtitle(ReminderWithMeta item, DateTime today) {
+  final due = dateOnly(item.reminder.nextDueDate);
+  final sn = item.reminder.snoozeUntil;
+  final hh = item.reminder.remindHour.toString().padLeft(2, '0');
+  final mm = item.reminder.remindMinute.toString().padLeft(2, '0');
+  final time = '$hh:$mm';
+  final every = '每 ${item.reminder.intervalDays} 天';
+  if (sn != null && dateOnly(sn).isAfter(today)) {
+    return '已延期至本日 $time · $every';
+  }
+  if (due.isBefore(today)) {
+    return '已逾期 · 本日 $time 提醒 · $every';
+  }
+  if (due == today) {
+    return '今日到期 · $time · $every';
+  }
+  return '到期提醒 · $time · $every';
 }

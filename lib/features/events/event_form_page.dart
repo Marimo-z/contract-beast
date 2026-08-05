@@ -17,10 +17,13 @@ class EventFormPage extends ConsumerStatefulWidget {
     super.key,
     this.initialTypeCode,
     this.initialPetId,
+    this.completeReminderId,
   });
 
   final String? initialTypeCode;
   final int? initialPetId;
+  /// 从日程「完成」进入：保存后推进该待办，并锁定宠物/类型
+  final int? completeReminderId;
 
   @override
   ConsumerState<EventFormPage> createState() => _EventFormPageState();
@@ -121,7 +124,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
         return {
           'food': _foodCtrl.text.trim(),
           'amount': _amountCtrl.text.trim(),
-          'unit': '',
+          'unit': '份',
           'mass': _massCtrl.text.trim(),
           'massUnit': _massUnit,
           'finished': _finished,
@@ -153,14 +156,48 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
     }
   }
 
+  bool get _fromReminder => widget.completeReminderId != null;
+
+  String? _validatePayload() {
+    switch (_typeCode) {
+      case EventTypeDict.feed:
+        if (_foodCtrl.text.trim().isEmpty) return '请填写食物名称';
+        return null;
+      case EventTypeDict.weight:
+        if (double.tryParse(_weightCtrl.text.trim()) == null) {
+          return '请填写体重数值';
+        }
+        return null;
+      case EventTypeDict.care:
+        if (_careCtrl.text.trim().isEmpty) return '请填写护理项目';
+        return null;
+      case EventTypeDict.medical:
+        if (_medicineCtrl.text.trim().isEmpty) return '请填写药名 / 说明';
+        return null;
+      default:
+        return null;
+    }
+  }
+
   Future<void> _save() async {
     if (_petId == null) {
       showAppSnack(context, '请先创建宠物档案');
       return;
     }
+    final error = _validatePayload();
+    if (error != null) {
+      showAppSnack(context, error);
+      return;
+    }
     setState(() => _loading = true);
     try {
-      final payload = _payload();
+      final payload = {
+        ..._payload(),
+        if (_fromReminder) ...{
+          'source': 'reminder',
+          'reminderId': widget.completeReminderId,
+        },
+      };
       final summary = EventRepository.buildSummary(_typeCode, payload);
       await ref.read(eventRepositoryProvider).create(
             petId: _petId!,
@@ -170,14 +207,20 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             payload: payload,
           );
-      await ref.read(reminderRepositoryProvider).advanceMatchingEvent(
-            petId: _petId!,
-            eventTypeCode: _typeCode,
-            occurredAt: _occurredAt,
-          );
+      if (_fromReminder) {
+        await ref
+            .read(reminderRepositoryProvider)
+            .advanceAfterComplete(widget.completeReminderId!);
+      } else {
+        await ref.read(reminderRepositoryProvider).advanceMatchingEvent(
+              petId: _petId!,
+              eventTypeCode: _typeCode,
+              occurredAt: _occurredAt,
+            );
+      }
       await ref.read(reminderNotificationServiceProvider).resyncAll();
       if (mounted) {
-        showAppSnack(context, '已记录');
+        showAppSnack(context, _fromReminder ? '已完成并记入事件' : '已记录');
         context.pop();
       }
     } catch (e) {
@@ -205,8 +248,8 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
       body: Column(
         children: [
           FileHeaderBar(
-            itemCode: 'NEW-INCIDENT',
-            title: '记录事件',
+            itemCode: _fromReminder ? 'COMPLETE-TASK' : 'NEW-INCIDENT',
+            title: _fromReminder ? '完成待办' : '记录事件',
             subtitle: typeLabel,
           ),
           Expanded(
@@ -215,6 +258,14 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
               children: [
                 if (_pets.isEmpty)
                   const Text('暂无宠物，请先建档。')
+                else if (_fromReminder)
+                  InputDecorator(
+                    decoration: const InputDecoration(labelText: '宠物'),
+                    child: Text(
+                      _pets.where((p) => p.id == _petId).firstOrNull?.name ??
+                          '—',
+                    ),
+                  )
                 else
                   DropdownButtonFormField<int>(
                     initialValue: _petId,
@@ -226,22 +277,30 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                     onChanged: (v) => _reloadTypesForPet(v),
                   ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('type-$_typeCode-${_types.map((e) => e.id).join()}'),
-                  initialValue: _types.any((t) => t.code == _typeCode)
-                      ? _typeCode
-                      : (_types.isEmpty ? null : _types.first.code),
-                  decoration: const InputDecoration(labelText: '事件类型'),
-                  items: [
-                    for (final item in _types)
-                      DropdownMenuItem(
-                        value: item.code,
-                        child: Text(item.name),
-                      ),
-                  ],
-                  onChanged: (v) =>
-                      setState(() => _typeCode = v ?? EventTypeDict.feed),
-                ),
+                if (_fromReminder)
+                  InputDecorator(
+                    decoration: const InputDecoration(labelText: '事件类型'),
+                    child: Text(typeLabel),
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(
+                      'type-$_typeCode-${_types.map((e) => e.id).join()}',
+                    ),
+                    initialValue: _types.any((t) => t.code == _typeCode)
+                        ? _typeCode
+                        : (_types.isEmpty ? null : _types.first.code),
+                    decoration: const InputDecoration(labelText: '事件类型'),
+                    items: [
+                      for (final item in _types)
+                        DropdownMenuItem(
+                          value: item.code,
+                          child: Text(item.name),
+                        ),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _typeCode = v ?? EventTypeDict.feed),
+                  ),
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -290,7 +349,11 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
           padding: const EdgeInsets.all(16),
           child: FilledButton(
             onPressed: _loading || _pets.isEmpty ? null : _save,
-            child: Text(_loading ? '保存中…' : '保存记录'),
+            child: Text(
+              _loading
+                  ? '保存中…'
+                  : (_fromReminder ? '完成并保存' : '保存记录'),
+            ),
           ),
         ),
       ),
@@ -310,7 +373,7 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
             controller: _amountCtrl,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
-              labelText: '数量',
+              labelText: '数量（份）',
               hintText: '次数 / 份数',
             ),
           ),

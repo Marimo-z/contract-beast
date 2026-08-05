@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -84,13 +87,16 @@ class PetDetailPage extends ConsumerWidget {
           return null;
         }
 
-        String formatStatus(EventWithMeta? item) {
-          if (item == null) return '—';
-          final date =
-              DateFormat('$datePattern HH:mm').format(item.event.occurredAt);
-          final summary = item.event.summary.trim();
-          if (summary.isEmpty) return date;
-          return '$summary · $date';
+        String statusSummary(EventWithMeta item) {
+          try {
+            final map =
+                jsonDecode(item.event.payloadJson) as Map<String, dynamic>;
+            final rebuilt =
+                EventRepository.buildSummary(item.eventType.code, map).trim();
+            if (rebuilt.isNotEmpty) return rebuilt;
+          } catch (_) {}
+          final fallback = item.event.summary.trim();
+          return fallback.isEmpty ? '有记录' : fallback;
         }
 
         final typesAsync = ref.watch(petSpeciesTypesProvider(pet.species));
@@ -117,49 +123,32 @@ class PetDetailPage extends ConsumerWidget {
                     SectionBlock(
                       title: '近期状态',
                       englishTitle: 'Recent Status',
-                      child: eventsAsync.when(
-                        data: (events) {
-                          final rows = [
-                            ('最近喂食', latestOf(EventTypeDict.feed, events)),
-                            ('最近体重', latestOf(EventTypeDict.weight, events)),
-                            ('最近护理', latestOf(EventTypeDict.care, events)),
-                            ('最近医疗', latestOf(EventTypeDict.medical, events)),
-                          ];
-                          return Column(
-                            children: [
-                              for (final row in rows)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SizedBox(
-                                        width: 72,
-                                        child: Text(
-                                          row.$1,
-                                          style: TextStyle(
-                                            color: colors.textMuted,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          formatStatus(row.$2),
-                                          style: TextStyle(
-                                            color: colors.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
+                      child: typesAsync.when(
                         loading: () => const LinearProgressIndicator(),
                         error: (e, _) => Text('$e'),
+                        data: (types) => eventsAsync.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (e, _) => Text('$e'),
+                          data: (events) {
+                            if (types.isEmpty) {
+                              return Text(
+                                '暂无事件类型',
+                                style: TextStyle(color: colors.textMuted),
+                              );
+                            }
+                            return Column(
+                              children: [
+                                for (final t in types)
+                                  _RecentStatusRow(
+                                    label: t.name,
+                                    item: latestOf(t.code, events),
+                                    datePattern: datePattern,
+                                    summaryOf: statusSummary,
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     ),
                     SectionBlock(
@@ -211,19 +200,18 @@ class PetDetailPage extends ConsumerWidget {
                         error: (e, _) => Text('$e'),
                       ),
                     ),
-                    SectionBlock(
-                      title: '备注',
-                      englishTitle: 'Notes',
-                      child: Text(
-                        (pet.note == null || pet.note!.isEmpty)
-                            ? '无补充备注。'
-                            : pet.note!,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          height: 1.5,
+                    if (pet.note != null && pet.note!.trim().isNotEmpty)
+                      SectionBlock(
+                        title: '备注',
+                        englishTitle: 'Notes',
+                        child: Text(
+                          pet.note!,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            height: 1.5,
+                          ),
                         ),
                       ),
-                    ),
                     Row(
                       children: [
                         Expanded(
@@ -273,6 +261,73 @@ class PetDetailPage extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _RecentStatusRow extends StatelessWidget {
+  const _RecentStatusRow({
+    required this.label,
+    required this.item,
+    required this.datePattern,
+    required this.summaryOf,
+  });
+
+  final String label;
+  final EventWithMeta? item;
+  final String datePattern;
+  final String Function(EventWithMeta item) summaryOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final empty = item == null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          SizedBox(
+            width: 64,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colors.textMuted,
+                fontSize: 13,
+                height: 1.3,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              empty ? '—' : summaryOf(item!),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: empty ? colors.textMuted : colors.textPrimary,
+                fontSize: 14,
+                height: 1.3,
+              ),
+            ),
+          ),
+          if (!empty) ...[
+            const SizedBox(width: 8),
+            Text(
+              DateFormat('$datePattern HH:mm').format(item!.event.occurredAt),
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 11,
+                color: colors.textMuted,
+                height: 1.3,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

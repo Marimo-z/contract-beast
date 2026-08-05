@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
@@ -72,27 +73,33 @@ class HomePage extends ConsumerWidget {
                         );
                       }
                       return SizedBox(
-                        height: 168,
+                        height: ArchiveCard.homeHeight,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: pets.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
                           itemBuilder: (context, index) {
                             final pet = pets[index];
-                            final speciesLabel = speciesMap[pet.species] ??
-                                (pet.species.isEmpty ? '未分类' : pet.species);
                             return ArchiveCard(
                               width: 220,
+                              height: ArchiveCard.homeHeight,
                               code: formatPetCode(pet.id),
                               name: pet.name,
-                              speciesLabel: speciesLabel,
+                              speciesLabel: speciesMap[pet.species] ??
+                                  (pet.species.isEmpty
+                                      ? '未分类'
+                                      : pet.species),
+                              breed: pet.breed,
+                              genderCode: pet.gender,
+                              ageLabel: _homeAgeLabel(pet),
                               onTap: () => context.go('/pets/${pet.id}'),
                             );
                           },
                         ),
                       );
                     },
-                    loading: () => const Center(child: CircularProgressIndicator()),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
                     error: (e, _) => Text('$e'),
                   ),
                 ),
@@ -102,7 +109,8 @@ class HomePage extends ConsumerWidget {
                   child: typesAsync.when(
                     data: (types) => QuickRecordRow(
                       types: types,
-                      onRecord: (code) => context.push('/events/new?type=$code'),
+                      onRecord: (code) =>
+                          context.push('/events/new?type=$code'),
                     ),
                     loading: () => const LinearProgressIndicator(),
                     error: (e, _) => Text('$e'),
@@ -148,4 +156,15 @@ class HomePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+String? _homeAgeLabel(Pet pet) {
+  final age = formatPetAge(pet.birthday);
+  if (age != null) return age;
+  if (pet.adoptedAt != null) {
+    final days =
+        DateTime.now().difference(pet.adoptedAt!).inDays.clamp(0, 99999);
+    return '收养已 $days 天';
+  }
+  return null;
 }

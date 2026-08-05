@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -61,13 +62,12 @@ class SettingsPage extends ConsumerWidget {
     );
     if (!confirmed) return;
 
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      withData: false,
     );
-    if (result == null || result.files.isEmpty) return;
-    final path = result.files.single.path;
+    if (file == null) return;
+    final path = file.path;
     if (path == null) {
       if (context.mounted) {
         showAppSnack(context, '无法读取所选文件路径');
@@ -236,12 +236,48 @@ class SettingsPage extends ConsumerWidget {
                 SectionBlock(
                   title: '关于',
                   englishTitle: 'About',
-                  child: Text(
-                    AppConstants.appName,
-                    style: TextStyle(
-                      color: colors.textMuted,
-                      height: 1.5,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppConstants.appName,
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '本地优先的宠物档案站点。为任意物种建立对象档案，'
+                        '记录喂食、体重、护理、医疗与日程待办。'
+                        '数据存于本机，可导出 JSON 备份。不登录，不上云。',
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          height: 1.55,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'VERSION ${AppConstants.appVersion}  ·  BUILD ${AppConstants.appBuild}',
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 11,
+                          letterSpacing: 0.4,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'SITE-CB  ·  OFFLINE ARCHIVE',
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10,
+                          letterSpacing: 1,
+                          color: colors.textMuted.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

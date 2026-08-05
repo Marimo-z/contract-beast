@@ -232,14 +232,20 @@ class EventRepository {
   static String buildSummary(String typeCode, Map<String, dynamic> payload) {
     switch (typeCode) {
       case EventTypeDict.feed:
-        final food = payload['food']?.toString() ?? '喂食';
+        final food = payload['food']?.toString().trim() ?? '';
         final amount = payload['amount']?.toString().trim() ?? '';
-        final amountUnit = payload['unit']?.toString() ?? '';
+        final amountUnit = payload['unit']?.toString().trim() ?? '';
         final mass = payload['mass']?.toString().trim() ?? '';
-        final massUnit = payload['massUnit']?.toString() ?? 'g';
-        final parts = <String>[food];
-        if (amount.isNotEmpty) parts.add('$amount$amountUnit');
+        final massUnit = payload['massUnit']?.toString().trim() ?? 'g';
+        final parts = <String>[];
+        if (food.isNotEmpty) parts.add(food);
+        if (amount.isNotEmpty) {
+          // 数量为次数/份数；旧数据可能未存 unit
+          final u = amountUnit.isEmpty ? '份' : amountUnit;
+          parts.add('$amount$u');
+        }
         if (mass.isNotEmpty) parts.add('$mass$massUnit');
+        if (parts.isEmpty) return '喂食';
         return parts.join(' · ');
       case EventTypeDict.weight:
         final value = payload['value'];

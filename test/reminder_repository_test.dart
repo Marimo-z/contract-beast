@@ -75,4 +75,22 @@ void main() {
     final due = await reminders.dueOnOrBefore(today);
     expect(due.any((e) => e.reminder.id == id), isFalse);
   });
+
+  test('snooze moves effective reminder day to tomorrow', () async {
+    await db.customSelect('SELECT 1').get();
+    final petId = await pets.create(name: '小青', species: 'snake');
+    final today = dateOnly(DateTime.now());
+    final tomorrow = today.add(const Duration(days: 1));
+    final id = await reminders.create(
+      petId: petId,
+      eventTypeCode: 'feed',
+      intervalDays: 5,
+      nextDueDate: today,
+    );
+    expect(effectiveReminderDay((await reminders.getById(id))!), today);
+    await reminders.snoozeOneDay(id);
+    final row = await reminders.getById(id);
+    expect(effectiveReminderDay(row!), tomorrow);
+    expect(dateOnly(row.nextDueDate), today);
+  });
 }

@@ -47,7 +47,9 @@ class ReminderNotificationService {
       tzdata.initializeTimeZones();
       try {
         tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
-      } catch (_) {}
+      } catch (_) {
+        // 回退到系统默认；排程仍可进行
+      }
 
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const ios = DarwinInitializationSettings();
@@ -64,6 +66,7 @@ class ReminderNotificationService {
         final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
         await androidPlugin?.requestNotificationsPermission();
+        await androidPlugin?.requestExactAlarmsPermission();
         await androidPlugin?.createNotificationChannel(
           const AndroidNotificationChannel(
             _channelId,
@@ -85,10 +88,10 @@ class ReminderNotificationService {
     if (!_ready || !_supportsSystemNotifications) return;
     try {
       if (Platform.isAndroid) {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
+        final android = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await android?.requestNotificationsPermission();
+        await android?.requestExactAlarmsPermission();
       } else if (Platform.isIOS) {
         await _plugin
             .resolvePlatformSpecificImplementation<
@@ -121,7 +124,12 @@ class ReminderNotificationService {
   }
 
   Future<void> resyncAll() async {
-    if (!_ready || !_supportsSystemNotifications) return;
+    if (!_ready || !_supportsSystemNotifications) {
+      debugPrint(
+        'resyncAll skipped: ready=$_ready support=$_supportsSystemNotifications',
+      );
+      return;
+    }
 
     try {
       final repo = _ref.read(reminderRepositoryProvider);
@@ -138,20 +146,11 @@ class ReminderNotificationService {
       };
 
       final enabled = await repo.allEnabled();
-      final today = dateOnly(DateTime.now());
 
       for (final r in enabled) {
         await cancel(r.id);
-        final due = dateOnly(r.nextDueDate);
-        if (r.snoozeUntil != null && dateOnly(r.snoozeUntil!).isAfter(today)) {
-          await _scheduleOnDay(r, dateOnly(r.snoozeUntil!), pets, types);
-          continue;
-        }
-        if (due.isAfter(today)) {
-          await _scheduleOnDay(r, due, pets, types);
-        } else {
-          await _scheduleOnDay(r, today, pets, types);
-        }
+        final mark = effectiveReminderDay(r);
+        await _scheduleOnDay(r, mark, pets, types);
       }
     } catch (e, st) {
       debugPrint('resyncAll failed: $e\n$st');
@@ -164,17 +163,27 @@ class ReminderNotificationService {
     Map<int, Pet> pets,
     Map<String, EventType> types,
   ) async {
+    final today = dateOnly(DateTime.now());
+    final targetDay = dateOnly(day);
+    final now = tz.TZDateTime.now(tz.local);
+
     var when = tz.TZDateTime(
       tz.local,
-      day.year,
-      day.month,
-      day.day,
+      targetDay.year,
+      targetDay.month,
+      targetDay.day,
       r.remindHour,
       r.remindMinute,
     );
-    final now = tz.TZDateTime.now(tz.local);
+
+    // 目标日是今天或更早，且提醒时刻已过 → 约 1 分钟后立刻提醒，
+    // 避免「逾期却要等到明天 9 点」看起来像通知没生效。
     if (!when.isAfter(now)) {
-      when = when.add(const Duration(days: 1));
+      if (!targetDay.isAfter(today)) {
+        when = now.add(const Duration(minutes: 1));
+      } else {
+        when = when.add(const Duration(days: 1));
+      }
     }
 
     final petName = pets[r.petId]?.name ?? '宠物';
@@ -182,9 +191,11 @@ class ReminderNotificationService {
     final title = r.title?.trim().isNotEmpty == true
         ? r.title!.trim()
         : '$petName · $typeName';
-    final body = dateOnly(r.nextDueDate).isBefore(dateOnly(DateTime.now()))
+    final body = dateOnly(r.nextDueDate).isBefore(today)
         ? '待办已逾期，请尽快完成或延期'
-        : '每隔 ${r.intervalDays} 天的提醒到了';
+        : (r.snoozeUntil != null && dateOnly(r.snoozeUntil!).isAfter(today)
+            ? '延期提醒到了'
+            : '每隔 ${r.intervalDays} 天的提醒到了');
 
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -204,11 +215,30 @@ class ReminderNotificationService {
         body: body,
         scheduledDate: when,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: 'reminder:${r.id}',
       );
+      debugPrint(
+        'scheduled reminder#${r.id} at $when (mark=$targetDay)',
+      );
     } catch (e) {
-      debugPrint('schedule notification failed: $e');
+      debugPrint('exact schedule failed, fallback inexact: $e');
+      try {
+        await _plugin.zonedSchedule(
+          id: _notifId(r.id),
+          title: title,
+          body: body,
+          scheduledDate: when,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: 'reminder:${r.id}',
+        );
+        debugPrint(
+          'scheduled reminder#${r.id} (inexact) at $when',
+        );
+      } catch (e2) {
+        debugPrint('schedule notification failed: $e2');
+      }
     }
   }
 }
