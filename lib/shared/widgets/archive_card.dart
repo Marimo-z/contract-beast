@@ -31,11 +31,13 @@ class ArchiveCard extends StatelessWidget {
     this.height,
   });
 
-  /// 首页横滑卡片统一高度
-  static const double homeHeight = 112;
+  /// 首页横滑：外高 = 内边距 + 正方形头像边长
+  static const double homePad = 8;
+  static const double homeAvatar = 76;
+  static const double homeHeight = homePad * 2 + homeAvatar;
 
-  /// 列表 / 首页共用头像边长
-  static const double avatarExtent = 56;
+  /// 宠物列表：上半区正方形头像边长
+  static const double listAvatar = 64;
 
   final String code;
   final String name;
@@ -66,47 +68,27 @@ class ArchiveCard extends StatelessWidget {
         ? ageLabel!.trim()
         : '未登记';
 
-    // 列表页仍可用 facts/summary；首页用固定四行结构
-    final useFixedBody = height != null;
-
-    final body = Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(width: 3, color: colors.accentClass),
-        SizedBox(
-          width: avatarExtent + 16,
-          child: Center(
-            child: PetAvatar(path: avatarPath, size: avatarExtent),
-          ),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 12, 10),
-            child: useFixedBody
-                ? _FixedHomeBody(
-                    code: code,
-                    name: name,
-                    statusLabel: statusLabel,
-                    statusTone: statusTone,
-                    genderCode: genderCode,
-                    speciesBreed: speciesBreed,
-                    ageText: ageText,
-                  )
-                : _FlexibleBody(
-                    code: code,
-                    name: name,
-                    statusLabel: statusLabel,
-                    statusTone: statusTone,
-                    genderCode: genderCode,
-                    speciesBreed: speciesBreed,
-                    ageText: ageLabel,
-                    facts: facts,
-                    summaryLines: summaryLines,
-                  ),
-          ),
-        ),
-      ],
-    );
+    final Widget content = height != null
+        ? _HomeCardBody(
+            code: code,
+            name: name,
+            genderCode: genderCode,
+            speciesBreed: speciesBreed,
+            ageText: ageText,
+            avatarPath: avatarPath,
+          )
+        : _ListCardBody(
+            code: code,
+            name: name,
+            genderCode: genderCode,
+            speciesBreed: speciesBreed,
+            ageText: ageLabel,
+            avatarPath: avatarPath,
+            statusLabel: statusLabel,
+            statusTone: statusTone,
+            facts: facts,
+            summaryLines: summaryLines,
+          );
 
     final card = Material(
       color: colors.surface,
@@ -117,8 +99,13 @@ class ArchiveCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        // 列表场景高度无界，需 IntrinsicHeight 才能 stretch 左侧色条
-        child: height != null ? body : IntrinsicHeight(child: body),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 3, color: colors.accentClass),
+            Expanded(child: content),
+          ],
+        ),
       ),
     );
 
@@ -127,227 +114,272 @@ class ArchiveCard extends StatelessWidget {
   }
 }
 
-class _FixedHomeBody extends StatelessWidget {
-  const _FixedHomeBody({
+/// 首页：无「存活」章；头像边长 = 右侧文字区高度
+class _HomeCardBody extends StatelessWidget {
+  const _HomeCardBody({
     required this.code,
     required this.name,
-    required this.statusLabel,
-    required this.statusTone,
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
+    required this.avatarPath,
   });
 
   final String code;
   final String name;
-  final String statusLabel;
-  final StampTone statusTone;
   final String? genderCode;
   final String speciesBreed;
   final String ageText;
+  final String? avatarPath;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                code,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.ibmPlexMono(
-                  color: colors.textMuted,
-                  fontSize: 10,
-                  letterSpacing: 0.8,
-                ),
+    return Padding(
+      padding: const EdgeInsets.all(ArchiveCard.homePad),
+      child: Row(
+        children: [
+          PetAvatar(path: avatarPath, size: ArchiveCard.homeAvatar),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SizedBox(
+              height: ArchiveCard.homeAvatar,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.ibmPlexMono(
+                      color: colors.textMuted,
+                      fontSize: 10,
+                      letterSpacing: 0.8,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.libreBaskerville(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textPrimary,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      _GenderMark(genderCode: genderCode),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    speciesBreed.isEmpty ? '未分类' : speciesBreed,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.textMuted,
+                      height: 1.2,
+                    ),
+                  ),
+                  const Spacer(),
+                  Divider(height: 1, thickness: 1, color: colors.borderRule),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        '年龄  ',
+                        style: TextStyle(fontSize: 11, color: colors.textMuted),
+                      ),
+                      Expanded(
+                        child: Text(
+                          ageText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textPrimary,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            ObjectClassStamp(label: statusLabel, tone: statusTone),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.libreBaskerville(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                  height: 1.1,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            _GenderMark(genderCode: genderCode),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(
-          speciesBreed.isEmpty ? '未分类' : speciesBreed,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: colors.textMuted,
-            height: 1.2,
           ),
-        ),
-        const SizedBox(height: 5),
-        Divider(height: 1, thickness: 1, color: colors.borderRule),
-        const SizedBox(height: 5),
-        Row(
-          children: [
-            Text(
-              '年龄  ',
-              style: TextStyle(fontSize: 11, color: colors.textMuted),
-            ),
-            Expanded(
-              child: Text(
-                ageText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.textPrimary,
-                  height: 1.15,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _FlexibleBody extends StatelessWidget {
-  const _FlexibleBody({
+/// 宠物页：分割线上头像与文案对齐；线下左年龄/收养，右状态章
+class _ListCardBody extends StatelessWidget {
+  const _ListCardBody({
     required this.code,
     required this.name,
-    required this.statusLabel,
-    required this.statusTone,
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
+    required this.avatarPath,
+    required this.statusLabel,
+    required this.statusTone,
     required this.facts,
     required this.summaryLines,
   });
 
   final String code;
   final String name;
-  final String statusLabel;
-  final StampTone statusTone;
   final String? genderCode;
   final String speciesBreed;
   final String? ageText;
+  final String? avatarPath;
+  final String statusLabel;
+  final StampTone statusTone;
   final List<ArchiveCardFact> facts;
   final List<String> summaryLines;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final factRows = [
+    final metaRows = [
       if (ageText != null && ageText!.trim().isNotEmpty)
         ArchiveCardFact(label: '年龄', value: ageText!.trim()),
       ...facts.take(2),
     ];
     final extras = summaryLines.take(1).toList();
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                code,
-                style: GoogleFonts.ibmPlexMono(
-                  color: colors.textMuted,
-                  fontSize: 10,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-            ObjectClassStamp(label: statusLabel, tone: statusTone),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.libreBaskerville(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                  height: 1.15,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            _GenderMark(genderCode: genderCode),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(
-          speciesBreed.isEmpty ? '未分类' : speciesBreed,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: colors.textMuted,
-            height: 1.25,
-          ),
-        ),
-        if (factRows.isNotEmpty || extras.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Divider(height: 1, color: colors.borderRule),
-          const SizedBox(height: 6),
-          for (final fact in factRows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Row(
-                children: [
-                  Text(
-                    '${fact.label}  ',
-                    style: TextStyle(fontSize: 11, color: colors.textMuted),
-                  ),
-                  Expanded(
-                    child: Text(
-                      fact.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.textPrimary,
-                        height: 1.2,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              PetAvatar(path: avatarPath, size: ArchiveCard.listAvatar),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: ArchiveCard.listAvatar,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        code,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.ibmPlexMono(
+                          color: colors.textMuted,
+                          fontSize: 10,
+                          letterSpacing: 0.8,
+                          height: 1.2,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.libreBaskerville(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                                height: 1.15,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _GenderMark(genderCode: genderCode),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        speciesBreed.isEmpty ? '未分类' : speciesBreed,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textMuted,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          for (final line in extras)
-            Text(
-              line,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: colors.textMuted),
-            ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(height: 1, thickness: 1, color: colors.borderRule),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final fact in metaRows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Row(
+                          children: [
+                            Text(
+                              '${fact.label}  ',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                fact.value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.textPrimary,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    for (final line in extras)
+                      Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ObjectClassStamp(label: statusLabel, tone: statusTone),
+            ],
+          ),
         ],
-      ],
+      ),
     );
   }
 }
