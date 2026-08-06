@@ -16,6 +16,9 @@ import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_onboarding_page.dart';
 import '../features/settings/species_page.dart';
+import '../features/stats/expense_form_page.dart';
+import '../features/stats/ledger_page.dart';
+import '../features/stats/stats_charts_manage_page.dart';
 import '../features/stats/stats_page.dart';
 import '../app/theme/app_colors.dart';
 import '../core/constants/app_constants.dart';
@@ -28,6 +31,7 @@ GlobalKey<NavigatorState> get rootNavigatorKey => _rootKey;
 
 /// 带嵌套二级页的 Tab 分支 Navigator，切走时 pop 回根以释放页面
 final _petsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-pets');
+final _statsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-stats');
 final _settingsBranchKey =
     GlobalKey<NavigatorState>(debugLabel: 'branch-settings');
 
@@ -104,10 +108,34 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _statsBranchKey,
             routes: [
               GoRoute(
                 path: '/stats',
                 builder: (context, state) => const StatsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'charts',
+                    builder: (context, state) => const StatsChartsManagePage(),
+                  ),
+                  GoRoute(
+                    path: 'ledger',
+                    builder: (context, state) => const LedgerPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        builder: (context, state) => const ExpenseFormPage(),
+                      ),
+                      GoRoute(
+                        path: ':id/edit',
+                        builder: (context, state) {
+                          final id = int.parse(state.pathParameters['id']!);
+                          return ExpenseFormPage(expenseId: id);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -193,6 +221,7 @@ class AppShell extends StatelessWidget {
 
   static GlobalKey<NavigatorState>? _branchKey(int index) => switch (index) {
         2 => _petsBranchKey,
+        3 => _statsBranchKey,
         4 => _settingsBranchKey,
         _ => null,
       };

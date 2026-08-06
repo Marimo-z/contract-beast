@@ -1,7 +1,7 @@
 name: contract_beast
 description: 契约兽 — 本地优先的宠物档案与事件记录
 publish_to: 'none'
-version: 1.2.0+7
+version: 1.3.0+8
 
 environment:
   sdk: ^3.12.2

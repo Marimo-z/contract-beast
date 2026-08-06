@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
@@ -15,8 +16,10 @@ import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/section_block.dart';
 import '../settings/species_page.dart';
+import 'stats_chart_prefs.dart';
 
 enum StatsRange { d7, d30, d90 }
 
@@ -60,6 +63,9 @@ class StatsPage extends ConsumerWidget {
     final petsAsync = ref.watch(_petsProvider);
     final eventsAsync = ref.watch(_eventsProvider);
     final remindersAsync = ref.watch(_remindersProvider);
+    final visibleCharts =
+        ref.watch(statsVisibleChartsProvider).valueOrNull ??
+            {...StatsChartPrefs.allCodes};
     final speciesMap = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
@@ -185,6 +191,20 @@ class StatsPage extends ConsumerWidget {
                 itemCode: 'SITE-STATS',
                 title: '统计',
                 subtitle: '档案数据分析',
+                stamp: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HeaderOutlineButton(
+                      label: '图表',
+                      onPressed: () => context.push('/stats/charts'),
+                    ),
+                    const SizedBox(width: 8),
+                    HeaderOutlineButton(
+                      label: '账本',
+                      onPressed: () => context.push('/stats/ledger'),
+                    ),
+                  ],
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -195,81 +215,111 @@ class StatsPage extends ConsumerWidget {
                       onChanged: (v) =>
                           ref.read(statsRangeProvider.notifier).state = v,
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _KpiCard(
-                            label: '存活',
-                            value: '${pets.length}',
-                            unit: '只',
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.kpi,
+                    )) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _KpiCard(
+                              label: '存活',
+                              value: '${pets.length}',
+                              unit: '只',
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _KpiCard(
-                            label: range.label,
-                            value: '${inRange.length}',
-                            unit: '笔',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _KpiCard(
+                              label: range.label,
+                              value: '${inRange.length}',
+                              unit: '笔',
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _KpiCard(
-                            label: '待办到期',
-                            value: '$dueReminders',
-                            unit: '项',
-                            emphasize: dueReminders > 0,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _KpiCard(
+                              label: '待办到期',
+                              value: '$dueReminders',
+                              unit: '项',
+                              emphasize: dueReminders > 0,
+                            ),
                           ),
+                        ],
+                      ),
+                    ],
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.trend,
+                    )) ...[
+                      const SizedBox(height: 20),
+                      SectionBlock(
+                        title: '记录趋势',
+                        englishTitle: 'Activity Trend',
+                        child: SizedBox(
+                          height: 180,
+                          child: inRange.isEmpty
+                              ? _EmptyChartHint(colors: colors)
+                              : _DailyBarChart(days: dailyList),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    SectionBlock(
-                      title: '记录趋势',
-                      englishTitle: 'Activity Trend',
-                      child: SizedBox(
-                        height: 180,
-                        child: inRange.isEmpty
-                            ? _EmptyChartHint(colors: colors)
-                            : _DailyBarChart(days: dailyList),
                       ),
-                    ),
-                    SectionBlock(
-                      title: '事件类型分布',
-                      englishTitle: 'Type Mix',
-                      child: SizedBox(
-                        height: 200,
-                        child: typeList.isEmpty
-                            ? _EmptyChartHint(colors: colors)
-                            : _TypePieChart(items: typeList),
+                    ],
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.typeMix,
+                    ))
+                      SectionBlock(
+                        title: '事件类型分布',
+                        englishTitle: 'Type Mix',
+                        child: SizedBox(
+                          height: 200,
+                          child: typeList.isEmpty
+                              ? _EmptyChartHint(colors: colors)
+                              : _TypePieChart(items: typeList),
+                        ),
                       ),
-                    ),
-                    SectionBlock(
-                      title: '物种构成',
-                      englishTitle: 'Species Mix',
-                      child: SizedBox(
-                        height: 200,
-                        child: speciesList.isEmpty
-                            ? _EmptyChartHint(colors: colors)
-                            : _TypePieChart(items: speciesList),
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.speciesMix,
+                    ))
+                      SectionBlock(
+                        title: '物种构成',
+                        englishTitle: 'Species Mix',
+                        child: SizedBox(
+                          height: 200,
+                          child: speciesList.isEmpty
+                              ? _EmptyChartHint(colors: colors)
+                              : _TypePieChart(items: speciesList),
+                        ),
                       ),
-                    ),
-                    SectionBlock(
-                      title: '年龄分布',
-                      englishTitle: 'Age Bands',
-                      child: ageBucketItems.isEmpty
-                          ? _EmptyChartHint(colors: colors)
-                          : _NamedBars(items: ageBucketItems),
-                    ),
-                    SectionBlock(
-                      title: '年龄名册',
-                      englishTitle: 'Age Roster',
-                      child: pets.isEmpty
-                          ? _EmptyChartHint(colors: colors)
-                          : _AgeRoster(items: ageRoster),
-                    ),
-                    if (weightSpots.length >= 2)
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.ageBands,
+                    ))
+                      SectionBlock(
+                        title: '年龄分布',
+                        englishTitle: 'Age Bands',
+                        child: ageBucketItems.isEmpty
+                            ? _EmptyChartHint(colors: colors)
+                            : _NamedBars(items: ageBucketItems),
+                      ),
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.ageRoster,
+                    ))
+                      SectionBlock(
+                        title: '年龄名册',
+                        englishTitle: 'Age Roster',
+                        child: pets.isEmpty
+                            ? _EmptyChartHint(colors: colors)
+                            : _AgeRoster(items: ageRoster),
+                      ),
+                    if (StatsChartPrefs.isVisible(
+                          visibleCharts,
+                          StatsChartId.weight,
+                        ) &&
+                        weightSpots.length >= 2)
                       SectionBlock(
                         title: '体重走势',
                         englishTitle: 'Weight · ${weightPet ?? ''}',

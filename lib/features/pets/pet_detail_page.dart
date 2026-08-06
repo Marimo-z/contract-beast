@@ -216,7 +216,7 @@ class PetDetailPage extends ConsumerWidget {
                           child: OutlinedButton(
                             onPressed: () =>
                                 context.push('/pets/$petId/edit'),
-                            child: const Text('编辑档案'),
+                            child: const Text('编辑'),
                           ),
                         ),
                         if (pet.status == PetStatusDict.active) ...[

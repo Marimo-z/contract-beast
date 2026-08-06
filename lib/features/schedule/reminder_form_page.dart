@@ -248,51 +248,46 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
                       setState(() => _typeCode = v ?? EventTypeDict.feed),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _intervalCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: '间隔天数',
-                          hintText: '0 = 一次性（完成后关闭）',
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _intervalCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: '间隔天数',
+                            hintText: '0 = 一次性（完成后关闭）',
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton.outlined(
-                            tooltip: '减少',
-                            onPressed: () {
-                              final v =
-                                  int.tryParse(_intervalCtrl.text.trim()) ?? 0;
-                              setState(() {
-                                _intervalCtrl.text = '${(v - 1).clamp(0, 9999)}';
-                              });
-                            },
-                            icon: const Icon(Icons.remove),
-                          ),
-                          IconButton.outlined(
-                            tooltip: '增加',
-                            onPressed: () {
-                              final v =
-                                  int.tryParse(_intervalCtrl.text.trim()) ?? 0;
-                              setState(() {
-                                _intervalCtrl.text = '${(v + 1).clamp(0, 9999)}';
-                              });
-                            },
-                            icon: const Icon(Icons.add),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      _IntervalStepButton(
+                        tooltip: '减少',
+                        icon: Icons.remove,
+                        onPressed: () {
+                          final v =
+                              int.tryParse(_intervalCtrl.text.trim()) ?? 0;
+                          setState(() {
+                            _intervalCtrl.text = '${(v - 1).clamp(0, 9999)}';
+                          });
+                        },
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      _IntervalStepButton(
+                        tooltip: '增加',
+                        icon: Icons.add,
+                        onPressed: () {
+                          final v =
+                              int.tryParse(_intervalCtrl.text.trim()) ?? 0;
+                          setState(() {
+                            _intervalCtrl.text = '${(v + 1).clamp(0, 9999)}';
+                          });
+                        },
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ListTile(
@@ -343,6 +338,41 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
             onPressed: _loading || _pets.isEmpty ? null : _save,
             child: Text(_loading ? '保存中…' : '保存'),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 与间隔天数输入框等高的正方形加减按钮
+class _IntervalStepButton extends StatelessWidget {
+  const _IntervalStepButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Tooltip(
+        message: tooltip,
+        child: OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          child: Icon(icon, size: 22),
         ),
       ),
     );

@@ -70,27 +70,27 @@ class ArchiveCard extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: useFixedBody
-                    ? _FixedHomeBody(
-                        code: code,
-                        name: name,
-                        statusLabel: statusLabel,
-                        statusTone: statusTone,
-                        genderCode: genderCode,
-                        speciesBreed: speciesBreed,
-                        ageText: ageText,
-                      )
-                    : _FlexibleBody(
-                        code: code,
-                        name: name,
-                        statusLabel: statusLabel,
-                        statusTone: statusTone,
-                        genderCode: genderCode,
-                        speciesBreed: speciesBreed,
-                        ageText: ageLabel,
-                        facts: facts,
-                        summaryLines: summaryLines,
-                      ),
+            child: useFixedBody
+                ? _FixedHomeBody(
+                    code: code,
+                    name: name,
+                    statusLabel: statusLabel,
+                    statusTone: statusTone,
+                    genderCode: genderCode,
+                    speciesBreed: speciesBreed,
+                    ageText: ageText,
+                  )
+                : _FlexibleBody(
+                    code: code,
+                    name: name,
+                    statusLabel: statusLabel,
+                    statusTone: statusTone,
+                    genderCode: genderCode,
+                    speciesBreed: speciesBreed,
+                    ageText: ageLabel,
+                    facts: facts,
+                    summaryLines: summaryLines,
+                  ),
           ),
         ),
       ],

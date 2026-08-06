@@ -16,6 +16,7 @@ class BackupResult {
     required this.settings,
     required this.species,
     required this.reminders,
+    required this.expenses,
   });
 
   final int pets;
@@ -24,6 +25,7 @@ class BackupResult {
   final int settings;
   final int species;
   final int reminders;
+  final int expenses;
 }
 
 class BackupRepository {
@@ -31,7 +33,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -40,6 +42,7 @@ class BackupRepository {
     final settings = await _db.select(_db.settings).get();
     final speciesRows = await _db.select(_db.species).get();
     final reminderRows = await _db.select(_db.reminders).get();
+    final expenseRows = await _db.select(_db.expenses).get();
 
     return {
       'app': 'contract_beast',
@@ -50,6 +53,7 @@ class BackupRepository {
       'eventTypes': eventTypes.map(_eventTypeToJson).toList(),
       'events': events.map(_eventToJson).toList(),
       'reminders': reminderRows.map(_reminderToJson).toList(),
+      'expenses': expenseRows.map(_expenseToJson).toList(),
       'settings': settings.map(_settingToJson).toList(),
     };
   }
@@ -81,6 +85,8 @@ class BackupRepository {
     final events = (decoded['events'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final reminders = (decoded['reminders'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    final expenses = (decoded['expenses'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final settings = (decoded['settings'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
@@ -132,6 +138,7 @@ class BackupRepository {
                 avatarPath: Value(row['avatarPath'] as String?),
                 note: Value(row['note'] as String?),
                 status: Value(row['status'] as String? ?? 'active'),
+                sortOrder: Value(row['sortOrder'] as int? ?? 0),
                 createdAt: Value(_parseDate(row['createdAt'])),
                 updatedAt: Value(_parseDate(row['updatedAt'])),
               ),
@@ -174,6 +181,21 @@ class BackupRepository {
             );
       }
 
+      for (final row in expenses) {
+        await _db.into(_db.expenses).insertOnConflictUpdate(
+              ExpensesCompanion(
+                id: Value(row['id'] as int),
+                petId: Value(row['petId'] as int),
+                category: Value(row['category'] as String? ?? 'other'),
+                amount: Value((row['amount'] as num?)?.toDouble() ?? 0),
+                occurredAt: Value(_parseDate(row['occurredAt'])),
+                note: Value(row['note'] as String?),
+                createdAt: Value(_parseDate(row['createdAt'])),
+                updatedAt: Value(_parseDate(row['updatedAt'])),
+              ),
+            );
+      }
+
       for (final row in settings) {
         await _db.into(_db.settings).insertOnConflictUpdate(
               SettingsCompanion(
@@ -192,6 +214,7 @@ class BackupRepository {
       settings: settings.length,
       species: speciesRows.length,
       reminders: reminders.length,
+      expenses: expenses.length,
     );
   }
 
@@ -221,6 +244,7 @@ class BackupRepository {
         'avatarPath': pet.avatarPath,
         'note': pet.note,
         'status': pet.status,
+        'sortOrder': pet.sortOrder,
         'createdAt': pet.createdAt.toIso8601String(),
         'updatedAt': pet.updatedAt.toIso8601String(),
       };
@@ -263,6 +287,17 @@ class BackupRepository {
         'enabled': row.enabled,
         'title': row.title,
         'snoozeUntil': row.snoozeUntil?.toIso8601String(),
+        'createdAt': row.createdAt.toIso8601String(),
+        'updatedAt': row.updatedAt.toIso8601String(),
+      };
+
+  Map<String, dynamic> _expenseToJson(Expense row) => {
+        'id': row.id,
+        'petId': row.petId,
+        'category': row.category,
+        'amount': row.amount,
+        'occurredAt': row.occurredAt.toIso8601String(),
+        'note': row.note,
         'createdAt': row.createdAt.toIso8601String(),
         'updatedAt': row.updatedAt.toIso8601String(),
       };

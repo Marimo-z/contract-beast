@@ -29,14 +29,28 @@ class PetsPage extends ConsumerStatefulWidget {
 class _PetsPageState extends ConsumerState<PetsPage> {
   bool _showArchived = false;
   String _query = '';
+  /// null = 全部物种
+  String? _speciesCode;
 
   @override
   Widget build(BuildContext context) {
     final petsAsync = ref.watch(petsListProvider(_showArchived));
+    // 下拉仅未隐藏；名称映射仍用全量，避免已隐藏物种的宠物显示 code
+    final visibleSpecies =
+        ref.watch(speciesVisibleProvider).valueOrNull ?? const <SpeciesRow>[];
     final speciesMap = {
-      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+      for (final s
+          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
         s.code: s.name,
     };
+
+    // 若当前选中的物种已被隐藏，回退到「全部」
+    if (_speciesCode != null &&
+        !visibleSpecies.any((s) => s.code == _speciesCode)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _speciesCode = null);
+      });
+    }
 
     return Scaffold(
       body: Column(
@@ -63,25 +77,60 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: '搜索昵称 / 物种',
-                prefixIcon: Icon(Icons.search),
-              ),
-              onChanged: (v) => setState(() => _query = v.trim()),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    decoration: const InputDecoration(
+                      hintText: '搜索昵称',
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey(
+                      'species-$_speciesCode-${visibleSpecies.length}',
+                    ),
+                    initialValue: _speciesCode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      hintText: '物种',
+                      isDense: true,
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('全部'),
+                      ),
+                      for (final s in visibleSpecies)
+                        DropdownMenuItem<String?>(
+                          value: s.code,
+                          child: Text(
+                            s.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _speciesCode = v),
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(
             child: petsAsync.when(
               data: (pets) {
                 final filtered = pets.where((p) {
+                  if (_speciesCode != null && p.species != _speciesCode) {
+                    return false;
+                  }
                   if (_query.isEmpty) return true;
                   final q = _query.toLowerCase();
-                  final speciesName =
-                      (speciesMap[p.species] ?? p.species).toLowerCase();
                   return p.name.toLowerCase().contains(q) ||
-                      speciesName.contains(q) ||
-                      p.species.toLowerCase().contains(q) ||
                       (p.breed?.toLowerCase().contains(q) ?? false);
                 }).toList();
 

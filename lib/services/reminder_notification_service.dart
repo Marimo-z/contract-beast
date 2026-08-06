@@ -176,14 +176,11 @@ class ReminderNotificationService {
       r.remindMinute,
     );
 
-    // 目标日是今天或更早，且提醒时刻已过 → 约 1 分钟后立刻提醒，
-    // 避免「逾期却要等到明天 9 点」看起来像通知没生效。
+    // 每个待办每天只在设定时刻通知一次。
+    // 若该时刻已过，排到次日同一时刻——禁止再用「现在+1分钟」，
+    // 否则每次启动/进日程 resync 都会再弹一次。
     if (!when.isAfter(now)) {
-      if (!targetDay.isAfter(today)) {
-        when = now.add(const Duration(minutes: 1));
-      } else {
-        when = when.add(const Duration(days: 1));
-      }
+      when = when.add(const Duration(days: 1));
     }
 
     final petName = pets[r.petId]?.name ?? '宠物';
@@ -191,11 +188,14 @@ class ReminderNotificationService {
     final title = r.title?.trim().isNotEmpty == true
         ? r.title!.trim()
         : '$petName · $typeName';
+    final intervalLabel = r.intervalDays < 1
+        ? '一次性提醒'
+        : '每隔 ${r.intervalDays} 天的提醒';
     final body = dateOnly(r.nextDueDate).isBefore(today)
         ? '待办已逾期，请尽快完成或延期'
         : (r.snoozeUntil != null && dateOnly(r.snoozeUntil!).isAfter(today)
             ? '延期提醒到了'
-            : '每隔 ${r.intervalDays} 天的提醒到了');
+            : '$intervalLabel到了');
 
     const details = NotificationDetails(
       android: AndroidNotificationDetails(

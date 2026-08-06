@@ -11,6 +11,7 @@ class Pets extends Table {
   TextColumn get avatarPath => text().nullable()();
   TextColumn get note => text().nullable()();
   TextColumn get status => text().withDefault(const Constant('active'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }

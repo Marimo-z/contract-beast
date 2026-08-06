@@ -5,6 +5,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import 'tables/event_types.dart';
 import 'tables/events.dart';
+import 'tables/expenses.dart';
 import 'tables/pets.dart';
 import 'tables/reminders.dart';
 import 'tables/settings.dart';
@@ -12,7 +13,9 @@ import 'tables/species.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Pets, EventTypes, Events, Settings, Species, Reminders])
+@DriftDatabase(
+  tables: [Pets, EventTypes, Events, Settings, Species, Reminders, Expenses],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -21,7 +24,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +62,13 @@ class AppDatabase extends _$AppDatabase {
             await _syncSystemSpeciesSort(now);
             await _seedSpeciesEventTypes(now);
             await _backfillEventTypeSortOrders(now);
+          }
+          if (from < 8) {
+            await m.addColumn(pets, pets.sortOrder);
+            await _backfillPetSortOrders();
+          }
+          if (from < 9) {
+            await m.createTable(expenses);
           }
         },
         beforeOpen: (details) async {
@@ -211,6 +221,24 @@ class AppDatabase extends _$AppDatabase {
       if (row.sortOrder == next) continue;
       await (update(eventTypes)..where((t) => t.id.equals(row.id))).write(
         EventTypesCompanion(
+          sortOrder: Value(next),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  /// 旧宠物列表：按最近更新倒序写入 sortOrder，保证迁移后仍接近「新近在前」
+  Future<void> _backfillPetSortOrders() async {
+    final rows = await (select(pets)
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .get();
+    final now = DateTime.now();
+    for (var i = 0; i < rows.length; i++) {
+      final next = (i + 1) * 10;
+      if (rows[i].sortOrder == next) continue;
+      await (update(pets)..where((t) => t.id.equals(rows[i].id))).write(
+        PetsCompanion(
           sortOrder: Value(next),
           updatedAt: Value(now),
         ),

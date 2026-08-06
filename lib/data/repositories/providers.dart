@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database_provider.dart';
 import 'backup_repository.dart';
 import 'event_repository.dart';
+import 'expense_repository.dart';
 import 'pet_repository.dart';
 import 'reminder_repository.dart';
 import 'settings_repository.dart';
@@ -30,4 +31,8 @@ final speciesRepositoryProvider = Provider<SpeciesRepository>((ref) {
 
 final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
   return ReminderRepository(ref.watch(databaseProvider));
+});
+
+final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
+  return ExpenseRepository(ref.watch(databaseProvider));
 });

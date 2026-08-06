@@ -242,8 +242,8 @@ abstract final class EventTypeDict {
     DictItem(code: weight, label: '体重', colorToken: 'accent.class', icon: 'monitor_weight', sort: 20),
     DictItem(code: care, label: '护理', colorToken: 'accent.class', icon: 'spa', sort: 30),
     DictItem(code: medical, label: '医疗', colorToken: 'accent.seal', icon: 'medical_services', sort: 40),
-    DictItem(code: observe, label: '观察', colorToken: 'accent.class', icon: 'visibility', sort: 50),
-    DictItem(code: breed, label: '繁殖', colorToken: 'accent.class', icon: 'favorite', sort: 60),
+    DictItem(code: breed, label: '繁殖', colorToken: 'accent.class', icon: 'favorite', sort: 50),
+    DictItem(code: observe, label: '观察', colorToken: 'accent.class', icon: 'visibility', sort: 60),
   ];
 
   static bool isCommon(String code) => items.any((e) => e.code == code);
@@ -273,3 +273,23 @@ abstract final class ThemeModeDict {
     DictItem(code: dark, label: '暗色', sort: 20),
   ];
 }
+
+/// 账本花销分类
+abstract final class ExpenseCategoryDict {
+  static const food = 'food';
+  static const medical = 'medical';
+  static const supplies = 'supplies';
+  static const grooming = 'grooming';
+  static const boarding = 'boarding';
+  static const other = 'other';
+
+  static const items = <DictItem>[
+    DictItem(code: food, label: '粮食', sort: 10),
+    DictItem(code: medical, label: '医疗', sort: 20),
+    DictItem(code: supplies, label: '用品', sort: 30),
+    DictItem(code: grooming, label: '美容护理', sort: 40),
+    DictItem(code: boarding, label: '寄养/托运', sort: 50),
+    DictItem(code: other, label: '其他', sort: 60),
+  ];
+}
+

@@ -70,6 +70,7 @@ class PetRepository {
   /// 硬删除宠物及其事件、待办（不可恢复）
   Future<void> delete(int id) async {
     await _db.transaction(() async {
+      await (_db.delete(_db.expenses)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.reminders)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.events)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.pets)..where((t) => t.id.equals(id))).go();

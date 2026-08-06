@@ -19,6 +19,19 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.3.0',
+      build: '8',
+      date: '2026-08-06',
+      title: '账本记账 · 统计图表可关 · 待办一天一提醒',
+      highlights: [
+        '统计页可进「账本」：按宠物记花销，支持分类筛选与合计',
+        '统计「图表」开关：自行决定显示哪些区块，默认全部打开',
+        '待办提醒：同一天设定时刻只通知一次（修好了反复弹）',
+        '宠物页：昵称搜索与物种下拉同行等宽，物种仅显示未隐藏',
+        '新建待办：间隔天数加减改为等高方钮',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.2.0',
       build: '7',
       date: '2026-08-05',

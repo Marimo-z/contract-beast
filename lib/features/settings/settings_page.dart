@@ -84,7 +84,7 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         showAppSnack(
           context,
-          '归档完成：宠物 ${summary.pets} · 事件 ${summary.events} · 待办 ${summary.reminders}',
+          '归档完成：宠物 ${summary.pets} · 事件 ${summary.events} · 待办 ${summary.reminders} · 账本 ${summary.expenses}',
         );
       }
     } catch (e) {
