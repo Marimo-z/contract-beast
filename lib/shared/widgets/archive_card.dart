@@ -343,7 +343,7 @@ class _ListCardBody extends StatelessWidget {
                   height: ArchiveCard.listAvatar,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         code,
@@ -353,10 +353,9 @@ class _ListCardBody extends StatelessWidget {
                           color: colors.textMuted,
                           fontSize: 10,
                           letterSpacing: 0.8,
-                          height: 1.2,
+                          height: 1.1,
                         ),
                       ),
-                      const SizedBox(height: 4),
                       Row(
                         children: [
                           Expanded(
@@ -365,10 +364,10 @@ class _ListCardBody extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.libreBaskerville(
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: colors.textPrimary,
-                                height: 1.15,
+                                height: 1.1,
                               ),
                             ),
                           ),
@@ -376,7 +375,6 @@ class _ListCardBody extends StatelessWidget {
                           _GenderMark(genderCode: genderCode),
                         ],
                       ),
-                      const SizedBox(height: 4),
                       Text(
                         speciesBreed.isEmpty ? '未分类' : speciesBreed,
                         maxLines: 1,
@@ -384,7 +382,7 @@ class _ListCardBody extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           color: colors.textMuted,
-                          height: 1.2,
+                          height: 1.1,
                         ),
                       ),
                     ],
