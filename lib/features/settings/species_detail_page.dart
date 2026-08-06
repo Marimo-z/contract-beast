@@ -333,9 +333,8 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                         sliver: SliverReorderableList(
                           itemCount: types.length,
-                          onReorder: (oldIndex, newIndex) async {
+                          onReorderItem: (oldIndex, newIndex) async {
                             final list = [...types];
-                            if (newIndex > oldIndex) newIndex -= 1;
                             final item = list.removeAt(oldIndex);
                             list.insert(newIndex, item);
                             await ref
