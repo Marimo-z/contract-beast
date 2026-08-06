@@ -26,6 +26,10 @@ class ArchiveCard extends StatelessWidget {
     this.avatarPath,
     this.speciesCode,
     this.speciesDefaultPath,
+    this.iconId,
+    this.bgId,
+    this.speciesIconId,
+    this.speciesBgId,
     this.facts = const [],
     this.summaryLines = const [],
     this.onTap,
@@ -54,6 +58,10 @@ class ArchiveCard extends StatelessWidget {
   final String? avatarPath;
   final String? speciesCode;
   final String? speciesDefaultPath;
+  final String? iconId;
+  final String? bgId;
+  final String? speciesIconId;
+  final String? speciesBgId;
   final List<ArchiveCardFact> facts;
   final List<String> summaryLines;
   final VoidCallback? onTap;
@@ -82,6 +90,10 @@ class ArchiveCard extends StatelessWidget {
             avatarPath: avatarPath,
             speciesCode: speciesCode,
             speciesDefaultPath: speciesDefaultPath,
+            iconId: iconId,
+            bgId: bgId,
+            speciesIconId: speciesIconId,
+            speciesBgId: speciesBgId,
           )
         : _ListCardBody(
             code: code,
@@ -92,6 +104,10 @@ class ArchiveCard extends StatelessWidget {
             avatarPath: avatarPath,
             speciesCode: speciesCode,
             speciesDefaultPath: speciesDefaultPath,
+            iconId: iconId,
+            bgId: bgId,
+            speciesIconId: speciesIconId,
+            speciesBgId: speciesBgId,
             statusLabel: statusLabel,
             statusTone: statusTone,
             facts: facts,
@@ -136,6 +152,10 @@ class _HomeCardBody extends StatelessWidget {
     required this.avatarPath,
     required this.speciesCode,
     required this.speciesDefaultPath,
+    required this.iconId,
+    required this.bgId,
+    required this.speciesIconId,
+    required this.speciesBgId,
   });
 
   final String code;
@@ -146,6 +166,10 @@ class _HomeCardBody extends StatelessWidget {
   final String? avatarPath;
   final String? speciesCode;
   final String? speciesDefaultPath;
+  final String? iconId;
+  final String? bgId;
+  final String? speciesIconId;
+  final String? speciesBgId;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +182,10 @@ class _HomeCardBody extends StatelessWidget {
             path: avatarPath,
             speciesCode: speciesCode,
             speciesDefaultPath: speciesDefaultPath,
+            iconId: iconId,
+            bgId: bgId,
+            speciesIconId: speciesIconId,
+            speciesBgId: speciesBgId,
             size: ArchiveCard.homeAvatar,
           ),
           const SizedBox(width: 10),
@@ -253,6 +281,10 @@ class _ListCardBody extends StatelessWidget {
     required this.avatarPath,
     required this.speciesCode,
     required this.speciesDefaultPath,
+    required this.iconId,
+    required this.bgId,
+    required this.speciesIconId,
+    required this.speciesBgId,
     required this.statusLabel,
     required this.statusTone,
     required this.facts,
@@ -267,6 +299,10 @@ class _ListCardBody extends StatelessWidget {
   final String? avatarPath;
   final String? speciesCode;
   final String? speciesDefaultPath;
+  final String? iconId;
+  final String? bgId;
+  final String? speciesIconId;
+  final String? speciesBgId;
   final String statusLabel;
   final StampTone statusTone;
   final List<ArchiveCardFact> facts;
@@ -295,6 +331,10 @@ class _ListCardBody extends StatelessWidget {
                 path: avatarPath,
                 speciesCode: speciesCode,
                 speciesDefaultPath: speciesDefaultPath,
+                iconId: iconId,
+                bgId: bgId,
+                speciesIconId: speciesIconId,
+                speciesBgId: speciesBgId,
                 size: ArchiveCard.listAvatar,
               ),
               const SizedBox(width: 10),

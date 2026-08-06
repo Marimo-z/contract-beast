@@ -6,13 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/avatar/avatar_catalog.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/file_header_bar.dart';
-import '../../shared/widgets/pet_avatar.dart';
 import '../settings/species_page.dart';
 
 class PetFormPage extends ConsumerStatefulWidget {
@@ -44,6 +45,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   /// 新选中、尚未写入磁盘的压缩前/后预览字节（已压缩）
   Uint8List? _pendingAvatarBytes;
   bool _clearAvatar = false;
+  String? _avatarIconId;
+  String? _avatarBgId;
 
   bool get isEdit => widget.petId != null;
 
@@ -71,6 +74,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _adoptedAt = pet.adoptedAt;
       _speciesCode = pet.species.isEmpty ? null : pet.species;
       _avatarPath = pet.avatarPath;
+      _avatarIconId = pet.avatarIconId;
+      _avatarBgId = pet.avatarBgId;
       _loaded = true;
     });
   }
@@ -112,6 +117,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _pendingAvatarBytes = null;
       _clearAvatar = true;
       _avatarPath = null;
+      _avatarIconId = null;
+      _avatarBgId = null;
     });
   }
 
@@ -152,6 +159,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
               _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             ),
             avatarPath: Value(path),
+            avatarIconId: Value(_avatarIconId),
+            avatarBgId: Value(_avatarBgId),
           ),
         );
         if (mounted) {
@@ -167,6 +176,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
           birthday: _birthday,
           adoptedAt: _adoptedAt,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+          avatarIconId: _avatarIconId,
+          avatarBgId: _avatarBgId,
         );
         if (_pendingAvatarBytes != null) {
           final path = await PetAvatarStorage.saveCompressed(
@@ -208,48 +219,65 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   }
 
   Widget _avatarPreview() {
-    String? defaultPath;
+    SpeciesRow? speciesRow;
     for (final s
         in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[]) {
       if (s.code == _speciesCode) {
-        defaultPath = s.defaultAvatarPath;
+        speciesRow = s;
         break;
       }
     }
 
-    final Widget face;
-    if (_pendingAvatarBytes != null) {
-      face = SizedBox(
-        width: 96,
-        height: 96,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: Image.memory(
-            _pendingAvatarBytes!,
-            width: 96,
-            height: 96,
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
-    } else if (!_clearAvatar && _avatarPath != null) {
-      face = PetAvatar(
-        path: _avatarPath,
-        speciesCode: _speciesCode,
-        speciesDefaultPath: defaultPath,
-        size: 96,
-      );
-    } else {
-      face = PetAvatar(
-        speciesCode: _speciesCode,
-        speciesDefaultPath: defaultPath,
-        size: 96,
-      );
-    }
+    final fallbackIcon = speciesRow?.avatarIconId ??
+        (AvatarCatalog.hasIcon(_speciesCode)
+            ? _speciesCode!
+            : AvatarCatalog.warningIconId);
+    final fallbackBg =
+        speciesRow?.avatarBgId ?? AvatarCatalog.defaultBgId;
+    final displayIcon = _avatarIconId ?? fallbackIcon;
+    final displayBg = _avatarBgId ?? fallbackBg;
+    final hasPending = _pendingAvatarBytes != null;
+    final previewPath =
+        (!hasPending && !_clearAvatar && _avatarPath != null)
+            ? _avatarPath
+            : null;
 
     return Column(
       children: [
-        face,
+        if (hasPending)
+          SizedBox(
+            width: 96,
+            height: 96,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Image.memory(
+                _pendingAvatarBytes!,
+                width: 96,
+                height: 96,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        AvatarStylePicker(
+          iconId: displayIcon,
+          bgId: displayBg,
+          asPetOverride: true,
+          showPreview: !hasPending,
+          previewPath: previewPath,
+          speciesCode: _speciesCode,
+          speciesDefaultPath: speciesRow?.defaultAvatarPath,
+          speciesIconId: speciesRow?.avatarIconId,
+          speciesBgId: speciesRow?.avatarBgId,
+          previewSize: 96,
+          onIconChanged: (id) => setState(() {
+            _avatarIconId = id;
+            _avatarBgId ??= fallbackBg;
+          }),
+          onBgChanged: (id) => setState(() {
+            _avatarBgId = id;
+            _avatarIconId ??= fallbackIcon;
+          }),
+        ),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -260,8 +288,10 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
             ),
             const SizedBox(width: 8),
             TextButton(
-              onPressed: (_pendingAvatarBytes != null ||
-                      (!_clearAvatar && _avatarPath != null))
+              onPressed: (hasPending ||
+                      (!_clearAvatar && _avatarPath != null) ||
+                      _avatarIconId != null ||
+                      _avatarBgId != null)
                   ? _removeAvatar
                   : null,
               child: const Text('使用默认'),

@@ -24,7 +24,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +72,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 10) {
             await m.addColumn(species, species.defaultAvatarPath);
+          }
+          if (from < 11) {
+            await m.addColumn(pets, pets.avatarIconId);
+            await m.addColumn(pets, pets.avatarBgId);
+            await m.addColumn(species, species.avatarIconId);
+            await m.addColumn(species, species.avatarBgId);
+            await _backfillSpeciesAvatarStyle(DateTime.now());
           }
         },
         beforeOpen: (details) async {
@@ -137,8 +144,26 @@ class AppDatabase extends _$AppDatabase {
           isSystem: const Value(true),
           sortOrder: Value(item.sort),
           isHidden: const Value(false),
+          avatarIconId: Value(item.code),
+          avatarBgId: const Value('parchment'),
           createdAt: now,
           updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  /// 预置物种回填默认图标与羊皮纸底（仅空字段）
+  Future<void> _backfillSpeciesAvatarStyle(DateTime now) async {
+    for (final item in SpeciesDict.items) {
+      final row = await (select(species)..where((t) => t.code.equals(item.code)))
+          .getSingleOrNull();
+      if (row == null) continue;
+      await (update(species)..where((t) => t.id.equals(row.id))).write(
+        SpeciesCompanion(
+          avatarIconId: Value(row.avatarIconId ?? item.code),
+          avatarBgId: Value(row.avatarBgId ?? 'parchment'),
+          updatedAt: Value(now),
         ),
       );
     }

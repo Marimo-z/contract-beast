@@ -1,26 +1,38 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_catalog.dart';
 import '../../services/pet_avatar_storage.dart';
-import 'species_mark.dart';
+import 'avatar_mark.dart';
 
-/// 档案头像回退：宠物图 → 物种自定义默认图 → 预置剪影 → 全站警戒占位
+/// 档案头像：照片 → 宠物图标搭配 → 物种照片 → 物种图标搭配 → 警戒
 class PetAvatar extends StatelessWidget {
   const PetAvatar({
     super.key,
     this.path,
     this.speciesCode,
     this.speciesDefaultPath,
+    this.iconId,
+    this.bgId,
+    this.speciesIconId,
+    this.speciesBgId,
     this.size = 56,
   });
 
   final String? path;
   final String? speciesCode;
   final String? speciesDefaultPath;
+  final String? iconId;
+  final String? bgId;
+  final String? speciesIconId;
+  final String? speciesBgId;
   final double size;
+
+  bool get _hasPetMark =>
+      (iconId != null && iconId!.trim().isNotEmpty) ||
+      (bgId != null && bgId!.trim().isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
@@ -59,29 +71,49 @@ class PetAvatar extends StatelessWidget {
       return _FileFace(
         relativePath: petPath,
         size: faceSize,
-        fallback: _speciesOrGlobal(faceSize),
+        fallback: _afterPetPhoto(faceSize),
       );
     }
-    return _speciesOrGlobal(faceSize);
+    return _afterPetPhoto(faceSize);
   }
 
-  Widget _speciesOrGlobal(double faceSize) {
+  Widget _afterPetPhoto(double faceSize) {
+    if (_hasPetMark) {
+      return _markFace(
+        faceSize,
+        petIconId: iconId,
+        petBgId: bgId,
+      );
+    }
+
     final speciesPath = speciesDefaultPath?.trim();
     if (speciesPath != null && speciesPath.isNotEmpty) {
       return _FileFace(
         relativePath: speciesPath,
         size: faceSize,
-        fallback: _builtinOrWarning(faceSize),
+        fallback: _markFace(faceSize),
       );
     }
-    return _builtinOrWarning(faceSize);
+    return _markFace(faceSize);
   }
 
-  Widget _builtinOrWarning(double faceSize) {
-    if (hasBuiltinSpeciesMark(speciesCode)) {
-      return SpeciesMarkAvatar(speciesCode: speciesCode!, size: faceSize);
-    }
-    return _WarningAvatar(size: faceSize);
+  Widget _markFace(
+    double faceSize, {
+    String? petIconId,
+    String? petBgId,
+  }) {
+    final resolved = AvatarCatalog.resolveMark(
+      petIconId: petIconId,
+      petBgId: petBgId,
+      speciesIconId: speciesIconId,
+      speciesBgId: speciesBgId,
+      speciesCode: speciesCode,
+    );
+    return AvatarMarkFace(
+      iconId: resolved.iconId,
+      bgId: resolved.bgId,
+      size: faceSize,
+    );
   }
 }
 
@@ -118,29 +150,6 @@ class _FileFace extends StatelessWidget {
   }
 }
 
-/// 复古警戒三角：自定义物种无默认图时使用
-class _WarningAvatar extends StatelessWidget {
-  const _WarningAvatar({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return ColoredBox(
-      color: colors.canvas,
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: _ScpWarningPainter(
-          ink: colors.accentSeal.withValues(alpha: 0.88),
-          muted: colors.textMuted.withValues(alpha: 0.35),
-        ),
-      ),
-    );
-  }
-}
-
-/// 档案框：双边线 + 封印色角标
 class _ArchiveFramePainter extends CustomPainter {
   _ArchiveFramePainter({
     required this.outer,
@@ -188,69 +197,4 @@ class _ArchiveFramePainter extends CustomPainter {
       oldDelegate.outer != outer ||
       oldDelegate.inner != inner ||
       oldDelegate.corner != corner;
-}
-
-class _ScpWarningPainter extends CustomPainter {
-  _ScpWarningPainter({required this.ink, required this.muted});
-
-  final Color ink;
-  final Color muted;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide;
-    final cx = size.width / 2;
-    final cy = size.height / 2 + s * 0.02;
-    final side = s * 0.62;
-    final h = side * math.sqrt(3) / 2;
-
-    Offset tip(double dx, double dy) => Offset(cx + dx, cy + dy);
-
-    final path = Path()
-      ..moveTo(tip(0, -h * 0.62).dx, tip(0, -h * 0.62).dy)
-      ..lineTo(tip(side / 2, h * 0.38).dx, tip(side / 2, h * 0.38).dy)
-      ..lineTo(tip(-side / 2, h * 0.38).dx, tip(-side / 2, h * 0.38).dy)
-      ..close();
-
-    final outer = Paint()
-      ..color = muted
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.0, s * 0.018);
-    canvas.drawRect(
-      Rect.fromLTWH(s * 0.08, s * 0.08, s * 0.84, s * 0.84),
-      outer,
-    );
-
-    final stroke = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.6, s * 0.045)
-      ..strokeJoin = StrokeJoin.miter;
-
-    final fill = Paint()
-      ..color = ink.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(path, fill);
-    canvas.drawPath(path, stroke);
-
-    final bar = Paint()
-      ..color = ink
-      ..style = PaintingStyle.fill;
-    final barW = math.max(1.8, s * 0.055);
-    final barTop = cy - h * 0.28;
-    final barBot = cy + h * 0.08;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTRB(cx - barW / 2, barTop, cx + barW / 2, barBot),
-        const Radius.circular(0.5),
-      ),
-      bar,
-    );
-    canvas.drawCircle(Offset(cx, cy + h * 0.2), barW * 0.72, bar);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScpWarningPainter oldDelegate) =>
-      oldDelegate.ink != ink || oldDelegate.muted != muted;
 }

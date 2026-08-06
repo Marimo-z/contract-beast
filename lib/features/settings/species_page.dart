@@ -136,6 +136,8 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                           leading: PetAvatar(
                             speciesCode: row.code,
                             speciesDefaultPath: row.defaultAvatarPath,
+                            speciesIconId: row.avatarIconId,
+                            speciesBgId: row.avatarBgId,
                             size: 40,
                           ),
                           title: Text(row.name),

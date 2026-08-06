@@ -5,14 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_catalog.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
-import '../../shared/widgets/pet_avatar.dart';
 
 final speciesByCodeProvider =
     StreamProvider.family<SpeciesRow?, String>((ref, code) {
@@ -210,6 +211,14 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
     await ref.read(speciesRepositoryProvider).setDefaultAvatarPath(row.id, null);
   }
 
+  Future<void> _setStyle(SpeciesRow row, {String? iconId, String? bgId}) async {
+    await ref.read(speciesRepositoryProvider).setAvatarStyle(
+          row.id,
+          iconId: iconId ?? row.avatarIconId ?? AvatarCatalog.warningIconId,
+          bgId: bgId ?? row.avatarBgId ?? AvatarCatalog.defaultBgId,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -290,30 +299,35 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Row(
+                child: Column(
                   children: [
-                    PetAvatar(
+                    AvatarStylePicker(
+                      iconId: species.avatarIconId ??
+                          (AvatarCatalog.hasIcon(species.code)
+                              ? species.code
+                              : AvatarCatalog.warningIconId),
+                      bgId: species.avatarBgId ?? AvatarCatalog.defaultBgId,
+                      asPetOverride: false,
                       speciesCode: species.code,
                       speciesDefaultPath: species.defaultAvatarPath,
-                      size: 72,
+                      onIconChanged: (id) => _setStyle(species, iconId: id),
+                      onBgChanged: (id) => _setStyle(species, bgId: id),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          OutlinedButton(
-                            onPressed: () => _pickDefaultAvatar(species),
-                            child: const Text('默认头像'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => _pickDefaultAvatar(species),
+                          child: const Text('相册图'),
+                        ),
+                        if (species.defaultAvatarPath != null) ...[
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => _clearDefaultAvatar(species),
+                            child: const Text('清除相册'),
                           ),
-                          if (species.defaultAvatarPath != null) ...[
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: () => _clearDefaultAvatar(species),
-                              child: const Text('清除'),
-                            ),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
                   ],
                 ),

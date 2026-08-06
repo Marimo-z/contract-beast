@@ -34,7 +34,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 7;
+  static const schemaVersion = 8;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -144,6 +144,8 @@ class BackupRepository {
                 birthday: Value(_parseDateOrNull(row['birthday'])),
                 adoptedAt: Value(_parseDateOrNull(row['adoptedAt'])),
                 avatarPath: Value(row['avatarPath'] as String?),
+                avatarIconId: Value(row['avatarIconId'] as String?),
+                avatarBgId: Value(row['avatarBgId'] as String?),
                 note: Value(row['note'] as String?),
                 status: Value(row['status'] as String? ?? 'active'),
                 sortOrder: Value(row['sortOrder'] as int? ?? 0),
@@ -236,6 +238,8 @@ class BackupRepository {
     final sortOrder = row['sortOrder'] as int? ?? 0;
     final isHidden = row['isHidden'] as bool? ?? false;
     final defaultAvatarPath = row['defaultAvatarPath'] as String?;
+    final avatarIconId = row['avatarIconId'] as String?;
+    final avatarBgId = row['avatarBgId'] as String?;
     final createdAt = _parseDate(row['createdAt']);
     final updatedAt = _parseDate(row['updatedAt']);
     final backupId = row['id'] as int;
@@ -252,6 +256,8 @@ class BackupRepository {
           sortOrder: Value(sortOrder),
           isHidden: Value(isHidden),
           defaultAvatarPath: Value(defaultAvatarPath),
+          avatarIconId: Value(avatarIconId),
+          avatarBgId: Value(avatarBgId),
           updatedAt: Value(updatedAt),
         ),
       );
@@ -271,6 +277,8 @@ class BackupRepository {
               sortOrder: Value(sortOrder),
               isHidden: Value(isHidden),
               defaultAvatarPath: Value(defaultAvatarPath),
+              avatarIconId: Value(avatarIconId),
+              avatarBgId: Value(avatarBgId),
               createdAt: createdAt,
               updatedAt: updatedAt,
             ),
@@ -287,6 +295,8 @@ class BackupRepository {
             sortOrder: Value(sortOrder),
             isHidden: Value(isHidden),
             defaultAvatarPath: Value(defaultAvatarPath),
+            avatarIconId: Value(avatarIconId),
+            avatarBgId: Value(avatarBgId),
             createdAt: createdAt,
             updatedAt: updatedAt,
           ),
@@ -421,6 +431,8 @@ class BackupRepository {
         'sortOrder': row.sortOrder,
         'isHidden': row.isHidden,
         'defaultAvatarPath': row.defaultAvatarPath,
+        'avatarIconId': row.avatarIconId,
+        'avatarBgId': row.avatarBgId,
         'createdAt': row.createdAt.toIso8601String(),
         'updatedAt': row.updatedAt.toIso8601String(),
       };
@@ -434,6 +446,8 @@ class BackupRepository {
         'birthday': pet.birthday?.toIso8601String(),
         'adoptedAt': pet.adoptedAt?.toIso8601String(),
         'avatarPath': pet.avatarPath,
+        'avatarIconId': pet.avatarIconId,
+        'avatarBgId': pet.avatarBgId,
         'note': pet.note,
         'status': pet.status,
         'sortOrder': pet.sortOrder,

@@ -48,6 +48,16 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
         s.code: s.defaultAvatarPath,
     };
+    final speciesIconMap = {
+      for (final s
+          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
+        s.code: s.avatarIconId,
+    };
+    final speciesBgMap = {
+      for (final s
+          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
+        s.code: s.avatarBgId,
+    };
 
     // 若当前选中的物种已被隐藏，回退到「全部」
     if (_speciesCode != null &&
@@ -176,6 +186,10 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       avatarPath: pet.avatarPath,
                       speciesCode: pet.species,
                       speciesDefaultPath: speciesAvatarMap[pet.species],
+                      iconId: pet.avatarIconId,
+                      bgId: pet.avatarBgId,
+                      speciesIconId: speciesIconMap[pet.species],
+                      speciesBgId: speciesBgMap[pet.species],
                       facts: [
                         if (pet.adoptedAt != null)
                           ArchiveCardFact(

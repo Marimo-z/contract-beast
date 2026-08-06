@@ -9,6 +9,10 @@ class Pets extends Table {
   DateTimeColumn get birthday => dateTime().nullable()();
   DateTimeColumn get adoptedAt => dateTime().nullable()();
   TextColumn get avatarPath => text().nullable()();
+  /// 本地矢量图标 id（见 AvatarCatalog）
+  TextColumn get avatarIconId => text().nullable()();
+  /// 背景色板 id（见 AvatarCatalog）
+  TextColumn get avatarBgId => text().nullable()();
   TextColumn get note => text().nullable()();
   TextColumn get status => text().withDefault(const Constant('active'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();

@@ -45,6 +45,14 @@ class HomePage extends ConsumerWidget {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.defaultAvatarPath,
     };
+    final speciesIconMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.avatarIconId,
+    };
+    final speciesBgMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.avatarBgId,
+    };
     final today = DateFormat('yyyy-MM-dd EEEE', 'zh_CN').format(DateTime.now());
     final colors = context.appColors;
 
@@ -133,6 +141,10 @@ class HomePage extends ConsumerWidget {
                               avatarPath: pet.avatarPath,
                               speciesCode: pet.species,
                               speciesDefaultPath: speciesAvatarMap[pet.species],
+                              iconId: pet.avatarIconId,
+                              bgId: pet.avatarBgId,
+                              speciesIconId: speciesIconMap[pet.species],
+                              speciesBgId: speciesBgMap[pet.species],
                               onTap: () => context.go('/pets/${pet.id}'),
                             );
                           },

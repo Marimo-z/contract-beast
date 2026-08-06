@@ -98,6 +98,28 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _avatarIconIdMeta = const VerificationMeta(
+    'avatarIconId',
+  );
+  @override
+  late final GeneratedColumn<String> avatarIconId = GeneratedColumn<String>(
+    'avatar_icon_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _avatarBgIdMeta = const VerificationMeta(
+    'avatarBgId',
+  );
+  @override
+  late final GeneratedColumn<String> avatarBgId = GeneratedColumn<String>(
+    'avatar_bg_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -161,6 +183,8 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     birthday,
     adoptedAt,
     avatarPath,
+    avatarIconId,
+    avatarBgId,
     note,
     status,
     sortOrder,
@@ -224,6 +248,24 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
       context.handle(
         _avatarPathMeta,
         avatarPath.isAcceptableOrUnknown(data['avatar_path']!, _avatarPathMeta),
+      );
+    }
+    if (data.containsKey('avatar_icon_id')) {
+      context.handle(
+        _avatarIconIdMeta,
+        avatarIconId.isAcceptableOrUnknown(
+          data['avatar_icon_id']!,
+          _avatarIconIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('avatar_bg_id')) {
+      context.handle(
+        _avatarBgIdMeta,
+        avatarBgId.isAcceptableOrUnknown(
+          data['avatar_bg_id']!,
+          _avatarBgIdMeta,
+        ),
       );
     }
     if (data.containsKey('note')) {
@@ -301,6 +343,14 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
         DriftSqlType.string,
         data['${effectivePrefix}avatar_path'],
       ),
+      avatarIconId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avatar_icon_id'],
+      ),
+      avatarBgId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avatar_bg_id'],
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -339,6 +389,12 @@ class Pet extends DataClass implements Insertable<Pet> {
   final DateTime? birthday;
   final DateTime? adoptedAt;
   final String? avatarPath;
+
+  /// 本地矢量图标 id（见 AvatarCatalog）
+  final String? avatarIconId;
+
+  /// 背景色板 id（见 AvatarCatalog）
+  final String? avatarBgId;
   final String? note;
   final String status;
   final int sortOrder;
@@ -353,6 +409,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     this.birthday,
     this.adoptedAt,
     this.avatarPath,
+    this.avatarIconId,
+    this.avatarBgId,
     this.note,
     required this.status,
     required this.sortOrder,
@@ -377,6 +435,12 @@ class Pet extends DataClass implements Insertable<Pet> {
     }
     if (!nullToAbsent || avatarPath != null) {
       map['avatar_path'] = Variable<String>(avatarPath);
+    }
+    if (!nullToAbsent || avatarIconId != null) {
+      map['avatar_icon_id'] = Variable<String>(avatarIconId);
+    }
+    if (!nullToAbsent || avatarBgId != null) {
+      map['avatar_bg_id'] = Variable<String>(avatarBgId);
     }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
@@ -406,6 +470,12 @@ class Pet extends DataClass implements Insertable<Pet> {
       avatarPath: avatarPath == null && nullToAbsent
           ? const Value.absent()
           : Value(avatarPath),
+      avatarIconId: avatarIconId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avatarIconId),
+      avatarBgId: avatarBgId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avatarBgId),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       status: Value(status),
       sortOrder: Value(sortOrder),
@@ -428,6 +498,8 @@ class Pet extends DataClass implements Insertable<Pet> {
       birthday: serializer.fromJson<DateTime?>(json['birthday']),
       adoptedAt: serializer.fromJson<DateTime?>(json['adoptedAt']),
       avatarPath: serializer.fromJson<String?>(json['avatarPath']),
+      avatarIconId: serializer.fromJson<String?>(json['avatarIconId']),
+      avatarBgId: serializer.fromJson<String?>(json['avatarBgId']),
       note: serializer.fromJson<String?>(json['note']),
       status: serializer.fromJson<String>(json['status']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
@@ -447,6 +519,8 @@ class Pet extends DataClass implements Insertable<Pet> {
       'birthday': serializer.toJson<DateTime?>(birthday),
       'adoptedAt': serializer.toJson<DateTime?>(adoptedAt),
       'avatarPath': serializer.toJson<String?>(avatarPath),
+      'avatarIconId': serializer.toJson<String?>(avatarIconId),
+      'avatarBgId': serializer.toJson<String?>(avatarBgId),
       'note': serializer.toJson<String?>(note),
       'status': serializer.toJson<String>(status),
       'sortOrder': serializer.toJson<int>(sortOrder),
@@ -464,6 +538,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     Value<DateTime?> birthday = const Value.absent(),
     Value<DateTime?> adoptedAt = const Value.absent(),
     Value<String?> avatarPath = const Value.absent(),
+    Value<String?> avatarIconId = const Value.absent(),
+    Value<String?> avatarBgId = const Value.absent(),
     Value<String?> note = const Value.absent(),
     String? status,
     int? sortOrder,
@@ -478,6 +554,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     birthday: birthday.present ? birthday.value : this.birthday,
     adoptedAt: adoptedAt.present ? adoptedAt.value : this.adoptedAt,
     avatarPath: avatarPath.present ? avatarPath.value : this.avatarPath,
+    avatarIconId: avatarIconId.present ? avatarIconId.value : this.avatarIconId,
+    avatarBgId: avatarBgId.present ? avatarBgId.value : this.avatarBgId,
     note: note.present ? note.value : this.note,
     status: status ?? this.status,
     sortOrder: sortOrder ?? this.sortOrder,
@@ -496,6 +574,12 @@ class Pet extends DataClass implements Insertable<Pet> {
       avatarPath: data.avatarPath.present
           ? data.avatarPath.value
           : this.avatarPath,
+      avatarIconId: data.avatarIconId.present
+          ? data.avatarIconId.value
+          : this.avatarIconId,
+      avatarBgId: data.avatarBgId.present
+          ? data.avatarBgId.value
+          : this.avatarBgId,
       note: data.note.present ? data.note.value : this.note,
       status: data.status.present ? data.status.value : this.status,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
@@ -515,6 +599,8 @@ class Pet extends DataClass implements Insertable<Pet> {
           ..write('birthday: $birthday, ')
           ..write('adoptedAt: $adoptedAt, ')
           ..write('avatarPath: $avatarPath, ')
+          ..write('avatarIconId: $avatarIconId, ')
+          ..write('avatarBgId: $avatarBgId, ')
           ..write('note: $note, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
@@ -534,6 +620,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     birthday,
     adoptedAt,
     avatarPath,
+    avatarIconId,
+    avatarBgId,
     note,
     status,
     sortOrder,
@@ -552,6 +640,8 @@ class Pet extends DataClass implements Insertable<Pet> {
           other.birthday == this.birthday &&
           other.adoptedAt == this.adoptedAt &&
           other.avatarPath == this.avatarPath &&
+          other.avatarIconId == this.avatarIconId &&
+          other.avatarBgId == this.avatarBgId &&
           other.note == this.note &&
           other.status == this.status &&
           other.sortOrder == this.sortOrder &&
@@ -568,6 +658,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
   final Value<DateTime?> birthday;
   final Value<DateTime?> adoptedAt;
   final Value<String?> avatarPath;
+  final Value<String?> avatarIconId;
+  final Value<String?> avatarBgId;
   final Value<String?> note;
   final Value<String> status;
   final Value<int> sortOrder;
@@ -582,6 +674,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     this.birthday = const Value.absent(),
     this.adoptedAt = const Value.absent(),
     this.avatarPath = const Value.absent(),
+    this.avatarIconId = const Value.absent(),
+    this.avatarBgId = const Value.absent(),
     this.note = const Value.absent(),
     this.status = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -597,6 +691,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     this.birthday = const Value.absent(),
     this.adoptedAt = const Value.absent(),
     this.avatarPath = const Value.absent(),
+    this.avatarIconId = const Value.absent(),
+    this.avatarBgId = const Value.absent(),
     this.note = const Value.absent(),
     this.status = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -614,6 +710,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Expression<DateTime>? birthday,
     Expression<DateTime>? adoptedAt,
     Expression<String>? avatarPath,
+    Expression<String>? avatarIconId,
+    Expression<String>? avatarBgId,
     Expression<String>? note,
     Expression<String>? status,
     Expression<int>? sortOrder,
@@ -629,6 +727,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       if (birthday != null) 'birthday': birthday,
       if (adoptedAt != null) 'adopted_at': adoptedAt,
       if (avatarPath != null) 'avatar_path': avatarPath,
+      if (avatarIconId != null) 'avatar_icon_id': avatarIconId,
+      if (avatarBgId != null) 'avatar_bg_id': avatarBgId,
       if (note != null) 'note': note,
       if (status != null) 'status': status,
       if (sortOrder != null) 'sort_order': sortOrder,
@@ -646,6 +746,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Value<DateTime?>? birthday,
     Value<DateTime?>? adoptedAt,
     Value<String?>? avatarPath,
+    Value<String?>? avatarIconId,
+    Value<String?>? avatarBgId,
     Value<String?>? note,
     Value<String>? status,
     Value<int>? sortOrder,
@@ -661,6 +763,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       birthday: birthday ?? this.birthday,
       adoptedAt: adoptedAt ?? this.adoptedAt,
       avatarPath: avatarPath ?? this.avatarPath,
+      avatarIconId: avatarIconId ?? this.avatarIconId,
+      avatarBgId: avatarBgId ?? this.avatarBgId,
       note: note ?? this.note,
       status: status ?? this.status,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -696,6 +800,12 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     if (avatarPath.present) {
       map['avatar_path'] = Variable<String>(avatarPath.value);
     }
+    if (avatarIconId.present) {
+      map['avatar_icon_id'] = Variable<String>(avatarIconId.value);
+    }
+    if (avatarBgId.present) {
+      map['avatar_bg_id'] = Variable<String>(avatarBgId.value);
+    }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
@@ -725,6 +835,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
           ..write('birthday: $birthday, ')
           ..write('adoptedAt: $adoptedAt, ')
           ..write('avatarPath: $avatarPath, ')
+          ..write('avatarIconId: $avatarIconId, ')
+          ..write('avatarBgId: $avatarBgId, ')
           ..write('note: $note, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
@@ -2334,6 +2446,28 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _avatarIconIdMeta = const VerificationMeta(
+    'avatarIconId',
+  );
+  @override
+  late final GeneratedColumn<String> avatarIconId = GeneratedColumn<String>(
+    'avatar_icon_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _avatarBgIdMeta = const VerificationMeta(
+    'avatarBgId',
+  );
+  @override
+  late final GeneratedColumn<String> avatarBgId = GeneratedColumn<String>(
+    'avatar_bg_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2365,6 +2499,8 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
     sortOrder,
     isHidden,
     defaultAvatarPath,
+    avatarIconId,
+    avatarBgId,
     createdAt,
     updatedAt,
   ];
@@ -2426,6 +2562,24 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         ),
       );
     }
+    if (data.containsKey('avatar_icon_id')) {
+      context.handle(
+        _avatarIconIdMeta,
+        avatarIconId.isAcceptableOrUnknown(
+          data['avatar_icon_id']!,
+          _avatarIconIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('avatar_bg_id')) {
+      context.handle(
+        _avatarBgIdMeta,
+        avatarBgId.isAcceptableOrUnknown(
+          data['avatar_bg_id']!,
+          _avatarBgIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2479,6 +2633,14 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         DriftSqlType.string,
         data['${effectivePrefix}default_avatar_path'],
       ),
+      avatarIconId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avatar_icon_id'],
+      ),
+      avatarBgId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avatar_bg_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2506,8 +2668,14 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
   /// 隐藏后不出现在建档等下拉框中，物种管理里仍可见
   final bool isHidden;
 
-  /// 自定义默认头像（相对路径 media/species/...）；预置物种为空时用内置剪影
+  /// 自定义默认头像照片（相对路径）；优先于图标搭配
   final String? defaultAvatarPath;
+
+  /// 默认矢量图标 id
+  final String? avatarIconId;
+
+  /// 默认背景色板 id
+  final String? avatarBgId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const SpeciesRow({
@@ -2518,6 +2686,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     required this.sortOrder,
     required this.isHidden,
     this.defaultAvatarPath,
+    this.avatarIconId,
+    this.avatarBgId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2532,6 +2702,12 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     map['is_hidden'] = Variable<bool>(isHidden);
     if (!nullToAbsent || defaultAvatarPath != null) {
       map['default_avatar_path'] = Variable<String>(defaultAvatarPath);
+    }
+    if (!nullToAbsent || avatarIconId != null) {
+      map['avatar_icon_id'] = Variable<String>(avatarIconId);
+    }
+    if (!nullToAbsent || avatarBgId != null) {
+      map['avatar_bg_id'] = Variable<String>(avatarBgId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -2549,6 +2725,12 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       defaultAvatarPath: defaultAvatarPath == null && nullToAbsent
           ? const Value.absent()
           : Value(defaultAvatarPath),
+      avatarIconId: avatarIconId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avatarIconId),
+      avatarBgId: avatarBgId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avatarBgId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2569,6 +2751,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       defaultAvatarPath: serializer.fromJson<String?>(
         json['defaultAvatarPath'],
       ),
+      avatarIconId: serializer.fromJson<String?>(json['avatarIconId']),
+      avatarBgId: serializer.fromJson<String?>(json['avatarBgId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2584,6 +2768,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isHidden': serializer.toJson<bool>(isHidden),
       'defaultAvatarPath': serializer.toJson<String?>(defaultAvatarPath),
+      'avatarIconId': serializer.toJson<String?>(avatarIconId),
+      'avatarBgId': serializer.toJson<String?>(avatarBgId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2597,6 +2783,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     int? sortOrder,
     bool? isHidden,
     Value<String?> defaultAvatarPath = const Value.absent(),
+    Value<String?> avatarIconId = const Value.absent(),
+    Value<String?> avatarBgId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => SpeciesRow(
@@ -2609,6 +2797,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     defaultAvatarPath: defaultAvatarPath.present
         ? defaultAvatarPath.value
         : this.defaultAvatarPath,
+    avatarIconId: avatarIconId.present ? avatarIconId.value : this.avatarIconId,
+    avatarBgId: avatarBgId.present ? avatarBgId.value : this.avatarBgId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2623,6 +2813,12 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       defaultAvatarPath: data.defaultAvatarPath.present
           ? data.defaultAvatarPath.value
           : this.defaultAvatarPath,
+      avatarIconId: data.avatarIconId.present
+          ? data.avatarIconId.value
+          : this.avatarIconId,
+      avatarBgId: data.avatarBgId.present
+          ? data.avatarBgId.value
+          : this.avatarBgId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2638,6 +2834,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
           ..write('defaultAvatarPath: $defaultAvatarPath, ')
+          ..write('avatarIconId: $avatarIconId, ')
+          ..write('avatarBgId: $avatarBgId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2653,6 +2851,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     sortOrder,
     isHidden,
     defaultAvatarPath,
+    avatarIconId,
+    avatarBgId,
     createdAt,
     updatedAt,
   );
@@ -2667,6 +2867,8 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           other.sortOrder == this.sortOrder &&
           other.isHidden == this.isHidden &&
           other.defaultAvatarPath == this.defaultAvatarPath &&
+          other.avatarIconId == this.avatarIconId &&
+          other.avatarBgId == this.avatarBgId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2679,6 +2881,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
   final Value<int> sortOrder;
   final Value<bool> isHidden;
   final Value<String?> defaultAvatarPath;
+  final Value<String?> avatarIconId;
+  final Value<String?> avatarBgId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const SpeciesCompanion({
@@ -2689,6 +2893,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
     this.defaultAvatarPath = const Value.absent(),
+    this.avatarIconId = const Value.absent(),
+    this.avatarBgId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2700,6 +2906,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
     this.defaultAvatarPath = const Value.absent(),
+    this.avatarIconId = const Value.absent(),
+    this.avatarBgId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : code = Value(code),
@@ -2714,6 +2922,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Expression<int>? sortOrder,
     Expression<bool>? isHidden,
     Expression<String>? defaultAvatarPath,
+    Expression<String>? avatarIconId,
+    Expression<String>? avatarBgId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2725,6 +2935,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isHidden != null) 'is_hidden': isHidden,
       if (defaultAvatarPath != null) 'default_avatar_path': defaultAvatarPath,
+      if (avatarIconId != null) 'avatar_icon_id': avatarIconId,
+      if (avatarBgId != null) 'avatar_bg_id': avatarBgId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2738,6 +2950,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Value<int>? sortOrder,
     Value<bool>? isHidden,
     Value<String?>? defaultAvatarPath,
+    Value<String?>? avatarIconId,
+    Value<String?>? avatarBgId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2749,6 +2963,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       sortOrder: sortOrder ?? this.sortOrder,
       isHidden: isHidden ?? this.isHidden,
       defaultAvatarPath: defaultAvatarPath ?? this.defaultAvatarPath,
+      avatarIconId: avatarIconId ?? this.avatarIconId,
+      avatarBgId: avatarBgId ?? this.avatarBgId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2778,6 +2994,12 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     if (defaultAvatarPath.present) {
       map['default_avatar_path'] = Variable<String>(defaultAvatarPath.value);
     }
+    if (avatarIconId.present) {
+      map['avatar_icon_id'] = Variable<String>(avatarIconId.value);
+    }
+    if (avatarBgId.present) {
+      map['avatar_bg_id'] = Variable<String>(avatarBgId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2797,6 +3019,8 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
           ..write('defaultAvatarPath: $defaultAvatarPath, ')
+          ..write('avatarIconId: $avatarIconId, ')
+          ..write('avatarBgId: $avatarBgId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -4059,6 +4283,8 @@ typedef $$PetsTableCreateCompanionBuilder =
       Value<DateTime?> birthday,
       Value<DateTime?> adoptedAt,
       Value<String?> avatarPath,
+      Value<String?> avatarIconId,
+      Value<String?> avatarBgId,
       Value<String?> note,
       Value<String> status,
       Value<int> sortOrder,
@@ -4075,6 +4301,8 @@ typedef $$PetsTableUpdateCompanionBuilder =
       Value<DateTime?> birthday,
       Value<DateTime?> adoptedAt,
       Value<String?> avatarPath,
+      Value<String?> avatarIconId,
+      Value<String?> avatarBgId,
       Value<String?> note,
       Value<String> status,
       Value<int> sortOrder,
@@ -4127,6 +4355,16 @@ class $$PetsTableFilterComposer extends Composer<_$AppDatabase, $PetsTable> {
 
   ColumnFilters<String> get avatarPath => $composableBuilder(
     column: $table.avatarPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4204,6 +4442,16 @@ class $$PetsTableOrderingComposer extends Composer<_$AppDatabase, $PetsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -4265,6 +4513,16 @@ class $$PetsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
@@ -4317,6 +4575,8 @@ class $$PetsTableTableManager
                 Value<DateTime?> birthday = const Value.absent(),
                 Value<DateTime?> adoptedAt = const Value.absent(),
                 Value<String?> avatarPath = const Value.absent(),
+                Value<String?> avatarIconId = const Value.absent(),
+                Value<String?> avatarBgId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -4331,6 +4591,8 @@ class $$PetsTableTableManager
                 birthday: birthday,
                 adoptedAt: adoptedAt,
                 avatarPath: avatarPath,
+                avatarIconId: avatarIconId,
+                avatarBgId: avatarBgId,
                 note: note,
                 status: status,
                 sortOrder: sortOrder,
@@ -4347,6 +4609,8 @@ class $$PetsTableTableManager
                 Value<DateTime?> birthday = const Value.absent(),
                 Value<DateTime?> adoptedAt = const Value.absent(),
                 Value<String?> avatarPath = const Value.absent(),
+                Value<String?> avatarIconId = const Value.absent(),
+                Value<String?> avatarBgId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -4361,6 +4625,8 @@ class $$PetsTableTableManager
                 birthday: birthday,
                 adoptedAt: adoptedAt,
                 avatarPath: avatarPath,
+                avatarIconId: avatarIconId,
+                avatarBgId: avatarBgId,
                 note: note,
                 status: status,
                 sortOrder: sortOrder,
@@ -5152,6 +5418,8 @@ typedef $$SpeciesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isHidden,
       Value<String?> defaultAvatarPath,
+      Value<String?> avatarIconId,
+      Value<String?> avatarBgId,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -5164,6 +5432,8 @@ typedef $$SpeciesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isHidden,
       Value<String?> defaultAvatarPath,
+      Value<String?> avatarIconId,
+      Value<String?> avatarBgId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -5209,6 +5479,16 @@ class $$SpeciesTableFilterComposer
 
   ColumnFilters<String> get defaultAvatarPath => $composableBuilder(
     column: $table.defaultAvatarPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5267,6 +5547,16 @@ class $$SpeciesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5307,6 +5597,16 @@ class $$SpeciesTableAnnotationComposer
 
   GeneratedColumn<String> get defaultAvatarPath => $composableBuilder(
     column: $table.defaultAvatarPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get avatarIconId => $composableBuilder(
+    column: $table.avatarIconId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get avatarBgId => $composableBuilder(
+    column: $table.avatarBgId,
     builder: (column) => column,
   );
 
@@ -5355,6 +5655,8 @@ class $$SpeciesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
                 Value<String?> defaultAvatarPath = const Value.absent(),
+                Value<String?> avatarIconId = const Value.absent(),
+                Value<String?> avatarBgId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => SpeciesCompanion(
@@ -5365,6 +5667,8 @@ class $$SpeciesTableTableManager
                 sortOrder: sortOrder,
                 isHidden: isHidden,
                 defaultAvatarPath: defaultAvatarPath,
+                avatarIconId: avatarIconId,
+                avatarBgId: avatarBgId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -5377,6 +5681,8 @@ class $$SpeciesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
                 Value<String?> defaultAvatarPath = const Value.absent(),
+                Value<String?> avatarIconId = const Value.absent(),
+                Value<String?> avatarBgId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => SpeciesCompanion.insert(
@@ -5387,6 +5693,8 @@ class $$SpeciesTableTableManager
                 sortOrder: sortOrder,
                 isHidden: isHidden,
                 defaultAvatarPath: defaultAvatarPath,
+                avatarIconId: avatarIconId,
+                avatarBgId: avatarBgId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

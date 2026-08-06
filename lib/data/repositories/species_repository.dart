@@ -67,6 +67,8 @@ class SpeciesRepository {
             isSystem: const Value(false),
             sortOrder: Value(sort),
             isHidden: const Value(false),
+            avatarIconId: const Value('warning'),
+            avatarBgId: const Value('parchment'),
             createdAt: now,
             updatedAt: now,
           ),
@@ -98,6 +100,20 @@ class SpeciesRepository {
     await (_db.update(_db.species)..where((t) => t.id.equals(id))).write(
       SpeciesCompanion(
         defaultAvatarPath: Value(path),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> setAvatarStyle(
+    int id, {
+    String? iconId,
+    String? bgId,
+  }) async {
+    await (_db.update(_db.species)..where((t) => t.id.equals(id))).write(
+      SpeciesCompanion(
+        avatarIconId: Value(iconId),
+        avatarBgId: Value(bgId),
         updatedAt: Value(DateTime.now()),
       ),
     );

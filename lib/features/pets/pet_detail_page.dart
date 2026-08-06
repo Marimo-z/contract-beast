@@ -60,6 +60,14 @@ class PetDetailPage extends ConsumerWidget {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.defaultAvatarPath,
     };
+    final speciesIconMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.avatarIconId,
+    };
+    final speciesBgMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.avatarBgId,
+    };
 
     return petAsync.when(
       loading: () =>
@@ -130,6 +138,10 @@ class PetDetailPage extends ConsumerWidget {
                           path: pet.avatarPath,
                           speciesCode: pet.species,
                           speciesDefaultPath: speciesAvatarMap[pet.species],
+                          iconId: pet.avatarIconId,
+                          bgId: pet.avatarBgId,
+                          speciesIconId: speciesIconMap[pet.species],
+                          speciesBgId: speciesBgMap[pet.species],
                           size: 88,
                         ),
                         const SizedBox(width: 14),

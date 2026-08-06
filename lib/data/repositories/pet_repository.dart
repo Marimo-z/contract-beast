@@ -35,6 +35,8 @@ class PetRepository {
     DateTime? adoptedAt,
     String? note,
     String? avatarPath,
+    String? avatarIconId,
+    String? avatarBgId,
   }) {
     final now = DateTime.now();
     return _db.into(_db.pets).insert(
@@ -47,6 +49,8 @@ class PetRepository {
             adoptedAt: Value(adoptedAt),
             note: Value(note),
             avatarPath: Value(avatarPath),
+            avatarIconId: Value(avatarIconId),
+            avatarBgId: Value(avatarBgId),
             createdAt: now,
             updatedAt: now,
           ),
