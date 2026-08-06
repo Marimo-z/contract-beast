@@ -5,41 +5,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../data/repositories/providers.dart';
 
-/// 统计页顶部分类
+/// 统计页顶部分类（顺序：档案 / 记录 / 花销）
 enum StatsCategory {
-  overview,
-  activity,
   pets,
+  activity,
   ledger,
 }
 
 extension StatsCategoryX on StatsCategory {
   String get label => switch (this) {
-        StatsCategory.overview => '概览',
-        StatsCategory.activity => '记录',
         StatsCategory.pets => '档案',
+        StatsCategory.activity => '记录',
         StatsCategory.ledger => '花销',
       };
 
   String get english => switch (this) {
-        StatsCategory.overview => 'Overview',
-        StatsCategory.activity => 'Activity',
         StatsCategory.pets => 'Objects',
+        StatsCategory.activity => 'Activity',
         StatsCategory.ledger => 'Ledger',
       };
 
   /// 该分类下的图表（顺序即展示顺序）
   List<StatsChartId> get charts => switch (this) {
-        StatsCategory.overview => const [StatsChartId.kpi],
-        StatsCategory.activity => const [
-            StatsChartId.trend,
-            StatsChartId.typeMix,
-          ],
         StatsCategory.pets => const [
             StatsChartId.speciesMix,
             StatsChartId.ageBands,
             StatsChartId.ageRoster,
             StatsChartId.weight,
+          ],
+        StatsCategory.activity => const [
+            StatsChartId.trend,
+            StatsChartId.typeMix,
           ],
         StatsCategory.ledger => const [
             StatsChartId.expenseTrend,
@@ -50,7 +46,6 @@ extension StatsCategoryX on StatsCategory {
 
 /// 统计页可开关的区块
 enum StatsChartId {
-  kpi,
   trend,
   typeMix,
   speciesMix,
@@ -69,7 +64,6 @@ extension StatsChartIdX on StatsChartId {
       );
 
   String get label => switch (this) {
-        StatsChartId.kpi => '概览指标',
         StatsChartId.trend => '记录趋势',
         StatsChartId.typeMix => '事件类型分布',
         StatsChartId.speciesMix => '物种构成',
@@ -81,7 +75,6 @@ extension StatsChartIdX on StatsChartId {
       };
 
   String get subtitle => switch (this) {
-        StatsChartId.kpi => '存活 / 记录笔数 / 待办到期',
         StatsChartId.trend => '按日活动折线图',
         StatsChartId.typeMix => '事件类型占比',
         StatsChartId.speciesMix => '存活对象物种占比',
@@ -111,6 +104,7 @@ abstract final class StatsChartPrefs {
             parsed.contains(StatsChartId.expenseMix.code)) {
           parsed.add(StatsChartId.expenseTrend.code);
         }
+        // 已移除的「概览指标」从旧配置中自然丢弃（intersection）
         return parsed;
       }
     } catch (_) {}
@@ -130,7 +124,7 @@ abstract final class StatsChartPrefs {
 }
 
 final statsCategoryProvider =
-    StateProvider<StatsCategory>((ref) => StatsCategory.overview);
+    StateProvider<StatsCategory>((ref) => StatsCategory.pets);
 
 final statsVisibleChartsProvider = StreamProvider<Set<String>>((ref) {
   return ref

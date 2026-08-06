@@ -15,7 +15,6 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../data/repositories/providers.dart';
-import '../../data/repositories/reminder_repository.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/section_block.dart';
@@ -48,10 +47,6 @@ final _eventsProvider = StreamProvider<List<EventWithMeta>>((ref) {
   return ref.watch(eventRepositoryProvider).watchTimeline();
 });
 
-final _remindersProvider = StreamProvider<List<ReminderWithMeta>>((ref) {
-  return ref.watch(reminderRepositoryProvider).watchAllWithMeta();
-});
-
 final _expensesProvider = StreamProvider<List<ExpenseWithPet>>((ref) {
   return ref.watch(expenseRepositoryProvider).watchAll();
 });
@@ -68,7 +63,6 @@ class StatsPage extends ConsumerWidget {
     final category = ref.watch(statsCategoryProvider);
     final petsAsync = ref.watch(_petsProvider);
     final eventsAsync = ref.watch(_eventsProvider);
-    final remindersAsync = ref.watch(_remindersProvider);
     final expensesAsync = ref.watch(_expensesProvider);
     final visibleCharts =
         ref.watch(statsVisibleChartsProvider).valueOrNull ??
@@ -87,8 +81,6 @@ class StatsPage extends ConsumerWidget {
         error: (e, _) => Center(child: Text('$e')),
         data: (pets) {
           final events = eventsAsync.valueOrNull ?? const <EventWithMeta>[];
-          final reminders =
-              remindersAsync.valueOrNull ?? const <ReminderWithMeta>[];
           final expenses =
               expensesAsync.valueOrNull ?? const <ExpenseWithPet>[];
 
@@ -96,15 +88,6 @@ class StatsPage extends ConsumerWidget {
             final d = _day(e.event.occurredAt);
             return !d.isBefore(from) && !d.isAfter(today);
           }).toList();
-
-          final dueReminders = reminders.where((item) {
-            if (!item.reminder.enabled) return false;
-            final due = _day(item.reminder.nextDueDate);
-            if (due.isAfter(today)) return false;
-            final sn = item.reminder.snoozeUntil;
-            if (sn != null && _day(sn).isAfter(today)) return false;
-            return true;
-          }).length;
 
           final daily = <DateTime, int>{
             for (var i = 0; i < range.days; i++)
@@ -278,7 +261,6 @@ class StatsPage extends ConsumerWidget {
                         vis: vis,
                         pets: pets,
                         inRangeCount: inRange.length,
-                        dueReminders: dueReminders,
                         dailyList: dailyList,
                         typeList: typeList,
                         speciesList: speciesList,
@@ -307,7 +289,6 @@ class StatsPage extends ConsumerWidget {
     required bool Function(StatsChartId) vis,
     required List<Pet> pets,
     required int inRangeCount,
-    required int dueReminders,
     required List<MapEntry<DateTime, int>> dailyList,
     required List<({String name, int count})> typeList,
     required List<({String name, int count})> speciesList,
@@ -323,45 +304,10 @@ class StatsPage extends ConsumerWidget {
 
     void addSection(StatsChartId id, Widget child) {
       if (!vis(id)) return;
-      if (sections.isNotEmpty) {
-        sections.add(_ChartTypeDivider(colors: colors));
-      }
       sections.add(child);
     }
 
     switch (category) {
-      case StatsCategory.overview:
-        addSection(
-          StatsChartId.kpi,
-          Row(
-            children: [
-              Expanded(
-                child: _KpiCard(
-                  label: '存活',
-                  value: '${pets.length}',
-                  unit: '只',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _KpiCard(
-                  label: range.label,
-                  value: '$inRangeCount',
-                  unit: '笔',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _KpiCard(
-                  label: '待办到期',
-                  value: '$dueReminders',
-                  unit: '项',
-                  emphasize: dueReminders > 0,
-                ),
-              ),
-            ],
-          ),
-        );
       case StatsCategory.activity:
         addSection(
           StatsChartId.trend,
@@ -555,32 +501,6 @@ class _CategoryTabs extends StatelessWidget {
   }
 }
 
-class _ChartTypeDivider extends StatelessWidget {
-  const _ChartTypeDivider({required this.colors});
-
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(child: Divider(height: 1, color: colors.borderRule)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              '·',
-              style: TextStyle(color: colors.textMuted, fontSize: 12),
-            ),
-          ),
-          Expanded(child: Divider(height: 1, color: colors.borderRule)),
-        ],
-      ),
-    );
-  }
-}
-
 class _RangeChips extends StatelessWidget {
   const _RangeChips({required this.value, required this.onChanged});
 
@@ -620,64 +540,6 @@ class _RangeChips extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.label,
-    required this.value,
-    required this.unit,
-    this.emphasize = false,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.borderRule),
-        borderRadius: BorderRadius.circular(4),
-        color: colors.surface,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(color: colors.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                value,
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: emphasize ? colors.accentSeal : colors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Text(
-                  unit,
-                  style: TextStyle(color: colors.textMuted, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
