@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
@@ -30,7 +31,7 @@ class StatsChartsManagePage extends ConsumerWidget {
           FileHeaderBar(
             itemCode: 'STATS-CHARTS',
             title: '图表显示',
-            subtitle: '勾选要在统计页展示的区块',
+            subtitle: '按分类勾选统计页展示的区块',
             stamp: HeaderOutlineButton(
               label: '全部显示',
               onPressed: () async {
@@ -47,37 +48,71 @@ class StatsChartsManagePage extends ConsumerWidget {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
-                    for (final id in StatsChartId.values)
+                    for (final cat in StatsCategory.values) ...[
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: colors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            side: BorderSide(color: colors.borderRule),
-                          ),
-                          child: SwitchListTile(
-                            title: Text(id.label),
-                            subtitle: Text(
-                              id.subtitle,
-                              style: TextStyle(
-                                color: colors.textMuted,
-                                fontSize: 12,
+                        padding: const EdgeInsets.only(bottom: 8, top: 4),
+                        child: Row(
+                          children: [
+                            Text(
+                              cat.label,
+                              style: GoogleFonts.libreBaskerville(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
                               ),
                             ),
-                            value: visible.contains(id.code),
-                            onChanged: (on) async {
-                              final next = {...visible};
-                              if (on) {
-                                next.add(id.code);
-                              } else {
-                                next.remove(id.code);
-                              }
-                              await _persist(ref, next);
-                            },
-                          ),
+                            const SizedBox(width: 8),
+                            Text(
+                              cat.english,
+                              style: GoogleFonts.ibmPlexMono(
+                                fontSize: 10,
+                                letterSpacing: 0.6,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Divider(
+                                height: 1,
+                                color: colors.borderRule,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                      for (final id in cat.charts)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: colors.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                              side: BorderSide(color: colors.borderRule),
+                            ),
+                            child: SwitchListTile(
+                              title: Text(id.label),
+                              subtitle: Text(
+                                id.subtitle,
+                                style: TextStyle(
+                                  color: colors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              value: visible.contains(id.code),
+                              onChanged: (on) async {
+                                final next = {...visible};
+                                if (on) {
+                                  next.add(id.code);
+                                } else {
+                                  next.remove(id.code);
+                                }
+                                await _persist(ref, next);
+                              },
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                    ],
                   ],
                 );
               },

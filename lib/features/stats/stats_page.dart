@@ -65,6 +65,7 @@ class StatsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final range = ref.watch(statsRangeProvider);
+    final category = ref.watch(statsCategoryProvider);
     final petsAsync = ref.watch(_petsProvider);
     final eventsAsync = ref.watch(_eventsProvider);
     final remindersAsync = ref.watch(_remindersProvider);
@@ -126,7 +127,6 @@ class StatsPage extends ConsumerWidget {
               .toList()
             ..sort((a, b) => b.count.compareTo(a.count));
 
-          // 物种构成（存活对象）
           final speciesCount = <String, int>{};
           for (final p in pets) {
             final label = speciesMap[p.species] ??
@@ -138,7 +138,6 @@ class StatsPage extends ConsumerWidget {
               .toList()
             ..sort((a, b) => b.count.compareTo(a.count));
 
-          // 年龄分桶 + 名册
           final ageBuckets = <PetAgeBucket, int>{
             for (final b in PetAgeBucket.values) b: 0,
           };
@@ -162,7 +161,6 @@ class StatsPage extends ConsumerWidget {
               .map((b) => (name: b.label, count: ageBuckets[b]!))
               .toList();
 
-          // 体重：取区间内体重记录最多的宠物
           final weightByPet = <String, List<EventWithMeta>>{};
           for (final e in inRange.where(
             (x) => x.eventType.code == EventTypeDict.weight,
@@ -200,6 +198,16 @@ class StatsPage extends ConsumerWidget {
             0,
             (s, e) => s + e.expense.amount,
           );
+          final expenseDaily = <DateTime, double>{
+            for (var i = 0; i < range.days; i++)
+              from.add(Duration(days: i)): 0,
+          };
+          for (final e in expensesInRange) {
+            final d = _day(e.expense.occurredAt);
+            expenseDaily[d] = (expenseDaily[d] ?? 0) + e.expense.amount;
+          }
+          final expenseDailyList = expenseDaily.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key));
           final expenseByCat = <String, double>{};
           for (final e in expensesInRange) {
             final label =
@@ -212,6 +220,11 @@ class StatsPage extends ConsumerWidget {
               .map((e) => (name: e.key, amount: e.value))
               .toList()
             ..sort((a, b) => b.amount.compareTo(a.amount));
+
+          bool vis(StatsChartId id) =>
+              StatsChartPrefs.isVisible(visibleCharts, id);
+
+          final categoryCharts = category.charts.where(vis).toList();
 
           return ListView(
             padding: EdgeInsets.zero,
@@ -238,139 +251,44 @@ class StatsPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _CategoryTabs(
+                      value: category,
+                      onChanged: (v) =>
+                          ref.read(statsCategoryProvider.notifier).state = v,
+                    ),
+                    const SizedBox(height: 12),
                     _RangeChips(
                       value: range,
                       onChanged: (v) =>
                           ref.read(statsRangeProvider.notifier).state = v,
                     ),
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.kpi,
-                    )) ...[
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _KpiCard(
-                              label: '存活',
-                              value: '${pets.length}',
-                              unit: '只',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _KpiCard(
-                              label: range.label,
-                              value: '${inRange.length}',
-                              unit: '笔',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _KpiCard(
-                              label: '待办到期',
-                              value: '$dueReminders',
-                              unit: '项',
-                              emphasize: dueReminders > 0,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.trend,
-                    )) ...[
-                      const SizedBox(height: 20),
-                      SectionBlock(
-                        title: '记录趋势',
-                        englishTitle: 'Activity Trend',
-                        child: SizedBox(
-                          height: 180,
-                          child: inRange.isEmpty
-                              ? _EmptyChartHint(colors: colors)
-                              : _DailyBarChart(days: dailyList),
-                        ),
-                      ),
-                    ],
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.typeMix,
-                    ))
-                      SectionBlock(
-                        title: '事件类型分布',
-                        englishTitle: 'Type Mix',
-                        child: SizedBox(
-                          height: 200,
-                          child: typeList.isEmpty
-                              ? _EmptyChartHint(colors: colors)
-                              : _TypePieChart(items: typeList),
-                        ),
-                      ),
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.speciesMix,
-                    ))
-                      SectionBlock(
-                        title: '物种构成',
-                        englishTitle: 'Species Mix',
-                        child: SizedBox(
-                          height: 200,
-                          child: speciesList.isEmpty
-                              ? _EmptyChartHint(colors: colors)
-                              : _TypePieChart(items: speciesList),
-                        ),
-                      ),
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.ageBands,
-                    ))
-                      SectionBlock(
-                        title: '年龄分布',
-                        englishTitle: 'Age Bands',
-                        child: ageBucketItems.isEmpty
-                            ? _EmptyChartHint(colors: colors)
-                            : _NamedBars(items: ageBucketItems),
-                      ),
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.ageRoster,
-                    ))
-                      SectionBlock(
-                        title: '年龄名册',
-                        englishTitle: 'Age Roster',
-                        child: pets.isEmpty
-                            ? _EmptyChartHint(colors: colors)
-                            : _AgeRoster(items: ageRoster),
-                      ),
-                    if (StatsChartPrefs.isVisible(
-                          visibleCharts,
-                          StatsChartId.weight,
-                        ) &&
-                        weightSpots.length >= 2)
-                      SectionBlock(
-                        title: '体重走势',
-                        englishTitle: 'Weight · ${weightPet ?? ''}',
-                        child: SizedBox(
-                          height: 180,
-                          child: _WeightLineChart(spots: weightSpots),
-                        ),
-                      ),
-                    if (StatsChartPrefs.isVisible(
-                      visibleCharts,
-                      StatsChartId.expenseMix,
-                    ))
-                      SectionBlock(
-                        title: '花销构成',
-                        englishTitle:
-                            'Ledger · ${range.label} · ¥${expenseTotal.toStringAsFixed(expenseTotal == expenseTotal.roundToDouble() ? 0 : 2)}',
-                        child: SizedBox(
-                          height: 200,
-                          child: expenseCatList.isEmpty
-                              ? _EmptyChartHint(colors: colors)
-                              : _AmountPieChart(items: expenseCatList),
-                        ),
+                    const SizedBox(height: 20),
+                    if (categoryCharts.isEmpty)
+                      _EmptyChartHint(
+                        colors: colors,
+                        message: '该分类下暂无开启的图表，可在右上角「图表」中勾选。',
+                      )
+                    else
+                      _buildCategoryContent(
+                        category: category,
+                        colors: colors,
+                        range: range,
+                        vis: vis,
+                        pets: pets,
+                        inRangeCount: inRange.length,
+                        dueReminders: dueReminders,
+                        dailyList: dailyList,
+                        typeList: typeList,
+                        speciesList: speciesList,
+                        ageBucketItems: ageBucketItems,
+                        ageRoster: ageRoster,
+                        weightPet: weightPet,
+                        weightSpots: weightSpots,
+                        expenseTotal: expenseTotal,
+                        expenseDailyList: expenseDailyList,
+                        expenseCatList: expenseCatList,
                       ),
                   ],
                 ),
@@ -378,6 +296,286 @@ class StatsPage extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildCategoryContent({
+    required StatsCategory category,
+    required AppColors colors,
+    required StatsRange range,
+    required bool Function(StatsChartId) vis,
+    required List<Pet> pets,
+    required int inRangeCount,
+    required int dueReminders,
+    required List<MapEntry<DateTime, int>> dailyList,
+    required List<({String name, int count})> typeList,
+    required List<({String name, int count})> speciesList,
+    required List<({String name, int count})> ageBucketItems,
+    required List<({Pet pet, String ageLabel, int? months})> ageRoster,
+    required String? weightPet,
+    required List<FlSpot> weightSpots,
+    required double expenseTotal,
+    required List<MapEntry<DateTime, double>> expenseDailyList,
+    required List<({String name, double amount})> expenseCatList,
+  }) {
+    final sections = <Widget>[];
+
+    void addSection(StatsChartId id, Widget child) {
+      if (!vis(id)) return;
+      if (sections.isNotEmpty) {
+        sections.add(_ChartTypeDivider(colors: colors));
+      }
+      sections.add(child);
+    }
+
+    switch (category) {
+      case StatsCategory.overview:
+        addSection(
+          StatsChartId.kpi,
+          Row(
+            children: [
+              Expanded(
+                child: _KpiCard(
+                  label: '存活',
+                  value: '${pets.length}',
+                  unit: '只',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _KpiCard(
+                  label: range.label,
+                  value: '$inRangeCount',
+                  unit: '笔',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _KpiCard(
+                  label: '待办到期',
+                  value: '$dueReminders',
+                  unit: '项',
+                  emphasize: dueReminders > 0,
+                ),
+              ),
+            ],
+          ),
+        );
+      case StatsCategory.activity:
+        addSection(
+          StatsChartId.trend,
+          SectionBlock(
+            title: '记录趋势',
+            englishTitle: 'Activity Trend · Line',
+            child: SizedBox(
+              height: 200,
+              child: inRangeCount == 0
+                  ? _EmptyChartHint(colors: colors)
+                  : _DailyCountLineChart(days: dailyList),
+            ),
+          ),
+        );
+        addSection(
+          StatsChartId.typeMix,
+          SectionBlock(
+            title: '事件类型分布',
+            englishTitle: 'Type Mix · Pie',
+            child: SizedBox(
+              height: 200,
+              child: typeList.isEmpty
+                  ? _EmptyChartHint(colors: colors)
+                  : _TypePieChart(items: typeList),
+            ),
+          ),
+        );
+      case StatsCategory.pets:
+        addSection(
+          StatsChartId.speciesMix,
+          SectionBlock(
+            title: '物种构成',
+            englishTitle: 'Species Mix · Pie',
+            child: SizedBox(
+              height: 200,
+              child: speciesList.isEmpty
+                  ? _EmptyChartHint(colors: colors)
+                  : _TypePieChart(items: speciesList),
+            ),
+          ),
+        );
+        addSection(
+          StatsChartId.ageBands,
+          SectionBlock(
+            title: '年龄分布',
+            englishTitle: 'Age Bands · Bars',
+            child: ageBucketItems.isEmpty
+                ? _EmptyChartHint(colors: colors)
+                : _NamedBars(items: ageBucketItems),
+          ),
+        );
+        addSection(
+          StatsChartId.ageRoster,
+          SectionBlock(
+            title: '年龄名册',
+            englishTitle: 'Age Roster · List',
+            child: pets.isEmpty
+                ? _EmptyChartHint(colors: colors)
+                : _AgeRoster(items: ageRoster),
+          ),
+        );
+        addSection(
+          StatsChartId.weight,
+          SectionBlock(
+            title: '体重走势',
+            englishTitle: weightPet == null
+                ? 'Weight · Line'
+                : 'Weight · $weightPet · Line',
+            child: SizedBox(
+              height: 200,
+              child: weightSpots.length < 2
+                  ? _EmptyChartHint(
+                      colors: colors,
+                      message: '区间内至少需要 2 条体重记录',
+                    )
+                  : _WeightLineChart(spots: weightSpots),
+            ),
+          ),
+        );
+      case StatsCategory.ledger:
+        addSection(
+          StatsChartId.expenseTrend,
+          SectionBlock(
+            title: '花销趋势',
+            englishTitle:
+                'Spend Trend · ${range.label} · ¥${_fmtMoney(expenseTotal)}',
+            child: SizedBox(
+              height: 200,
+              child: expenseTotal <= 0
+                  ? _EmptyChartHint(colors: colors)
+                  : _DailyAmountLineChart(days: expenseDailyList),
+            ),
+          ),
+        );
+        addSection(
+          StatsChartId.expenseMix,
+          SectionBlock(
+            title: '花销构成',
+            englishTitle: 'Spend Mix · Pie',
+            child: SizedBox(
+              height: 200,
+              child: expenseCatList.isEmpty
+                  ? _EmptyChartHint(colors: colors)
+                  : _AmountPieChart(items: expenseCatList),
+            ),
+          ),
+        );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: sections,
+    );
+  }
+
+  static String _fmtMoney(double v) {
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(2);
+  }
+}
+
+class _CategoryTabs extends StatelessWidget {
+  const _CategoryTabs({required this.value, required this.onChanged});
+
+  final StatsCategory value;
+  final ValueChanged<StatsCategory> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.borderRule),
+        borderRadius: BorderRadius.circular(4),
+        color: colors.surface,
+      ),
+      child: Row(
+        children: [
+          for (final c in StatsCategory.values)
+            Expanded(
+              child: InkWell(
+                onTap: () => onChanged(c),
+                borderRadius: BorderRadius.circular(2),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: value == c
+                        ? colors.accentClass.withValues(alpha: 0.14)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(
+                      color: value == c
+                          ? colors.accentClass.withValues(alpha: 0.55)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        c.label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              value == c ? FontWeight.w700 : FontWeight.w500,
+                          color: value == c
+                              ? colors.accentClass
+                              : colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        c.english,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 9,
+                          letterSpacing: 0.4,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartTypeDivider extends StatelessWidget {
+  const _ChartTypeDivider({required this.colors});
+
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: Divider(height: 1, color: colors.borderRule)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              '·',
+              style: TextStyle(color: colors.textMuted, fontSize: 12),
+            ),
+          ),
+          Expanded(child: Divider(height: 1, color: colors.borderRule)),
+        ],
       ),
     );
   }
@@ -485,34 +683,45 @@ class _KpiCard extends StatelessWidget {
 }
 
 class _EmptyChartHint extends StatelessWidget {
-  const _EmptyChartHint({required this.colors});
+  const _EmptyChartHint({required this.colors, this.message});
 
   final AppColors colors;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Text(
-        '暂无足够数据',
-        style: TextStyle(color: colors.textMuted),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+        child: Text(
+          message ?? '暂无足够数据',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.textMuted),
+        ),
       ),
     );
   }
 }
 
-class _DailyBarChart extends StatelessWidget {
-  const _DailyBarChart({required this.days});
+class _DailyCountLineChart extends StatelessWidget {
+  const _DailyCountLineChart({required this.days});
 
   final List<MapEntry<DateTime, int>> days;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final maxY = math.max(1, days.map((e) => e.value).fold(0, math.max)).toDouble();
+    final spots = [
+      for (var i = 0; i < days.length; i++)
+        FlSpot(i.toDouble(), days[i].value.toDouble()),
+    ];
+    final maxY =
+        math.max(1, days.map((e) => e.value).fold(0, math.max)).toDouble();
     final step = days.length <= 7 ? 1 : (days.length / 5).ceil();
 
-    return BarChart(
-      BarChartData(
+    return LineChart(
+      LineChartData(
+        minY: 0,
         maxY: maxY + 1,
         gridData: FlGridData(
           show: true,
@@ -531,7 +740,8 @@ class _DailyBarChart extends StatelessWidget {
           ),
         ),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles:
               const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           leftTitles: AxisTitles(
@@ -539,16 +749,20 @@ class _DailyBarChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 28,
               interval: 1,
-              getTitlesWidget: (v, _) => Text(
-                v.toInt().toString(),
-                style: TextStyle(fontSize: 10, color: colors.textMuted),
-              ),
+              getTitlesWidget: (v, _) {
+                if (v != v.roundToDouble()) return const SizedBox.shrink();
+                return Text(
+                  v.toInt().toString(),
+                  style: TextStyle(fontSize: 10, color: colors.textMuted),
+                );
+              },
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 22,
+              interval: 1,
               getTitlesWidget: (v, _) {
                 final i = v.toInt();
                 if (i < 0 || i >= days.length) return const SizedBox.shrink();
@@ -563,19 +777,149 @@ class _DailyBarChart extends StatelessWidget {
             ),
           ),
         ),
-        barGroups: [
-          for (var i = 0; i < days.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: days[i].value.toDouble(),
-                  width: days.length > 40 ? 3 : 8,
-                  borderRadius: BorderRadius.circular(2),
-                  color: colors.accentClass,
+        lineTouchData: LineTouchData(
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipItems: (touched) => [
+              for (final t in touched)
+                LineTooltipItem(
+                  '${DateFormat('M/d').format(days[t.x.toInt()].key)}\n${t.y.toInt()} 笔',
+                  TextStyle(color: colors.textOnHeader, fontSize: 12),
                 ),
-              ],
+            ],
+          ),
+        ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: true,
+            curveSmoothness: 0.28,
+            color: colors.accentClass,
+            barWidth: 2.5,
+            isStrokeCapRound: true,
+            dotData: FlDotData(
+              show: days.length <= 14,
+              getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+                radius: 3,
+                color: colors.accentClass,
+                strokeWidth: 1,
+                strokeColor: colors.surface,
+              ),
             ),
+            belowBarData: BarAreaData(
+              show: true,
+              color: colors.accentClass.withValues(alpha: 0.12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyAmountLineChart extends StatelessWidget {
+  const _DailyAmountLineChart({required this.days});
+
+  final List<MapEntry<DateTime, double>> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final spots = [
+      for (var i = 0; i < days.length; i++)
+        FlSpot(i.toDouble(), days[i].value),
+    ];
+    final maxY = math.max(
+      1.0,
+      days.map((e) => e.value).fold<double>(0, math.max),
+    );
+    final step = days.length <= 7 ? 1 : (days.length / 5).ceil();
+
+    return LineChart(
+      LineChartData(
+        minY: 0,
+        maxY: maxY * 1.15,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: colors.borderRule.withValues(alpha: 0.6),
+            strokeWidth: 1,
+          ),
+        ),
+        borderData: FlBorderData(
+          show: true,
+          border: Border(
+            bottom: BorderSide(color: colors.borderRule),
+            left: BorderSide(color: colors.borderRule),
+          ),
+        ),
+        titlesData: FlTitlesData(
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 40,
+              getTitlesWidget: (v, _) => Text(
+                v >= 100 ? v.toInt().toString() : v.toStringAsFixed(0),
+                style: TextStyle(fontSize: 10, color: colors.textMuted),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 22,
+              interval: 1,
+              getTitlesWidget: (v, _) {
+                final i = v.toInt();
+                if (i < 0 || i >= days.length) return const SizedBox.shrink();
+                if (i % step != 0 && i != days.length - 1) {
+                  return const SizedBox.shrink();
+                }
+                return Text(
+                  DateFormat('M/d').format(days[i].key),
+                  style: TextStyle(fontSize: 10, color: colors.textMuted),
+                );
+              },
+            ),
+          ),
+        ),
+        lineTouchData: LineTouchData(
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipItems: (touched) => [
+              for (final t in touched)
+                LineTooltipItem(
+                  '${DateFormat('M/d').format(days[t.x.toInt()].key)}\n¥${t.y == t.y.roundToDouble() ? t.y.toInt() : t.y.toStringAsFixed(2)}',
+                  TextStyle(color: colors.textOnHeader, fontSize: 12),
+                ),
+            ],
+          ),
+        ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: true,
+            curveSmoothness: 0.28,
+            color: colors.accentSeal,
+            barWidth: 2.5,
+            isStrokeCapRound: true,
+            dotData: FlDotData(
+              show: days.length <= 14,
+              getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+                radius: 3,
+                color: colors.accentSeal,
+                strokeWidth: 1,
+                strokeColor: colors.surface,
+              ),
+            ),
+            belowBarData: BarAreaData(
+              show: true,
+              color: colors.accentSeal.withValues(alpha: 0.12),
+            ),
+          ),
         ],
       ),
     );
@@ -883,7 +1227,8 @@ class _WeightLineChart extends StatelessWidget {
           ),
         ),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles:
               const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: const AxisTitles(
