@@ -21,23 +21,26 @@ import '../../shared/widgets/section_block.dart';
 import '../settings/species_page.dart';
 import 'stats_chart_prefs.dart';
 
-enum StatsRange { d7, d30, d90 }
+enum StatsRange { week, month, year, history }
 
 extension on StatsRange {
-  int get days => switch (this) {
-        StatsRange.d7 => 7,
-        StatsRange.d30 => 30,
-        StatsRange.d90 => 90,
+  String get label => switch (this) {
+        StatsRange.week => '周',
+        StatsRange.month => '月',
+        StatsRange.year => '年',
+        StatsRange.history => '历史',
       };
 
-  String get label => switch (this) {
-        StatsRange.d7 => '7天',
-        StatsRange.d30 => '30天',
-        StatsRange.d90 => '90天',
+  /// 固定天数区间；历史为 null（按数据最早日算）
+  int? get fixedDays => switch (this) {
+        StatsRange.week => 7,
+        StatsRange.month => 30,
+        StatsRange.year => 365,
+        StatsRange.history => null,
       };
 }
 
-final statsRangeProvider = StateProvider<StatsRange>((ref) => StatsRange.d30);
+final statsRangeProvider = StateProvider<StatsRange>((ref) => StatsRange.month);
 
 final _petsProvider = StreamProvider<List<Pet>>((ref) {
   return ref.watch(petRepositoryProvider).watchPets();
@@ -56,6 +59,42 @@ class StatsPage extends ConsumerWidget {
 
   DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  DateTime _rangeFrom({
+    required StatsRange range,
+    required DateTime today,
+    required List<EventWithMeta> events,
+    required List<ExpenseWithPet> expenses,
+  }) {
+    final fixed = range.fixedDays;
+    if (fixed != null) {
+      return today.subtract(Duration(days: fixed - 1));
+    }
+    DateTime? earliest;
+    for (final e in events) {
+      final d = _day(e.event.occurredAt);
+      if (earliest == null || d.isBefore(earliest)) earliest = d;
+    }
+    for (final e in expenses) {
+      final d = _day(e.expense.occurredAt);
+      if (earliest == null || d.isBefore(earliest)) earliest = d;
+    }
+    return earliest ?? today;
+  }
+
+  /// 统一成克，便于多宠对比
+  static double? _weightGrams(String payloadJson) {
+    try {
+      final map = jsonDecode(payloadJson) as Map<String, dynamic>;
+      final v = map['value'];
+      final num? n = v is num ? v : num.tryParse('$v');
+      if (n == null) return null;
+      final unit = map['unit']?.toString() ?? 'g';
+      return unit == 'kg' ? n.toDouble() * 1000 : n.toDouble();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
@@ -73,7 +112,16 @@ class StatsPage extends ConsumerWidget {
     };
 
     final today = _day(DateTime.now());
-    final from = today.subtract(Duration(days: range.days - 1));
+    final eventsPreview = eventsAsync.valueOrNull ?? const <EventWithMeta>[];
+    final expensesPreview =
+        expensesAsync.valueOrNull ?? const <ExpenseWithPet>[];
+    final from = _rangeFrom(
+      range: range,
+      today: today,
+      events: eventsPreview,
+      expenses: expensesPreview,
+    );
+    final spanDays = today.difference(from).inDays + 1;
 
     return Scaffold(
       body: petsAsync.when(
@@ -89,16 +137,13 @@ class StatsPage extends ConsumerWidget {
             return !d.isBefore(from) && !d.isAfter(today);
           }).toList();
 
-          final daily = <DateTime, int>{
-            for (var i = 0; i < range.days; i++)
-              from.add(Duration(days: i)): 0,
-          };
-          for (final e in inRange) {
-            final d = _day(e.event.occurredAt);
-            daily[d] = (daily[d] ?? 0) + 1;
-          }
-          final dailyList = daily.entries.toList()
-            ..sort((a, b) => a.key.compareTo(b.key));
+          // 趋势：周/月按日；年按周；历史按月（避免点过密）
+          final trendBuckets = _buildCountBuckets(
+            range: range,
+            from: from,
+            today: today,
+            events: inRange,
+          );
 
           final typeMap = <String, int>{};
           for (final e in inRange) {
@@ -144,35 +189,34 @@ class StatsPage extends ConsumerWidget {
               .map((b) => (name: b.label, count: ageBuckets[b]!))
               .toList();
 
-          final weightByPet = <String, List<EventWithMeta>>{};
+          // 体重：按 petId；落在当前区间内；≥2 点才画线；单位统一克
+          final weightByPetId = <int, List<EventWithMeta>>{};
+          final weightPetNames = <int, String>{};
           for (final e in inRange.where(
             (x) => x.eventType.code == EventTypeDict.weight,
           )) {
-            weightByPet.putIfAbsent(e.pet.name, () => []).add(e);
+            weightPetNames[e.pet.id] = e.pet.name;
+            weightByPetId.putIfAbsent(e.pet.id, () => []).add(e);
           }
           final weightSeries = <({String name, List<FlSpot> spots})>[];
-          for (final entry in weightByPet.entries) {
-            final events = [...entry.value]
+          for (final entry in weightByPetId.entries) {
+            final list = [...entry.value]
               ..sort(
                 (a, b) => a.event.occurredAt.compareTo(b.event.occurredAt),
               );
             final spots = <FlSpot>[];
-            for (final e in events) {
-              try {
-                final map =
-                    jsonDecode(e.event.payloadJson) as Map<String, dynamic>;
-                final v = map['value'];
-                final num? n = v is num ? v : num.tryParse('$v');
-                if (n == null) continue;
-                final x = _day(e.event.occurredAt)
-                    .difference(from)
-                    .inDays
-                    .toDouble();
-                spots.add(FlSpot(x, n.toDouble()));
-              } catch (_) {}
+            for (final e in list) {
+              final grams = _weightGrams(e.event.payloadJson);
+              if (grams == null) continue;
+              final x =
+                  _day(e.event.occurredAt).difference(from).inDays.toDouble();
+              spots.add(FlSpot(x, grams));
             }
             if (spots.length >= 2) {
-              weightSeries.add((name: entry.key, spots: spots));
+              weightSeries.add((
+                name: weightPetNames[entry.key] ?? '宠物',
+                spots: spots,
+              ));
             }
           }
           weightSeries.sort((a, b) => a.name.compareTo(b.name));
@@ -185,16 +229,12 @@ class StatsPage extends ConsumerWidget {
             0,
             (s, e) => s + e.expense.amount,
           );
-          final expenseDaily = <DateTime, double>{
-            for (var i = 0; i < range.days; i++)
-              from.add(Duration(days: i)): 0,
-          };
-          for (final e in expensesInRange) {
-            final d = _day(e.expense.occurredAt);
-            expenseDaily[d] = (expenseDaily[d] ?? 0) + e.expense.amount;
-          }
-          final expenseDailyList = expenseDaily.entries.toList()
-            ..sort((a, b) => a.key.compareTo(b.key));
+          final expenseTrendBuckets = _buildAmountBuckets(
+            range: range,
+            from: from,
+            today: today,
+            expenses: expensesInRange,
+          );
           final expenseByCat = <String, double>{};
           for (final e in expensesInRange) {
             final label =
@@ -263,16 +303,16 @@ class StatsPage extends ConsumerWidget {
                         vis: vis,
                         pets: pets,
                         inRangeCount: inRange.length,
-                        dailyList: dailyList,
+                        trendBuckets: trendBuckets,
                         typeList: typeList,
                         speciesList: speciesList,
                         ageBucketItems: ageBucketItems,
                         ageRoster: ageRoster,
                         weightSeries: weightSeries,
-                        rangeDays: range.days,
+                        rangeDays: spanDays,
                         rangeFrom: from,
                         expenseTotal: expenseTotal,
-                        expenseDailyList: expenseDailyList,
+                        expenseTrendBuckets: expenseTrendBuckets,
                         expenseCatList: expenseCatList,
                       ),
                   ],
@@ -285,6 +325,130 @@ class StatsPage extends ConsumerWidget {
     );
   }
 
+  List<({DateTime labelAt, double x, int count})> _buildCountBuckets({
+    required StatsRange range,
+    required DateTime from,
+    required DateTime today,
+    required List<EventWithMeta> events,
+  }) {
+    if (range == StatsRange.week || range == StatsRange.month) {
+      final days = today.difference(from).inDays + 1;
+      final map = <DateTime, int>{
+        for (var i = 0; i < days; i++) from.add(Duration(days: i)): 0,
+      };
+      for (final e in events) {
+        final d = _day(e.event.occurredAt);
+        map[d] = (map[d] ?? 0) + 1;
+      }
+      final keys = map.keys.toList()..sort();
+      return [
+        for (var i = 0; i < keys.length; i++)
+          (labelAt: keys[i], x: i.toDouble(), count: map[keys[i]]!),
+      ];
+    }
+
+    if (range == StatsRange.year) {
+      // 按周：从 from 起每 7 天一桶
+      final buckets = <DateTime, int>{};
+      var cursor = from;
+      while (!cursor.isAfter(today)) {
+        buckets[cursor] = 0;
+        cursor = cursor.add(const Duration(days: 7));
+      }
+      for (final e in events) {
+        final d = _day(e.event.occurredAt);
+        final weekIndex = d.difference(from).inDays ~/ 7;
+        final key = from.add(Duration(days: weekIndex * 7));
+        buckets[key] = (buckets[key] ?? 0) + 1;
+      }
+      final keys = buckets.keys.toList()..sort();
+      return [
+        for (var i = 0; i < keys.length; i++)
+          (labelAt: keys[i], x: i.toDouble(), count: buckets[keys[i]]!),
+      ];
+    }
+
+    // 历史：按月
+    final buckets = <DateTime, int>{};
+    var cursor = DateTime(from.year, from.month);
+    final end = DateTime(today.year, today.month);
+    while (!cursor.isAfter(end)) {
+      buckets[cursor] = 0;
+      cursor = DateTime(cursor.year, cursor.month + 1);
+    }
+    for (final e in events) {
+      final d = _day(e.event.occurredAt);
+      final key = DateTime(d.year, d.month);
+      buckets[key] = (buckets[key] ?? 0) + 1;
+    }
+    final keys = buckets.keys.toList()..sort();
+    return [
+      for (var i = 0; i < keys.length; i++)
+        (labelAt: keys[i], x: i.toDouble(), count: buckets[keys[i]]!),
+    ];
+  }
+
+  List<({DateTime labelAt, double x, double amount})> _buildAmountBuckets({
+    required StatsRange range,
+    required DateTime from,
+    required DateTime today,
+    required List<ExpenseWithPet> expenses,
+  }) {
+    if (range == StatsRange.week || range == StatsRange.month) {
+      final days = today.difference(from).inDays + 1;
+      final map = <DateTime, double>{
+        for (var i = 0; i < days; i++) from.add(Duration(days: i)): 0,
+      };
+      for (final e in expenses) {
+        final d = _day(e.expense.occurredAt);
+        map[d] = (map[d] ?? 0) + e.expense.amount;
+      }
+      final keys = map.keys.toList()..sort();
+      return [
+        for (var i = 0; i < keys.length; i++)
+          (labelAt: keys[i], x: i.toDouble(), amount: map[keys[i]]!),
+      ];
+    }
+
+    if (range == StatsRange.year) {
+      final buckets = <DateTime, double>{};
+      var cursor = from;
+      while (!cursor.isAfter(today)) {
+        buckets[cursor] = 0;
+        cursor = cursor.add(const Duration(days: 7));
+      }
+      for (final e in expenses) {
+        final d = _day(e.expense.occurredAt);
+        final weekIndex = d.difference(from).inDays ~/ 7;
+        final key = from.add(Duration(days: weekIndex * 7));
+        buckets[key] = (buckets[key] ?? 0) + e.expense.amount;
+      }
+      final keys = buckets.keys.toList()..sort();
+      return [
+        for (var i = 0; i < keys.length; i++)
+          (labelAt: keys[i], x: i.toDouble(), amount: buckets[keys[i]]!),
+      ];
+    }
+
+    final buckets = <DateTime, double>{};
+    var cursor = DateTime(from.year, from.month);
+    final end = DateTime(today.year, today.month);
+    while (!cursor.isAfter(end)) {
+      buckets[cursor] = 0;
+      cursor = DateTime(cursor.year, cursor.month + 1);
+    }
+    for (final e in expenses) {
+      final d = _day(e.expense.occurredAt);
+      final key = DateTime(d.year, d.month);
+      buckets[key] = (buckets[key] ?? 0) + e.expense.amount;
+    }
+    final keys = buckets.keys.toList()..sort();
+    return [
+      for (var i = 0; i < keys.length; i++)
+        (labelAt: keys[i], x: i.toDouble(), amount: buckets[keys[i]]!),
+    ];
+  }
+
   Widget _buildCategoryContent({
     required StatsCategory category,
     required AppColors colors,
@@ -292,7 +456,7 @@ class StatsPage extends ConsumerWidget {
     required bool Function(StatsChartId) vis,
     required List<Pet> pets,
     required int inRangeCount,
-    required List<MapEntry<DateTime, int>> dailyList,
+    required List<({DateTime labelAt, double x, int count})> trendBuckets,
     required List<({String name, int count})> typeList,
     required List<({String name, int count})> speciesList,
     required List<({String name, int count})> ageBucketItems,
@@ -301,7 +465,8 @@ class StatsPage extends ConsumerWidget {
     required int rangeDays,
     required DateTime rangeFrom,
     required double expenseTotal,
-    required List<MapEntry<DateTime, double>> expenseDailyList,
+    required List<({DateTime labelAt, double x, double amount})>
+        expenseTrendBuckets,
     required List<({String name, double amount})> expenseCatList,
   }) {
     final sections = <Widget>[];
@@ -317,12 +482,15 @@ class StatsPage extends ConsumerWidget {
           StatsChartId.trend,
           SectionBlock(
             title: '记录趋势',
-            englishTitle: 'Activity Trend · Line',
+            englishTitle: 'Activity Trend · ${range.label}',
             child: SizedBox(
               height: 200,
               child: inRangeCount == 0
                   ? _EmptyChartHint(colors: colors)
-                  : _DailyCountLineChart(days: dailyList),
+                  : _BucketCountLineChart(
+                      buckets: trendBuckets,
+                      range: range,
+                    ),
             ),
           ),
         );
@@ -330,7 +498,7 @@ class StatsPage extends ConsumerWidget {
           StatsChartId.typeMix,
           SectionBlock(
             title: '事件类型分布',
-            englishTitle: 'Type Mix · Pie',
+            englishTitle: 'Type Mix · ${range.label}',
             child: SizedBox(
               height: 200,
               child: typeList.isEmpty
@@ -378,12 +546,12 @@ class StatsPage extends ConsumerWidget {
           SectionBlock(
             title: '体重走势',
             englishTitle: weightSeries.isEmpty
-                ? 'Weight · Multi-Line'
-                : 'Weight · ${weightSeries.length} pets · Line',
+                ? 'Weight · ${range.label}'
+                : 'Weight · ${weightSeries.length} pets · ${range.label}',
             child: weightSeries.isEmpty
                 ? _EmptyChartHint(
                     colors: colors,
-                    message: '区间内至少一只宠物需要 2 条体重记录',
+                    message: '当前区间内至少一只宠物需要 2 条体重记录',
                   )
                 : _WeightMultiLineChart(
                     series: weightSeries,
@@ -398,12 +566,15 @@ class StatsPage extends ConsumerWidget {
           SectionBlock(
             title: '花销趋势',
             englishTitle:
-                'Spend Trend · ${range.label} · ¥${_fmtMoney(expenseTotal)}',
+                'Spend · ${range.label} · ¥${_fmtMoney(expenseTotal)}',
             child: SizedBox(
               height: 200,
               child: expenseTotal <= 0
                   ? _EmptyChartHint(colors: colors)
-                  : _DailyAmountLineChart(days: expenseDailyList),
+                  : _BucketAmountLineChart(
+                      buckets: expenseTrendBuckets,
+                      range: range,
+                    ),
             ),
           ),
         );
@@ -411,7 +582,7 @@ class StatsPage extends ConsumerWidget {
           StatsChartId.expenseMix,
           SectionBlock(
             title: '花销构成',
-            englishTitle: 'Spend Mix · Pie',
+            englishTitle: 'Spend Mix · ${range.label}',
             child: SizedBox(
               height: 200,
               child: expenseCatList.isEmpty
@@ -570,21 +741,25 @@ class _EmptyChartHint extends StatelessWidget {
   }
 }
 
-class _DailyCountLineChart extends StatelessWidget {
-  const _DailyCountLineChart({required this.days});
+class _BucketCountLineChart extends StatelessWidget {
+  const _BucketCountLineChart({required this.buckets, required this.range});
 
-  final List<MapEntry<DateTime, int>> days;
+  final List<({DateTime labelAt, double x, int count})> buckets;
+  final StatsRange range;
+
+  String _fmt(DateTime d) => switch (range) {
+        StatsRange.history => DateFormat('yy/M').format(d),
+        StatsRange.year => DateFormat('M/d').format(d),
+        _ => DateFormat('M/d').format(d),
+      };
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final spots = [
-      for (var i = 0; i < days.length; i++)
-        FlSpot(i.toDouble(), days[i].value.toDouble()),
-    ];
+    final spots = [for (final b in buckets) FlSpot(b.x, b.count.toDouble())];
     final maxY =
-        math.max(1, days.map((e) => e.value).fold(0, math.max)).toDouble();
-    final step = days.length <= 7 ? 1 : (days.length / 5).ceil();
+        math.max(1, buckets.map((e) => e.count).fold(0, math.max)).toDouble();
+    final step = buckets.length <= 7 ? 1 : (buckets.length / 5).ceil();
 
     return LineChart(
       LineChartData(
@@ -632,12 +807,12 @@ class _DailyCountLineChart extends StatelessWidget {
               interval: 1,
               getTitlesWidget: (v, _) {
                 final i = v.toInt();
-                if (i < 0 || i >= days.length) return const SizedBox.shrink();
-                if (i % step != 0 && i != days.length - 1) {
+                if (i < 0 || i >= buckets.length) return const SizedBox.shrink();
+                if (i % step != 0 && i != buckets.length - 1) {
                   return const SizedBox.shrink();
                 }
                 return Text(
-                  DateFormat('M/d').format(days[i].key),
+                  _fmt(buckets[i].labelAt),
                   style: TextStyle(fontSize: 10, color: colors.textMuted),
                 );
               },
@@ -649,7 +824,7 @@ class _DailyCountLineChart extends StatelessWidget {
             getTooltipItems: (touched) => [
               for (final t in touched)
                 LineTooltipItem(
-                  '${DateFormat('M/d').format(days[t.x.toInt()].key)}\n${t.y.toInt()} 笔',
+                  '${_fmt(buckets[t.x.toInt()].labelAt)}\n${t.y.toInt()} 笔',
                   TextStyle(color: colors.textOnHeader, fontSize: 12),
                 ),
             ],
@@ -664,7 +839,7 @@ class _DailyCountLineChart extends StatelessWidget {
             barWidth: 2.5,
             isStrokeCapRound: true,
             dotData: FlDotData(
-              show: days.length <= 14,
+              show: buckets.length <= 14,
               getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
                 radius: 3,
                 color: colors.accentClass,
@@ -683,23 +858,27 @@ class _DailyCountLineChart extends StatelessWidget {
   }
 }
 
-class _DailyAmountLineChart extends StatelessWidget {
-  const _DailyAmountLineChart({required this.days});
+class _BucketAmountLineChart extends StatelessWidget {
+  const _BucketAmountLineChart({required this.buckets, required this.range});
 
-  final List<MapEntry<DateTime, double>> days;
+  final List<({DateTime labelAt, double x, double amount})> buckets;
+  final StatsRange range;
+
+  String _fmt(DateTime d) => switch (range) {
+        StatsRange.history => DateFormat('yy/M').format(d),
+        StatsRange.year => DateFormat('M/d').format(d),
+        _ => DateFormat('M/d').format(d),
+      };
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final spots = [
-      for (var i = 0; i < days.length; i++)
-        FlSpot(i.toDouble(), days[i].value),
-    ];
+    final spots = [for (final b in buckets) FlSpot(b.x, b.amount)];
     final maxY = math.max(
       1.0,
-      days.map((e) => e.value).fold<double>(0, math.max),
+      buckets.map((e) => e.amount).fold<double>(0, math.max),
     );
-    final step = days.length <= 7 ? 1 : (days.length / 5).ceil();
+    final step = buckets.length <= 7 ? 1 : (buckets.length / 5).ceil();
 
     return LineChart(
       LineChartData(
@@ -742,12 +921,12 @@ class _DailyAmountLineChart extends StatelessWidget {
               interval: 1,
               getTitlesWidget: (v, _) {
                 final i = v.toInt();
-                if (i < 0 || i >= days.length) return const SizedBox.shrink();
-                if (i % step != 0 && i != days.length - 1) {
+                if (i < 0 || i >= buckets.length) return const SizedBox.shrink();
+                if (i % step != 0 && i != buckets.length - 1) {
                   return const SizedBox.shrink();
                 }
                 return Text(
-                  DateFormat('M/d').format(days[i].key),
+                  _fmt(buckets[i].labelAt),
                   style: TextStyle(fontSize: 10, color: colors.textMuted),
                 );
               },
@@ -759,7 +938,7 @@ class _DailyAmountLineChart extends StatelessWidget {
             getTooltipItems: (touched) => [
               for (final t in touched)
                 LineTooltipItem(
-                  '${DateFormat('M/d').format(days[t.x.toInt()].key)}\n¥${t.y == t.y.roundToDouble() ? t.y.toInt() : t.y.toStringAsFixed(2)}',
+                  '${_fmt(buckets[t.x.toInt()].labelAt)}\n¥${t.y == t.y.roundToDouble() ? t.y.toInt() : t.y.toStringAsFixed(2)}',
                   TextStyle(color: colors.textOnHeader, fontSize: 12),
                 ),
             ],
@@ -774,7 +953,7 @@ class _DailyAmountLineChart extends StatelessWidget {
             barWidth: 2.5,
             isStrokeCapRound: true,
             dotData: FlDotData(
-              show: days.length <= 14,
+              show: buckets.length <= 14,
               getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
                 radius: 3,
                 color: colors.accentSeal,
@@ -1153,8 +1332,9 @@ class _WeightMultiLineChart extends StatelessWidget {
                         return const SizedBox.shrink();
                       }
                       final day = rangeFrom.add(Duration(days: i));
+                      final fmt = rangeDays > 180 ? 'yy/M' : 'M/d';
                       return Text(
-                        DateFormat('M/d').format(day),
+                        DateFormat(fmt).format(day),
                         style: TextStyle(fontSize: 10, color: colors.textMuted),
                       );
                     },
@@ -1167,8 +1347,8 @@ class _WeightMultiLineChart extends StatelessWidget {
                     for (final t in touched)
                       LineTooltipItem(
                         '${series[t.barIndex].name}\n'
-                        '${DateFormat('M/d').format(rangeFrom.add(Duration(days: t.x.round())))}\n'
-                        '${t.y.toStringAsFixed(t.y >= 100 ? 0 : 1)}',
+                        '${DateFormat(rangeDays > 180 ? 'yy/M/d' : 'M/d').format(rangeFrom.add(Duration(days: t.x.round())))}\n'
+                        '${t.y.toStringAsFixed(t.y >= 100 ? 0 : 1)} g',
                         TextStyle(
                           color: colors.textOnHeader,
                           fontSize: 11,
