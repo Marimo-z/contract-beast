@@ -48,8 +48,7 @@ class EventDetailPage extends ConsumerWidget {
         }
 
         return Scaffold(
-          body: ListView(
-            padding: EdgeInsets.zero,
+          body: Column(
             children: [
               FileHeaderBar(
                 itemCode: 'INC-${item.event.id.toString().padLeft(4, '0')}',
@@ -60,10 +59,9 @@ class EventDetailPage extends ConsumerWidget {
                   tone: StampTone.seal,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     SectionBlock(
                       title: '摘要',

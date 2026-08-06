@@ -111,8 +111,7 @@ class PetDetailPage extends ConsumerWidget {
         final typesAsync = ref.watch(petSpeciesTypesProvider(pet.species));
 
         return Scaffold(
-          body: ListView(
-            padding: EdgeInsets.zero,
+          body: Column(
             children: [
               FileHeaderBar(
                 itemCode: formatPetCode(pet.id),
@@ -123,9 +122,9 @@ class PetDetailPage extends ConsumerWidget {
                   tone: stampToneForPetStatus(pet.status),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Column(
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

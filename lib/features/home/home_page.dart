@@ -50,8 +50,7 @@ class HomePage extends ConsumerWidget {
     final colors = context.appColors;
 
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
+      body: Column(
         children: [
           FileHeaderBar(
             itemCode: 'SITE-HOME',
@@ -75,10 +74,9 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 SectionBlock(
                   title: '收容对象',

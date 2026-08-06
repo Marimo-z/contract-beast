@@ -209,8 +209,7 @@ class StatsPage extends ConsumerWidget {
 
           final categoryCharts = category.charts.where(vis).toList();
 
-          return ListView(
-            padding: EdgeInsets.zero,
+          return Column(
             children: [
               FileHeaderBar(
                 itemCode: 'SITE-STATS',
@@ -231,10 +230,9 @@ class StatsPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     _CategoryTabs(
                       value: category,

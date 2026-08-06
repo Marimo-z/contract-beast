@@ -197,18 +197,16 @@ class SettingsPage extends ConsumerWidget {
         ref.watch(dateFormatProvider).valueOrNull ?? 'yyyy-MM-dd';
 
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
+      body: Column(
         children: [
           const FileHeaderBar(
             itemCode: 'SITE-SETTINGS',
             title: '我的',
             subtitle: '偏好 · 备份 · 版本',
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               children: [
                 SectionBlock(
                   title: '外观与格式',
