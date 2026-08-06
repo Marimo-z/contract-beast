@@ -14,6 +14,7 @@ enum StatsChartId {
   ageBands,
   ageRoster,
   weight,
+  expenseMix,
 }
 
 extension StatsChartIdX on StatsChartId {
@@ -27,6 +28,7 @@ extension StatsChartIdX on StatsChartId {
         StatsChartId.ageBands => '年龄分布',
         StatsChartId.ageRoster => '年龄名册',
         StatsChartId.weight => '体重走势',
+        StatsChartId.expenseMix => '花销构成',
       };
 
   String get subtitle => switch (this) {
@@ -37,6 +39,7 @@ extension StatsChartIdX on StatsChartId {
         StatsChartId.ageBands => '年龄分桶',
         StatsChartId.ageRoster => '各宠物年龄列表',
         StatsChartId.weight => '体重折线（数据足够时显示）',
+        StatsChartId.expenseMix => '区间内账本分类占比与合计',
       };
 }
 

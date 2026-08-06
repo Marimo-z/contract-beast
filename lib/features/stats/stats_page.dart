@@ -13,6 +13,7 @@ import '../../core/dicts/app_dicts.dart';
 import '../../core/utils/pet_age.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
+import '../../data/repositories/expense_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../shared/widgets/file_header_bar.dart';
@@ -51,6 +52,10 @@ final _remindersProvider = StreamProvider<List<ReminderWithMeta>>((ref) {
   return ref.watch(reminderRepositoryProvider).watchAllWithMeta();
 });
 
+final _expensesProvider = StreamProvider<List<ExpenseWithPet>>((ref) {
+  return ref.watch(expenseRepositoryProvider).watchAll();
+});
+
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -63,6 +68,7 @@ class StatsPage extends ConsumerWidget {
     final petsAsync = ref.watch(_petsProvider);
     final eventsAsync = ref.watch(_eventsProvider);
     final remindersAsync = ref.watch(_remindersProvider);
+    final expensesAsync = ref.watch(_expensesProvider);
     final visibleCharts =
         ref.watch(statsVisibleChartsProvider).valueOrNull ??
             {...StatsChartPrefs.allCodes};
@@ -82,6 +88,8 @@ class StatsPage extends ConsumerWidget {
           final events = eventsAsync.valueOrNull ?? const <EventWithMeta>[];
           final reminders =
               remindersAsync.valueOrNull ?? const <ReminderWithMeta>[];
+          final expenses =
+              expensesAsync.valueOrNull ?? const <ExpenseWithPet>[];
 
           final inRange = events.where((e) {
             final d = _day(e.event.occurredAt);
@@ -183,6 +191,27 @@ class StatsPage extends ConsumerWidget {
               }
             } catch (_) {}
           }
+
+          final expensesInRange = expenses.where((e) {
+            final d = _day(e.expense.occurredAt);
+            return !d.isBefore(from) && !d.isAfter(today);
+          }).toList();
+          final expenseTotal = expensesInRange.fold<double>(
+            0,
+            (s, e) => s + e.expense.amount,
+          );
+          final expenseByCat = <String, double>{};
+          for (final e in expensesInRange) {
+            final label =
+                findDict(ExpenseCategoryDict.items, e.expense.category)
+                        ?.label ??
+                    e.expense.category;
+            expenseByCat[label] = (expenseByCat[label] ?? 0) + e.expense.amount;
+          }
+          final expenseCatList = expenseByCat.entries
+              .map((e) => (name: e.key, amount: e.value))
+              .toList()
+            ..sort((a, b) => b.amount.compareTo(a.amount));
 
           return ListView(
             padding: EdgeInsets.zero,
@@ -326,6 +355,21 @@ class StatsPage extends ConsumerWidget {
                         child: SizedBox(
                           height: 180,
                           child: _WeightLineChart(spots: weightSpots),
+                        ),
+                      ),
+                    if (StatsChartPrefs.isVisible(
+                      visibleCharts,
+                      StatsChartId.expenseMix,
+                    ))
+                      SectionBlock(
+                        title: '花销构成',
+                        englishTitle:
+                            'Ledger · ${range.label} · ¥${expenseTotal.toStringAsFixed(expenseTotal == expenseTotal.roundToDouble() ? 0 : 2)}',
+                        child: SizedBox(
+                          height: 200,
+                          child: expenseCatList.isEmpty
+                              ? _EmptyChartHint(colors: colors)
+                              : _AmountPieChart(items: expenseCatList),
                         ),
                       ),
                   ],
@@ -604,6 +648,89 @@ class _TypePieChart extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${top[i].name} · ${top[i].count}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textPrimary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AmountPieChart extends StatelessWidget {
+  const _AmountPieChart({required this.items});
+
+  final List<({String name, double amount})> items;
+
+  static const _palette = _TypePieChart._palette;
+
+  String _fmt(double v) {
+    if (v == v.roundToDouble()) return '¥${v.toInt()}';
+    return '¥${v.toStringAsFixed(2)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final total = items.fold<double>(0, (s, e) => s + e.amount);
+    final top = items.take(5).toList();
+    if (total <= 0) {
+      return _EmptyChartHint(colors: colors);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: PieChart(
+            PieChartData(
+              sectionsSpace: 2,
+              centerSpaceRadius: 36,
+              sections: [
+                for (var i = 0; i < top.length; i++)
+                  PieChartSectionData(
+                    value: top[i].amount,
+                    color: _palette[i % _palette.length],
+                    radius: 40,
+                    title: '${(top[i].amount * 100 / total).round()}%',
+                    titleStyle: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < top.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        color: _palette[i % _palette.length],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${top[i].name} · ${_fmt(top[i].amount)}',
                           style: TextStyle(
                             fontSize: 12,
                             color: colors.textPrimary,
