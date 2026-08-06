@@ -59,7 +59,7 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '导入备份',
-      message: '会把备份里的档案合并进来（按 id 覆盖同名记录）。确定继续？',
+      message: '会把备份里的档案合并进来：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
       confirmLabel: '选择文件',
     );
     if (!confirmed) return;

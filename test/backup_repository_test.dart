@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:contract_beast/data/db/app_database.dart';
 import 'package:contract_beast/data/repositories/backup_repository.dart';
 import 'package:contract_beast/data/repositories/pet_repository.dart';
@@ -47,5 +49,47 @@ void main() {
       backup.importFromJsonString('{"app":"other","pets":[]}'),
       throwsA(isA<FormatException>()),
     );
+  });
+
+  test('import species merges by code when backup id differs', () async {
+    await db.customSelect('SELECT 1').get();
+
+    final local = await (db.select(db.species)
+          ..where((t) => t.code.equals('snake')))
+        .getSingle();
+    // 备份用另一个 id 带同 code，旧逻辑会 UNIQUE(code) 失败
+    final otherId = local.id + 1000;
+    final now = DateTime.parse('2026-01-01T00:00:00.000');
+    final payload = {
+      'app': 'contract_beast',
+      'version': 5,
+      'species': [
+        {
+          'id': otherId,
+          'code': 'snake',
+          'name': '蛇·备份名',
+          'isSystem': true,
+          'sortOrder': 120,
+          'isHidden': false,
+          'createdAt': now.toIso8601String(),
+          'updatedAt': now.toIso8601String(),
+        },
+      ],
+      'pets': <Map<String, dynamic>>[],
+      'eventTypes': <Map<String, dynamic>>[],
+      'events': <Map<String, dynamic>>[],
+      'reminders': <Map<String, dynamic>>[],
+      'expenses': <Map<String, dynamic>>[],
+      'settings': <Map<String, dynamic>>[],
+    };
+
+    await backup.importFromJsonString(jsonEncode(payload));
+
+    final rows = await (db.select(db.species)
+          ..where((t) => t.code.equals('snake')))
+        .get();
+    expect(rows.length, 1);
+    expect(rows.single.id, local.id);
+    expect(rows.single.name, '蛇·备份名');
   });
 }

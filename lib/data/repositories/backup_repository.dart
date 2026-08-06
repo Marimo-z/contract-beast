@@ -92,37 +92,16 @@ class BackupRepository {
         .cast<Map<String, dynamic>>();
 
     await _db.transaction(() async {
+      // species.code / event_types.code 唯一：按 code 合并，避免 ON CONFLICT(id) 撞唯一键
       for (final row in speciesRows) {
-        await _db.into(_db.species).insertOnConflictUpdate(
-              SpeciesCompanion(
-                id: Value(row['id'] as int),
-                code: Value(row['code'] as String),
-                name: Value(row['name'] as String),
-                isSystem: Value(row['isSystem'] as bool? ?? false),
-                sortOrder: Value(row['sortOrder'] as int? ?? 0),
-                isHidden: Value(row['isHidden'] as bool? ?? false),
-                createdAt: Value(_parseDate(row['createdAt'])),
-                updatedAt: Value(_parseDate(row['updatedAt'])),
-              ),
-            );
+        await _upsertSpeciesByCode(row);
       }
 
+      final eventTypeIdMap = <int, int>{};
       for (final row in eventTypes) {
-        await _db.into(_db.eventTypes).insertOnConflictUpdate(
-              EventTypesCompanion(
-                id: Value(row['id'] as int),
-                code: Value(row['code'] as String),
-                name: Value(row['name'] as String),
-                icon: Value(row['icon'] as String?),
-                color: Value(row['color'] as String?),
-                isSystem: Value(row['isSystem'] as bool? ?? false),
-                speciesCode: Value(row['speciesCode'] as String?),
-                sortOrder: Value(row['sortOrder'] as int? ?? 0),
-                schemaJson: Value(row['schemaJson'] as String? ?? '{}'),
-                createdAt: Value(_parseDate(row['createdAt'])),
-                updatedAt: Value(_parseDate(row['updatedAt'])),
-              ),
-            );
+        final backupId = row['id'] as int;
+        final localId = await _upsertEventTypeByCode(row);
+        eventTypeIdMap[backupId] = localId;
       }
 
       for (final row in pets) {
@@ -146,11 +125,13 @@ class BackupRepository {
       }
 
       for (final row in events) {
+        final backupTypeId = row['eventTypeId'] as int;
+        final localTypeId = eventTypeIdMap[backupTypeId] ?? backupTypeId;
         await _db.into(_db.events).insertOnConflictUpdate(
               EventsCompanion(
                 id: Value(row['id'] as int),
                 petId: Value(row['petId'] as int),
-                eventTypeId: Value(row['eventTypeId'] as int),
+                eventTypeId: Value(localTypeId),
                 occurredAt: Value(_parseDate(row['occurredAt'])),
                 summary: Value(row['summary'] as String? ?? ''),
                 note: Value(row['note'] as String?),
@@ -216,6 +197,139 @@ class BackupRepository {
       reminders: reminders.length,
       expenses: expenses.length,
     );
+  }
+
+  /// 按唯一 code 合并物种；本地已有同 code 则更新（保留本地 id）
+  Future<int> _upsertSpeciesByCode(Map<String, dynamic> row) async {
+    final code = row['code'] as String;
+    final name = row['name'] as String? ?? code;
+    final isSystem = row['isSystem'] as bool? ?? false;
+    final sortOrder = row['sortOrder'] as int? ?? 0;
+    final isHidden = row['isHidden'] as bool? ?? false;
+    final createdAt = _parseDate(row['createdAt']);
+    final updatedAt = _parseDate(row['updatedAt']);
+    final backupId = row['id'] as int;
+
+    final byCode = await (_db.select(_db.species)
+          ..where((t) => t.code.equals(code)))
+        .getSingleOrNull();
+    if (byCode != null) {
+      await (_db.update(_db.species)..where((t) => t.id.equals(byCode.id)))
+          .write(
+        SpeciesCompanion(
+          name: Value(name),
+          isSystem: Value(isSystem),
+          sortOrder: Value(sortOrder),
+          isHidden: Value(isHidden),
+          updatedAt: Value(updatedAt),
+        ),
+      );
+      return byCode.id;
+    }
+
+    final byId = await (_db.select(_db.species)
+          ..where((t) => t.id.equals(backupId)))
+        .getSingleOrNull();
+    if (byId == null) {
+      await _db.into(_db.species).insert(
+            SpeciesCompanion.insert(
+              id: Value(backupId),
+              code: code,
+              name: name,
+              isSystem: Value(isSystem),
+              sortOrder: Value(sortOrder),
+              isHidden: Value(isHidden),
+              createdAt: createdAt,
+              updatedAt: updatedAt,
+            ),
+          );
+      return backupId;
+    }
+
+    // 备份 id 已被其它 code 占用：新开一行
+    return _db.into(_db.species).insert(
+          SpeciesCompanion.insert(
+            code: code,
+            name: name,
+            isSystem: Value(isSystem),
+            sortOrder: Value(sortOrder),
+            isHidden: Value(isHidden),
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+        );
+  }
+
+  /// 按唯一 code 合并事件类型，返回本地 id（供事件外键重映射）
+  Future<int> _upsertEventTypeByCode(Map<String, dynamic> row) async {
+    final code = row['code'] as String;
+    final name = row['name'] as String? ?? code;
+    final icon = row['icon'] as String?;
+    final color = row['color'] as String?;
+    final isSystem = row['isSystem'] as bool? ?? false;
+    final speciesCode = row['speciesCode'] as String?;
+    final sortOrder = row['sortOrder'] as int? ?? 0;
+    final schemaJson = row['schemaJson'] as String? ?? '{}';
+    final createdAt = _parseDate(row['createdAt']);
+    final updatedAt = _parseDate(row['updatedAt']);
+    final backupId = row['id'] as int;
+
+    final byCode = await (_db.select(_db.eventTypes)
+          ..where((t) => t.code.equals(code)))
+        .getSingleOrNull();
+    if (byCode != null) {
+      await (_db.update(_db.eventTypes)..where((t) => t.id.equals(byCode.id)))
+          .write(
+        EventTypesCompanion(
+          name: Value(name),
+          icon: Value(icon),
+          color: Value(color),
+          isSystem: Value(isSystem),
+          speciesCode: Value(speciesCode),
+          sortOrder: Value(sortOrder),
+          schemaJson: Value(schemaJson),
+          updatedAt: Value(updatedAt),
+        ),
+      );
+      return byCode.id;
+    }
+
+    final byId = await (_db.select(_db.eventTypes)
+          ..where((t) => t.id.equals(backupId)))
+        .getSingleOrNull();
+    if (byId == null) {
+      await _db.into(_db.eventTypes).insert(
+            EventTypesCompanion.insert(
+              id: Value(backupId),
+              code: code,
+              name: name,
+              icon: Value(icon),
+              color: Value(color),
+              isSystem: Value(isSystem),
+              speciesCode: Value(speciesCode),
+              sortOrder: Value(sortOrder),
+              schemaJson: Value(schemaJson),
+              createdAt: createdAt,
+              updatedAt: updatedAt,
+            ),
+          );
+      return backupId;
+    }
+
+    return _db.into(_db.eventTypes).insert(
+          EventTypesCompanion.insert(
+            code: code,
+            name: name,
+            icon: Value(icon),
+            color: Value(color),
+            isSystem: Value(isSystem),
+            speciesCode: Value(speciesCode),
+            sortOrder: Value(sortOrder),
+            schemaJson: Value(schemaJson),
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+        );
   }
 
   Future<BackupResult> importFromFile(File file) {
