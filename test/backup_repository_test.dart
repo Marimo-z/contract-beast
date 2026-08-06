@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:contract_beast/data/db/app_database.dart';
 import 'package:contract_beast/data/repositories/backup_repository.dart';
 import 'package:contract_beast/data/repositories/pet_repository.dart';
@@ -91,5 +93,30 @@ void main() {
     expect(rows.length, 1);
     expect(rows.single.id, local.id);
     expect(rows.single.name, '蛇·备份名');
+  });
+
+  test('importFromFile accepts zip with data.json', () async {
+    await db.customSelect('SELECT 1').get();
+
+    final id = await pets.create(name: 'zip宠', species: 'cat');
+    final json = jsonEncode(await backup.exportMap());
+    final jsonBytes = utf8.encode(json);
+    final archive = Archive()
+      ..addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes));
+    final zipBytes = ZipEncoder().encode(archive);
+
+    final file = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}cb_backup_test.zip',
+    );
+    await file.writeAsBytes(zipBytes, flush: true);
+    addTearDown(() async {
+      if (await file.exists()) await file.delete();
+    });
+
+    await pets.create(name: '干扰', species: 'dog');
+    final result = await backup.importFromFile(file);
+    expect(result.pets, greaterThanOrEqualTo(1));
+    final pet = await pets.getById(id);
+    expect(pet?.name, 'zip宠');
   });
 }

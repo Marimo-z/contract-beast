@@ -42,7 +42,7 @@ class SettingsPage extends ConsumerWidget {
         ShareParams(
           files: [XFile(file.path)],
           subject: '契约兽数据备份',
-          text: '契约兽本地备份 JSON',
+          text: '契约兽本地备份（含头像）',
         ),
       );
       if (context.mounted) {
@@ -59,14 +59,15 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '导入备份',
-      message: '会把备份里的档案合并进来：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
+      message:
+          '支持 .zip（含头像）或旧版 .json。会合并档案：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
       confirmLabel: '选择文件',
     );
     if (!confirmed) return;
 
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['json'],
+      allowedExtensions: const ['zip', 'json'],
     );
     if (file == null) return;
     final path = file.path;
@@ -309,13 +310,13 @@ class SettingsPage extends ConsumerWidget {
                       _NavTile(
                         icon: Icons.upload_file_outlined,
                         title: '导出备份',
-                        subtitle: '打包成 JSON，发给自己或换机带走',
+                        subtitle: '打包 zip（数据 + 头像），一次带走',
                         onTap: () => _export(context, ref),
                       ),
                       _NavTile(
                         icon: Icons.download_outlined,
                         title: '导入备份',
-                        subtitle: '从 JSON 合并回档案库',
+                        subtitle: '支持 zip 或旧版 json，合并进档案库',
                         onTap: () => _import(context, ref),
                       ),
                       _NavTile(

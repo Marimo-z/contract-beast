@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -33,7 +34,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 5;
+  static const schemaVersion = 6;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -58,12 +59,36 @@ class BackupRepository {
     };
   }
 
+  /// 导出为 zip：`data.json` + `media/pets/*`（一次分享）
   Future<File> exportToFile() async {
     final dir = await getApplicationDocumentsDirectory();
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final file = File(p.join(dir.path, 'contract_beast_backup_$stamp.json'));
+    final file = File(p.join(dir.path, 'contract_beast_backup_$stamp.zip'));
+
     final json = const JsonEncoder.withIndent('  ').convert(await exportMap());
-    await file.writeAsString(json, flush: true);
+    final jsonBytes = utf8.encode(json);
+    final archive = Archive();
+    archive.addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes));
+
+    final mediaDir = Directory(p.join(dir.path, 'media', 'pets'));
+    if (await mediaDir.exists()) {
+      await for (final entity in mediaDir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (!name.toLowerCase().endsWith('.jpg') &&
+            !name.toLowerCase().endsWith('.jpeg') &&
+            !name.toLowerCase().endsWith('.png')) {
+          continue;
+        }
+        final bytes = await entity.readAsBytes();
+        archive.addFile(
+          ArchiveFile('media/pets/$name', bytes.length, bytes),
+        );
+      }
+    }
+
+    final zipBytes = ZipEncoder().encode(archive);
+    await file.writeAsBytes(zipBytes, flush: true);
     return file;
   }
 
@@ -332,8 +357,52 @@ class BackupRepository {
         );
   }
 
-  Future<BackupResult> importFromFile(File file) {
-    return file.readAsString().then(importFromJsonString);
+  Future<BackupResult> importFromFile(File file) async {
+    final lower = file.path.toLowerCase();
+    if (lower.endsWith('.json')) {
+      return importFromJsonString(await file.readAsString());
+    }
+    if (lower.endsWith('.zip')) {
+      return _importFromZipBytes(await file.readAsBytes());
+    }
+    // 无扩展名时尝试 zip，再回退 json
+    try {
+      return await _importFromZipBytes(await file.readAsBytes());
+    } catch (_) {
+      return importFromJsonString(await file.readAsString());
+    }
+  }
+
+  Future<BackupResult> _importFromZipBytes(List<int> bytes) async {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    ArchiveFile? dataFile;
+    final media = <String, Uint8List>{};
+
+    for (final entry in archive) {
+      if (!entry.isFile) continue;
+      final name = entry.name.replaceAll('\\', '/');
+      final raw = entry.content;
+      if (name == 'data.json' || name.endsWith('/data.json')) {
+        dataFile = entry;
+      } else if (name.startsWith('media/')) {
+        media[name] = raw;
+      }
+    }
+
+    if (dataFile == null) {
+      throw const FormatException('备份包内缺少 data.json');
+    }
+    final result = await importFromJsonString(utf8.decode(dataFile.content));
+
+    if (media.isNotEmpty) {
+      final docs = await getApplicationDocumentsDirectory();
+      for (final entry in media.entries) {
+        final out = File(p.join(docs.path, entry.key));
+        await out.parent.create(recursive: true);
+        await out.writeAsBytes(entry.value, flush: true);
+      }
+    }
+    return result;
   }
 
   Map<String, dynamic> _speciesToJson(SpeciesRow row) => {
