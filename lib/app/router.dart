@@ -12,6 +12,8 @@ import '../features/schedule/reminder_form_page.dart';
 import '../features/schedule/reminders_list_page.dart';
 import '../features/schedule/schedule_page.dart';
 import '../features/settings/changelog_page.dart';
+import '../features/settings/privacy_onboarding_page.dart';
+import '../features/settings/privacy_policy_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/settings/species_detail_page.dart';
 import '../features/settings/species_onboarding_page.dart';
@@ -34,8 +36,9 @@ GlobalKey<NavigatorState> get rootNavigatorKey => _rootKey;
 final _homeBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-home');
 final _petsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-pets');
 final _statsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-stats');
-final _settingsBranchKey =
-    GlobalKey<NavigatorState>(debugLabel: 'branch-settings');
+final _settingsBranchKey = GlobalKey<NavigatorState>(
+  debugLabel: 'branch-settings',
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -43,15 +46,36 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     redirect: (context, state) async {
       final loc = state.matchedLocation;
-      if (loc.startsWith('/onboarding')) return null;
-      final done = await ref.read(settingsRepositoryProvider).get(
-            AppConstants.settingSpeciesOnboardingDone,
-            fallback: '0',
-          );
-      if (done != '1') return '/onboarding/species';
+      final settings = ref.read(settingsRepositoryProvider);
+      final privacyDone = await settings.get(
+        AppConstants.settingPrivacyAccepted,
+        fallback: '0',
+      );
+      final speciesDone = await settings.get(
+        AppConstants.settingSpeciesOnboardingDone,
+        fallback: '0',
+      );
+
+      // 1) 先签隐私政策
+      if (privacyDone != '1') {
+        if (loc != '/onboarding/privacy') return '/onboarding/privacy';
+        return null;
+      }
+      // 2) 再物种选择
+      if (speciesDone != '1') {
+        if (loc != '/onboarding/species') return '/onboarding/species';
+        return null;
+      }
+      // 已完成引导时，禁止再进 onboarding
+      if (loc.startsWith('/onboarding')) return '/home';
       return null;
     },
     routes: [
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/onboarding/privacy',
+        builder: (context, state) => const PrivacyOnboardingPage(),
+      ),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/onboarding/species',
@@ -177,6 +201,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'changelog',
                     builder: (context, state) => const ChangelogPage(),
                   ),
+                  GoRoute(
+                    path: 'privacy',
+                    builder: (context, state) => const PrivacyPolicyPage(),
+                  ),
                 ],
               ),
             ],
@@ -234,12 +262,12 @@ class AppShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   static GlobalKey<NavigatorState>? _branchKey(int index) => switch (index) {
-        0 => _homeBranchKey,
-        2 => _petsBranchKey,
-        3 => _statsBranchKey,
-        4 => _settingsBranchKey,
-        _ => null,
-      };
+    0 => _homeBranchKey,
+    2 => _petsBranchKey,
+    3 => _statsBranchKey,
+    4 => _settingsBranchKey,
+    _ => null,
+  };
 
   /// 将指定 Tab 分支的二级栈清回根页并释放页面
   static void _popBranchToRoot(int branchIndex) {
@@ -257,10 +285,7 @@ class AppShell extends StatelessWidget {
       _popBranchToRoot(current);
     }
     // 进入目标 Tab：始终落到该 Tab 主页（再点一次当前 Tab 也回主页）
-    navigationShell.goBranch(
-      index,
-      initialLocation: true,
-    );
+    navigationShell.goBranch(index, initialLocation: true);
   }
 
   @override

@@ -23,17 +23,15 @@ import '../../shared/widgets/section_block.dart';
 import 'theme_controller.dart';
 
 final weightUnitProvider = StreamProvider<String>((ref) {
-  return ref.watch(settingsRepositoryProvider).watch(
-        AppConstants.settingWeightUnit,
-        fallback: 'g',
-      );
+  return ref
+      .watch(settingsRepositoryProvider)
+      .watch(AppConstants.settingWeightUnit, fallback: 'g');
 });
 
 final dateFormatProvider = StreamProvider<String>((ref) {
-  return ref.watch(settingsRepositoryProvider).watch(
-        AppConstants.settingDateFormat,
-        fallback: 'yyyy-MM-dd',
-      );
+  return ref
+      .watch(settingsRepositoryProvider)
+      .watch(AppConstants.settingDateFormat, fallback: 'yyyy-MM-dd');
 });
 
 class SettingsPage extends ConsumerWidget {
@@ -63,8 +61,7 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '导入备份',
-      message:
-          '将合并档案：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
+      message: '将合并档案：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
       confirmLabel: '选择备份包',
     );
     if (!confirmed) return;
@@ -190,7 +187,7 @@ class SettingsPage extends ConsumerWidget {
                 isLatest
                     ? '收容站今天没有新快递。公告里的最新也是 v${latest.version}，你已经到手了。'
                     : '公告里的最新是 v${latest.version}（${latest.title}）。\n'
-                        '本包暂无在线升级通道，请向发放渠道索取新 APK 安装。',
+                          '本包暂无在线升级通道，请向发放渠道索取新 APK 安装。',
                 style: TextStyle(
                   color: colors.textPrimary,
                   height: 1.45,
@@ -220,9 +217,11 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    final themeMode = ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.light;
-    final currentTheme =
-        themeMode == ThemeMode.dark ? ThemeModeDict.dark : ThemeModeDict.light;
+    final themeMode =
+        ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.light;
+    final currentTheme = themeMode == ThemeMode.dark
+        ? ThemeModeDict.dark
+        : ThemeModeDict.light;
     final weightUnit = ref.watch(weightUnitProvider).valueOrNull ?? 'g';
     final dateFormat =
         ref.watch(dateFormatProvider).valueOrNull ?? 'yyyy-MM-dd';
@@ -314,7 +313,9 @@ class SettingsPage extends ConsumerWidget {
                               label: item.label,
                               selected: dateFormat == item.code,
                               onTap: () {
-                                ref.read(settingsRepositoryProvider).set(
+                                ref
+                                    .read(settingsRepositoryProvider)
+                                    .set(
                                       AppConstants.settingDateFormat,
                                       item.code,
                                     );
@@ -383,109 +384,126 @@ class SettingsPage extends ConsumerWidget {
                 SectionBlock(
                   title: '关于',
                   englishTitle: 'About',
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: colors.borderRule),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppConstants.appName,
-                          style: GoogleFonts.libreBaskerville(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textPrimary,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SettingsPanel(
+                        children: [
+                          _NavTile(
+                            icon: Icons.privacy_tip_outlined,
+                            title: '隐私政策',
+                            subtitle: '不收集用户数据 · 本地存档',
+                            onTap: () => context.push('/settings/privacy'),
+                            showDivider: false,
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: colors.borderRule),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '收容站本地封印匣 · 档案官专属终端',
-                          style: TextStyle(
-                            color: colors.accentClass,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '喂食、蜕皮、体重异变、消毒日程——凡与收容对象相关的痕迹，皆可录入本匣。\n'
-                          '数据永驻你的终端：不登录、不上云、不旁观。\n'
-                          '无会员，无广告，只有一份会越写越厚的契约档案。\n'
-                          '毛、鳞、壳、甲——只要你愿与它缔结契约，皆可建档。',
-                          style: TextStyle(
-                            color: colors.textMuted,
-                            height: 1.55,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Divider(height: 1, color: colors.borderRule),
-                        const SizedBox(height: 10),
-                        Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                '开发者  ${AppConstants.developerName}',
-                                style: GoogleFonts.ibmPlexMono(
-                                  fontSize: 12,
-                                  color: colors.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            Text(
+                              AppConstants.appName,
+                              style: GoogleFonts.libreBaskerville(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
                               ),
                             ),
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _openDeveloperGitHub(context),
-                                borderRadius: BorderRadius.circular(4),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SvgPicture.asset(
-                                        'assets/branding/github.svg',
-                                        width: 18,
-                                        height: 18,
-                                        colorFilter: ColorFilter.mode(
-                                          colors.textPrimary,
-                                          BlendMode.srcIn,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'GitHub',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: colors.accentClass,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
+                            const SizedBox(height: 4),
+                            Text(
+                              '收容站本地封印匣 · 档案官专属终端',
+                              style: TextStyle(
+                                color: colors.accentClass,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              '喂食、蜕皮、体重异变、消毒日程——凡与收容对象相关的痕迹，皆可录入本匣。\n'
+                              '数据永驻你的终端：不登录、不上云、不旁观。\n'
+                              '无会员，无广告，只有一份会越写越厚的契约档案。\n'
+                              '毛、鳞、壳、甲——只要你愿与它缔结契约，皆可建档。',
+                              style: TextStyle(
+                                color: colors.textMuted,
+                                height: 1.55,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Divider(height: 1, color: colors.borderRule),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '开发者  ${AppConstants.developerName}',
+                                    style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 12,
+                                      color: colors.textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _openDeveloperGitHub(context),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 6,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SvgPicture.asset(
+                                            'assets/branding/github.svg',
+                                            width: 18,
+                                            height: 18,
+                                            colorFilter: ColorFilter.mode(
+                                              colors.textPrimary,
+                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'GitHub',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: colors.accentClass,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'v${AppConstants.appVersion}  ·  build ${AppConstants.appBuild}',
+                              style: GoogleFonts.ibmPlexMono(
+                                fontSize: 11,
+                                color: colors.textMuted,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'v${AppConstants.appVersion}  ·  build ${AppConstants.appBuild}',
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 11,
-                            color: colors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -522,11 +540,7 @@ class _ChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: children,
-    );
+    return Wrap(spacing: 8, runSpacing: 8, children: children);
   }
 }
 

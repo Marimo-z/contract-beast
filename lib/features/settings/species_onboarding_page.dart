@@ -30,16 +30,15 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
       if (!skip) {
         await repo.applyOnboardingSelection(_selected);
       }
-      await ref.read(settingsRepositoryProvider).set(
-            AppConstants.settingSpeciesOnboardingDone,
-            '1',
-          );
+      await ref
+          .read(settingsRepositoryProvider)
+          .set(AppConstants.settingSpeciesOnboardingDone, '1');
       if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('保存失败：$e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('保存失败：$e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -56,8 +55,8 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
         children: [
           const FileHeaderBar(
             itemCode: 'WELCOME',
-            title: '选择你的物种',
-            subtitle: '先挑几个常养的，其它可以以后再开',
+            title: '选择物种',
+            subtitle: '选出常用的即可',
           ),
           Expanded(
             child: async.when(
@@ -68,19 +67,10 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
                     Text(
-                      '点选一个或多个喜欢的物种；未选中的会先隐藏，建档时不出现。',
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        height: 1.45,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '以后可以到「我的 → 物种管理」随时改显示、排序或新增。',
+                      '未选中的会先隐藏，之后可在「我的 → 物种管理」调整。',
                       style: TextStyle(
                         color: colors.textMuted,
-                        height: 1.4,
+                        height: 1.45,
                         fontSize: 13,
                       ),
                     ),
@@ -102,8 +92,9 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
                                 }
                               });
                             },
-                            selectedColor:
-                                colors.accentClass.withValues(alpha: 0.2),
+                            selectedColor: colors.accentClass.withValues(
+                              alpha: 0.2,
+                            ),
                             checkmarkColor: colors.accentClass,
                             side: BorderSide(
                               color: _selected.contains(row.code)
@@ -113,10 +104,10 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     Text(
                       _selected.isEmpty
-                          ? '尚未选择（可点下方跳过，先全部保留）'
+                          ? '未选择时可跳过'
                           : '已选 ${_selected.length} 个',
                       style: GoogleFonts.ibmPlexMono(
                         fontSize: 12,
@@ -140,13 +131,13 @@ class _SpeciesOnboardingPageState extends ConsumerState<SpeciesOnboardingPage> {
                       onPressed: _saving || _selected.isEmpty
                           ? null
                           : () => _finish(skip: false),
-                      child: Text(_saving ? '保存中…' : '确认选择'),
+                      child: Text(_saving ? '保存中…' : '确认'),
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _saving ? null : () => _finish(skip: true),
-                    child: const Text('跳过，以后再说'),
+                    child: const Text('跳过'),
                   ),
                 ],
               ),
