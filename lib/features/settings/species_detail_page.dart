@@ -299,37 +299,30 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Column(
-                  children: [
-                    AvatarStylePicker(
-                      iconId: species.avatarIconId ??
-                          (AvatarCatalog.hasIcon(species.code)
-                              ? species.code
-                              : AvatarCatalog.warningIconId),
-                      bgId: species.avatarBgId ?? AvatarCatalog.defaultBgId,
-                      asPetOverride: false,
-                      speciesCode: species.code,
-                      speciesDefaultPath: species.defaultAvatarPath,
-                      onIconChanged: (id) => _setStyle(species, iconId: id),
-                      onBgChanged: (id) => _setStyle(species, bgId: id),
+                child: AvatarStylePicker(
+                  iconId: species.avatarIconId ??
+                      (AvatarCatalog.hasIcon(species.code)
+                          ? species.code
+                          : AvatarCatalog.warningIconId),
+                  bgId: species.avatarBgId ?? AvatarCatalog.defaultBgId,
+                  asPetOverride: false,
+                  speciesCode: species.code,
+                  speciesDefaultPath: species.defaultAvatarPath,
+                  previewSize: 96,
+                  actions: [
+                    avatarActionButton(
+                      label: '相册图',
+                      onPressed: () => _pickDefaultAvatar(species),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => _pickDefaultAvatar(species),
-                          child: const Text('相册图'),
-                        ),
-                        if (species.defaultAvatarPath != null) ...[
-                          const SizedBox(width: 8),
-                          TextButton(
-                            onPressed: () => _clearDefaultAvatar(species),
-                            child: const Text('清除相册'),
-                          ),
-                        ],
-                      ],
+                    avatarActionButton(
+                      label: '清除相册',
+                      onPressed: species.defaultAvatarPath != null
+                          ? () => _clearDefaultAvatar(species)
+                          : null,
                     ),
                   ],
+                  onIconChanged: (id) => _setStyle(species, iconId: id),
+                  onBgChanged: (id) => _setStyle(species, bgId: id),
                 ),
               ),
               Padding(

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
+import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
@@ -83,15 +84,17 @@ class PetDetailPage extends ConsumerWidget {
 
         final species = speciesMap[pet.species] ??
             (pet.species.isEmpty ? '未分类' : pet.species);
-        final gender =
-            findDict(GenderDict.items, pet.gender)?.label ?? pet.gender;
         final status =
             findDict(PetStatusDict.items, pet.status)?.label ?? pet.status;
         final classLine = [
           species,
           if (pet.breed != null && pet.breed!.isNotEmpty) pet.breed!,
-          gender,
         ].join(' · ');
+        final ageText = formatPetAge(pet.birthday) ?? '未登记';
+        final adoptedText = pet.adoptedAt == null
+            ? '未登记'
+            : DateFormat('yyyy-MM-dd').format(pet.adoptedAt!);
+        final genderCode = pet.gender;
 
         EventWithMeta? latestOf(String code, List<EventWithMeta> events) {
           for (final e in events) {
@@ -146,26 +149,51 @@ class PetDetailPage extends ConsumerWidget {
                         ),
                         const SizedBox(width: 14),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                pet.name,
-                                style: GoogleFonts.libreBaskerville(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.textPrimary,
+                          child: SizedBox(
+                            height: 88,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        pet.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.libreBaskerville(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          color: colors.textPrimary,
+                                          height: 1.15,
+                                        ),
+                                      ),
+                                    ),
+                                    _DetailGenderMark(genderCode: genderCode),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                classLine,
-                                style: TextStyle(
-                                  color: colors.textMuted,
-                                  fontSize: 13,
+                                Text(
+                                  classLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.textMuted,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                _DetailMetaRow(
+                                  label: '年龄',
+                                  value: ageText,
+                                  colors: colors,
+                                ),
+                                _DetailMetaRow(
+                                  label: '收养',
+                                  value: adoptedText,
+                                  colors: colors,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -453,6 +481,60 @@ class _RecentStatusRow extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _DetailGenderMark extends StatelessWidget {
+  const _DetailGenderMark({required this.genderCode});
+
+  final String? genderCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final code = genderCode ?? 'unknown';
+    final (IconData icon, Color color) = switch (code) {
+      'male' => (Icons.male, const Color(0xFF3D6F8C)),
+      'female' => (Icons.female, colors.accentSeal),
+      _ => (Icons.question_mark, colors.textMuted),
+    };
+    return Icon(icon, size: 20, color: color);
+  }
+}
+
+class _DetailMetaRow extends StatelessWidget {
+  const _DetailMetaRow({
+    required this.label,
+    required this.value,
+    required this.colors,
+  });
+
+  final String label;
+  final String value;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          '$label  ',
+          style: TextStyle(fontSize: 12, color: colors.textMuted),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              color: colors.textPrimary,
+              height: 1.2,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

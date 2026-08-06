@@ -241,64 +241,51 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
         (!hasPending && !_clearAvatar && _avatarPath != null)
             ? _avatarPath
             : null;
+    final canReset = hasPending ||
+        (!_clearAvatar && _avatarPath != null) ||
+        _avatarIconId != null ||
+        _avatarBgId != null;
 
-    return Column(
-      children: [
-        if (hasPending)
-          SizedBox(
-            width: 96,
-            height: 96,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: Image.memory(
-                _pendingAvatarBytes!,
-                width: 96,
-                height: 96,
-                fit: BoxFit.cover,
+    return AvatarStylePicker(
+      iconId: displayIcon,
+      bgId: displayBg,
+      asPetOverride: true,
+      previewPath: previewPath,
+      speciesCode: _speciesCode,
+      speciesDefaultPath: speciesRow?.defaultAvatarPath,
+      speciesIconId: speciesRow?.avatarIconId,
+      speciesBgId: speciesRow?.avatarBgId,
+      previewSize: 96,
+      previewOverride: hasPending
+          ? SizedBox(
+              width: 96,
+              height: 96,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: Image.memory(
+                  _pendingAvatarBytes!,
+                  width: 96,
+                  height: 96,
+                  fit: BoxFit.cover,
+                ),
               ),
-            ),
-          ),
-        AvatarStylePicker(
-          iconId: displayIcon,
-          bgId: displayBg,
-          asPetOverride: true,
-          showPreview: !hasPending,
-          previewPath: previewPath,
-          speciesCode: _speciesCode,
-          speciesDefaultPath: speciesRow?.defaultAvatarPath,
-          speciesIconId: speciesRow?.avatarIconId,
-          speciesBgId: speciesRow?.avatarBgId,
-          previewSize: 96,
-          onIconChanged: (id) => setState(() {
-            _avatarIconId = id;
-            _avatarBgId ??= fallbackBg;
-          }),
-          onBgChanged: (id) => setState(() {
-            _avatarBgId = id;
-            _avatarIconId ??= fallbackIcon;
-          }),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            OutlinedButton(
-              onPressed: _pickAvatar,
-              child: const Text('选择照片'),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: (hasPending ||
-                      (!_clearAvatar && _avatarPath != null) ||
-                      _avatarIconId != null ||
-                      _avatarBgId != null)
-                  ? _removeAvatar
-                  : null,
-              child: const Text('使用默认'),
-            ),
-          ],
+            )
+          : null,
+      actions: [
+        avatarActionButton(label: '选择照片', onPressed: _pickAvatar),
+        avatarActionButton(
+          label: '使用默认',
+          onPressed: canReset ? _removeAvatar : null,
         ),
       ],
+      onIconChanged: (id) => setState(() {
+        _avatarIconId = id;
+        _avatarBgId ??= fallbackBg;
+      }),
+      onBgChanged: (id) => setState(() {
+        _avatarBgId = id;
+        _avatarIconId ??= fallbackIcon;
+      }),
     );
   }
 

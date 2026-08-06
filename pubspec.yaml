@@ -28,6 +28,7 @@ dependencies:
   fl_chart: ^1.2.0
   image: ^4.8.0
   archive: ^4.0.9
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +42,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/app_icon.png
+    - assets/avatar_icons/
 
 flutter_launcher_icons:
   android: true

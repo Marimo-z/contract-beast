@@ -35,17 +35,15 @@ class AvatarBgDef {
     }
     return inkOnLight ?? colors.accentClass.withValues(alpha: 0.92);
   }
-
-  Color accent(Brightness brightness, AppColors colors) {
-    return colors.accentSeal.withValues(alpha: 0.8);
-  }
 }
 
-/// 本地矢量图标 + 主题配色（仅存短 id，不占 media）
+/// 本地 SVG 图标库 + 主题配色（网格 6 列凑满）
 abstract final class AvatarCatalog {
   static const defaultBgId = 'parchment';
   static const warningIconId = 'warning';
+  static const gridColumns = 6;
 
+  /// 18 个 = 6×3，凑满网格
   static const icons = <AvatarIconDef>[
     AvatarIconDef(id: 'cat', label: '猫'),
     AvatarIconDef(id: 'dog', label: '狗'),
@@ -63,9 +61,11 @@ abstract final class AvatarCatalog {
     AvatarIconDef(id: 'lizard', label: '蜥蜴'),
     AvatarIconDef(id: 'spider', label: '蜘蛛'),
     AvatarIconDef(id: 'hermit_crab', label: '寄居蟹'),
+    AvatarIconDef(id: 'paw', label: '爪印'),
     AvatarIconDef(id: warningIconId, label: '警戒'),
   ];
 
+  /// 6 个 = 1×6，与图标列宽对齐
   static const backgrounds = <AvatarBgDef>[
     AvatarBgDef(
       id: 'parchment',
@@ -109,6 +109,10 @@ abstract final class AvatarCatalog {
       inkOnLight: Color(0xFFF3EDE2),
       inkOnDark: Color(0xFFE8E0D4),
     ),
+  ];
+
+  /// 旧备份色板仍可解析
+  static const _legacyBackgrounds = <AvatarBgDef>[
     AvatarBgDef(
       id: 'olive',
       label: '橄榄',
@@ -133,7 +137,11 @@ abstract final class AvatarCatalog {
   ];
 
   static final _iconIds = {for (final i in icons) i.id};
-  static final _bgById = {for (final b in backgrounds) b.id: b};
+  static final _bgById = {
+    for (final b in [...backgrounds, ..._legacyBackgrounds]) b.id: b,
+  };
+
+  static String assetPath(String iconId) => 'assets/avatar_icons/$iconId.svg';
 
   static bool hasIcon(String? id) => id != null && _iconIds.contains(id);
 
@@ -143,7 +151,6 @@ abstract final class AvatarCatalog {
   static String? normalizeIconId(String? id) =>
       hasIcon(id) ? id : null;
 
-  /// 解析最终展示用的 icon/bg（不含照片）
   static ({String iconId, String bgId}) resolveMark({
     String? petIconId,
     String? petBgId,

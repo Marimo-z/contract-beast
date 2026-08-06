@@ -42,8 +42,8 @@ class ArchiveCard extends StatelessWidget {
   static const double homeAvatar = 76;
   static const double homeHeight = homePad * 2 + homeAvatar;
 
-  /// 宠物列表：上半区正方形头像边长
-  static const double listAvatar = 64;
+  /// 宠物列表：上半区正方形头像边长（与右侧三行文案同高）
+  static const double listAvatar = 52;
 
   final String code;
   final String name;
