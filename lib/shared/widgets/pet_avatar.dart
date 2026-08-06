@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../services/pet_avatar_storage.dart';
 
-/// 档案头像：有本地文件则显示，否则用主题默认图
+/// 档案头像：有本地文件则显示，否则用主题色爪印占位
 class PetAvatar extends StatelessWidget {
   const PetAvatar({
     super.key,
@@ -28,7 +28,7 @@ class PetAvatar extends StatelessWidget {
         height: size,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: colors.surface,
+            color: colors.canvas,
             border: Border.all(color: colors.borderRule),
           ),
           child: path == null || path!.trim().isEmpty
@@ -62,11 +62,16 @@ class _DefaultAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      PetAvatarStorage.defaultAsset,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
+    final colors = context.appColors;
+    return ColoredBox(
+      color: colors.canvas,
+      child: Center(
+        child: Icon(
+          Icons.pets,
+          size: size * 0.48,
+          color: colors.accentClass.withValues(alpha: 0.72),
+        ),
+      ),
     );
   }
 }

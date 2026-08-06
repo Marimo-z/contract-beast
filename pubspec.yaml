@@ -41,7 +41,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/app_icon.png
-    - assets/branding/pet_avatar_default.jpg
 
 flutter_launcher_icons:
   android: true

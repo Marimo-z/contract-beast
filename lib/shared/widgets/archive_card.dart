@@ -32,7 +32,10 @@ class ArchiveCard extends StatelessWidget {
   });
 
   /// 首页横滑卡片统一高度
-  static const double homeHeight = 120;
+  static const double homeHeight = 112;
+
+  /// 列表 / 首页共用头像边长
+  static const double avatarExtent = 56;
 
   final String code;
   final String name;
@@ -65,22 +68,20 @@ class ArchiveCard extends StatelessWidget {
 
     // 列表页仍可用 facts/summary；首页用固定四行结构
     final useFixedBody = height != null;
-    final avatarSize = useFixedBody ? 72.0 : 64.0;
 
     final body = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(width: 3, color: colors.accentClass),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: PetAvatar(path: avatarPath, size: avatarSize),
+        SizedBox(
+          width: avatarExtent + 16,
+          child: Center(
+            child: PetAvatar(path: avatarPath, size: avatarExtent),
           ),
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            padding: const EdgeInsets.fromLTRB(4, 10, 12, 10),
             child: useFixedBody
                 ? _FixedHomeBody(
                     code: code,

@@ -18,8 +18,6 @@ class PetAvatarStorage {
   /// JPEG 质量
   static const jpegQuality = 82;
 
-  static const defaultAsset = 'assets/branding/pet_avatar_default.jpg';
-
   /// 相对应用文档目录的存储路径，写入 DB 的 avatarPath
   static String relativePathForPet(int petId) => 'media/pets/$petId.jpg';
 
