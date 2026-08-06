@@ -379,18 +379,10 @@ class BackupRepository {
 
   Future<BackupResult> importFromFile(File file) async {
     final lower = file.path.toLowerCase();
-    if (lower.endsWith('.json')) {
-      return importFromJsonString(await file.readAsString());
+    if (!lower.endsWith('.zip')) {
+      throw const FormatException('请选择契约兽备份包（.zip）');
     }
-    if (lower.endsWith('.zip')) {
-      return _importFromZipBytes(await file.readAsBytes());
-    }
-    // 无扩展名时尝试 zip，再回退 json
-    try {
-      return await _importFromZipBytes(await file.readAsBytes());
-    } catch (_) {
-      return importFromJsonString(await file.readAsString());
-    }
+    return _importFromZipBytes(await file.readAsBytes());
   }
 
   Future<BackupResult> _importFromZipBytes(List<int> bytes) async {

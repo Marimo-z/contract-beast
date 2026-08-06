@@ -134,35 +134,8 @@ abstract final class AvatarCatalog {
     ),
   ];
 
-  /// 旧备份色板仍可解析
-  static const _legacyBackgrounds = <AvatarBgDef>[
-    AvatarBgDef(
-      id: 'olive',
-      label: '橄榄',
-      light: Color(0xFFD9DCC8),
-      dark: Color(0xFF22261C),
-      inkOnLight: Color(0xFF4A5530),
-    ),
-    AvatarBgDef(
-      id: 'dusk',
-      label: '暮色',
-      light: Color(0xFFD9D0DC),
-      dark: Color(0xFF221C28),
-      inkOnLight: Color(0xFF5A4568),
-    ),
-    AvatarBgDef(
-      id: 'sky',
-      label: '灰蓝',
-      light: Color(0xFFD2DCE4),
-      dark: Color(0xFF1A2228),
-      inkOnLight: Color(0xFF3D6F8C),
-    ),
-  ];
-
   static final _iconIds = {for (final i in icons) i.id};
-  static final _bgById = {
-    for (final b in [...backgrounds, ..._legacyBackgrounds]) b.id: b,
-  };
+  static final _bgById = {for (final b in backgrounds) b.id: b};
 
   static String assetPath(String iconId) => 'assets/avatar_icons/$iconId.svg';
 

@@ -98,14 +98,7 @@ abstract final class StatsChartPrefs {
     try {
       final decoded = jsonDecode(t);
       if (decoded is List) {
-        final parsed = decoded.map((e) => '$e').toSet().intersection(allCodes);
-        // 旧备份无 expenseTrend 时，若开了花销构成则默认开趋势
-        if (!raw.contains('expenseTrend') &&
-            parsed.contains(StatsChartId.expenseMix.code)) {
-          parsed.add(StatsChartId.expenseTrend.code);
-        }
-        // 已移除的「概览指标」从旧配置中自然丢弃（intersection）
-        return parsed;
+        return decoded.map((e) => '$e').toSet().intersection(allCodes);
       }
     } catch (_) {}
     return {...allCodes};

@@ -95,6 +95,21 @@ void main() {
     expect(rows.single.name, '蛇·备份名');
   });
 
+  test('importFromFile rejects non-zip', () async {
+    await db.customSelect('SELECT 1').get();
+    final file = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}cb_backup_reject.json',
+    );
+    await file.writeAsString('{"app":"contract_beast","pets":[]}');
+    addTearDown(() async {
+      if (await file.exists()) await file.delete();
+    });
+    await expectLater(
+      backup.importFromFile(file),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('importFromFile accepts zip with data.json', () async {
     await db.customSelect('SELECT 1').get();
 

@@ -19,6 +19,19 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.4.0',
+      build: '9',
+      date: '2026-08-06',
+      title: '头像搭配 · 统计分类 · 备份 zip 化',
+      highlights: [
+        '头像：物种/宠物图标库 + 底色搭配，上传照片带头像框；库可折叠展开',
+        '统计：档案 / 记录 / 花销分类浏览；趋势改为折线；顶栏固定',
+        '备份仅支持 zip（含头像），去掉裸 JSON 导入',
+        '「我的」：物种镂空分类图标；关于署名 Marimo + GitHub',
+        '清除缓存更干净：临时目录、图片缓存、残留备份包',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.3.0',
       build: '8',
       date: '2026-08-06',
@@ -91,7 +104,7 @@ abstract final class AppChangelog {
       highlights: [
         '宠物建档、记事、快捷记录都齐了',
         '日程月历 + 循环待办 + 手机通知',
-        '数据可导出 JSON，主题可明可暗',
+        '数据可导出备份，主题可明可暗',
         '没有账号，档案只住在你手机里',
       ],
     ),

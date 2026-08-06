@@ -64,14 +64,14 @@ class SettingsPage extends ConsumerWidget {
       context,
       title: '导入备份',
       message:
-          '支持 .zip（含头像）或旧版 .json。会合并档案：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
-      confirmLabel: '选择文件',
+          '将合并档案：宠物/事件按 id 覆盖；物种与事件类型按 code 合并。确定继续？',
+      confirmLabel: '选择备份包',
     );
     if (!confirmed) return;
 
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['zip', 'json'],
+      allowedExtensions: const ['zip'],
     );
     if (file == null) return;
     final path = file.path;
@@ -130,7 +130,7 @@ class SettingsPage extends ConsumerWidget {
         await wipeDir(await getApplicationCacheDirectory());
       } catch (_) {}
 
-      // 旧版导出曾写入文档目录的备份 zip，顺手清掉
+      // 文档目录里可能残留的备份 zip（不删 media/ 档案图）
       try {
         final docs = await getApplicationDocumentsDirectory();
         await for (final entity in docs.list(followLinks: false)) {
@@ -345,7 +345,7 @@ class SettingsPage extends ConsumerWidget {
                       _NavTile(
                         icon: Icons.download_outlined,
                         title: '导入备份',
-                        subtitle: '支持 zip 或旧版 json，合并进档案库',
+                        subtitle: '选择 zip 备份包，合并进档案库',
                         onTap: () => _import(context, ref),
                       ),
                       _NavTile(
