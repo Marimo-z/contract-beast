@@ -43,6 +43,11 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
         s.code: s.name,
     };
+    final speciesAvatarMap = {
+      for (final s
+          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
+        s.code: s.defaultAvatarPath,
+    };
 
     // 若当前选中的物种已被隐藏，回退到「全部」
     if (_speciesCode != null &&
@@ -169,6 +174,8 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       genderCode: pet.gender,
                       ageLabel: age,
                       avatarPath: pet.avatarPath,
+                      speciesCode: pet.species,
+                      speciesDefaultPath: speciesAvatarMap[pet.species],
                       facts: [
                         if (pet.adoptedAt != null)
                           ArchiveCardFact(

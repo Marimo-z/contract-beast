@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,10 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
+import '../../shared/widgets/pet_avatar.dart';
 
 final speciesByCodeProvider =
     StreamProvider.family<SpeciesRow?, String>((ref, code) {
@@ -182,6 +185,31 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
     }
   }
 
+  Future<void> _pickDefaultAvatar(SpeciesRow row) async {
+    final result = await FilePicker.pickFiles(type: FileType.image);
+    if (result == null || result.files.isEmpty) return;
+    final platformFile = result.files.first;
+    try {
+      final bytes = await platformFile.xFile.readAsBytes();
+      if (bytes.lengthInBytes > PetAvatarStorage.maxSourceBytes) {
+        throw StateError('图片过大');
+      }
+      await PetAvatarStorage.deleteIfExists(row.defaultAvatarPath);
+      final path = await PetAvatarStorage.saveSpeciesDefault(
+        speciesCode: row.code,
+        sourceBytes: bytes,
+      );
+      await ref.read(speciesRepositoryProvider).setDefaultAvatarPath(row.id, path);
+    } catch (e) {
+      if (mounted) showAppSnack(context, '$e');
+    }
+  }
+
+  Future<void> _clearDefaultAvatar(SpeciesRow row) async {
+    await PetAvatarStorage.deleteIfExists(row.defaultAvatarPath);
+    await ref.read(speciesRepositoryProvider).setDefaultAvatarPath(row.id, null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -255,6 +283,36 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                           '删除物种',
                           style: TextStyle(color: colors.accentSeal),
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Row(
+                  children: [
+                    PetAvatar(
+                      speciesCode: species.code,
+                      speciesDefaultPath: species.defaultAvatarPath,
+                      size: 72,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => _pickDefaultAvatar(species),
+                            child: const Text('默认头像'),
+                          ),
+                          if (species.defaultAvatarPath != null) ...[
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () => _clearDefaultAvatar(species),
+                              child: const Text('清除'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],

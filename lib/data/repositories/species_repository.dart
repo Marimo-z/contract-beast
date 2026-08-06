@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../services/pet_avatar_storage.dart';
 import '../db/app_database.dart';
 
 class SpeciesRepository {
@@ -93,6 +94,15 @@ class SpeciesRepository {
     );
   }
 
+  Future<void> setDefaultAvatarPath(int id, String? path) async {
+    await (_db.update(_db.species)..where((t) => t.id.equals(id))).write(
+      SpeciesCompanion(
+        defaultAvatarPath: Value(path),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   /// 按列表顺序重写 sortOrder（10, 20, …）
   Future<void> reorder(List<int> orderedIds) async {
     final now = DateTime.now();
@@ -162,5 +172,6 @@ class SpeciesRepository {
       }
       await (_db.delete(_db.species)..where((t) => t.id.equals(id))).go();
     });
+    await PetAvatarStorage.deleteIfExists(row.defaultAvatarPath);
   }
 }

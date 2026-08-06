@@ -56,6 +56,10 @@ class PetDetailPage extends ConsumerWidget {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
     };
+    final speciesAvatarMap = {
+      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
+        s.code: s.defaultAvatarPath,
+    };
 
     return petAsync.when(
       loading: () =>
@@ -122,7 +126,12 @@ class PetDetailPage extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        PetAvatar(path: pet.avatarPath, size: 88),
+                        PetAvatar(
+                          path: pet.avatarPath,
+                          speciesCode: pet.species,
+                          speciesDefaultPath: speciesAvatarMap[pet.species],
+                          size: 88,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(

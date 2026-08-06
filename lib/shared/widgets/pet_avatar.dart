@@ -5,60 +5,122 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../services/pet_avatar_storage.dart';
+import 'species_mark.dart';
 
-/// 档案头像：有本地文件则显示，否则用 SCP 风警戒占位
+/// 档案头像回退：宠物图 → 物种自定义默认图 → 预置剪影 → 全站警戒占位
 class PetAvatar extends StatelessWidget {
   const PetAvatar({
     super.key,
     this.path,
+    this.speciesCode,
+    this.speciesDefaultPath,
     this.size = 56,
-    this.borderRadius = 4,
   });
 
   final String? path;
+  final String? speciesCode;
+  final String? speciesDefaultPath;
   final double size;
-  final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.canvas,
-            border: Border.all(color: colors.borderRule),
+    final inner = size - 8;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _ArchiveFramePainter(
+          outer: colors.borderRule,
+          inner: colors.accentClass.withValues(alpha: 0.55),
+          corner: colors.accentSeal.withValues(alpha: 0.7),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: SizedBox(
+              width: inner,
+              height: inner,
+              child: ColoredBox(
+                color: colors.canvas,
+                child: _resolveFace(inner),
+              ),
+            ),
           ),
-          child: path == null || path!.trim().isEmpty
-              ? _DefaultAvatar(size: size)
-              : FutureBuilder<File>(
-                  future: PetAvatarStorage.absoluteFile(path!.trim()),
-                  builder: (context, snap) {
-                    final file = snap.data;
-                    if (file == null) {
-                      return _DefaultAvatar(size: size);
-                    }
-                    return Image.file(
-                      file,
-                      width: size,
-                      height: size,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _DefaultAvatar(size: size),
-                    );
-                  },
-                ),
         ),
       ),
     );
   }
+
+  Widget _resolveFace(double faceSize) {
+    final petPath = path?.trim();
+    if (petPath != null && petPath.isNotEmpty) {
+      return _FileFace(
+        relativePath: petPath,
+        size: faceSize,
+        fallback: _speciesOrGlobal(faceSize),
+      );
+    }
+    return _speciesOrGlobal(faceSize);
+  }
+
+  Widget _speciesOrGlobal(double faceSize) {
+    final speciesPath = speciesDefaultPath?.trim();
+    if (speciesPath != null && speciesPath.isNotEmpty) {
+      return _FileFace(
+        relativePath: speciesPath,
+        size: faceSize,
+        fallback: _builtinOrWarning(faceSize),
+      );
+    }
+    return _builtinOrWarning(faceSize);
+  }
+
+  Widget _builtinOrWarning(double faceSize) {
+    if (hasBuiltinSpeciesMark(speciesCode)) {
+      return SpeciesMarkAvatar(speciesCode: speciesCode!, size: faceSize);
+    }
+    return _WarningAvatar(size: faceSize);
+  }
 }
 
-/// 复古警戒三角：羊皮纸底 + 封印红描边，偏 SCP 收容风格
-class _DefaultAvatar extends StatelessWidget {
-  const _DefaultAvatar({required this.size});
+class _FileFace extends StatelessWidget {
+  const _FileFace({
+    required this.relativePath,
+    required this.size,
+    required this.fallback,
+  });
+
+  final String relativePath;
+  final double size;
+  final Widget fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<File?>(
+      future: () async {
+        final file = await PetAvatarStorage.absoluteFile(relativePath);
+        return await file.exists() ? file : null;
+      }(),
+      builder: (context, snap) {
+        final file = snap.data;
+        if (file == null) return fallback;
+        return Image.file(
+          file,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      },
+    );
+  }
+}
+
+/// 复古警戒三角：自定义物种无默认图时使用
+class _WarningAvatar extends StatelessWidget {
+  const _WarningAvatar({required this.size});
 
   final double size;
 
@@ -76,6 +138,56 @@ class _DefaultAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 档案框：双边线 + 封印色角标
+class _ArchiveFramePainter extends CustomPainter {
+  _ArchiveFramePainter({
+    required this.outer,
+    required this.inner,
+    required this.corner,
+  });
+
+  final Color outer;
+  final Color inner;
+  final Color corner;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final inset = rect.deflate(1.2);
+    final outerPaint = Paint()
+      ..color = outer
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final innerPaint = Paint()
+      ..color = inner
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(0.6), const Radius.circular(3)),
+      outerPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(inset.deflate(2.2), const Radius.circular(2)),
+      innerPaint,
+    );
+
+    final mark = size.shortestSide * 0.14;
+    final cornerPaint = Paint()..color = corner;
+    final path = Path()
+      ..moveTo(size.width - mark - 2, 2)
+      ..lineTo(size.width - 2, 2)
+      ..lineTo(size.width - 2, mark + 2)
+      ..close();
+    canvas.drawPath(path, cornerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArchiveFramePainter oldDelegate) =>
+      oldDelegate.outer != outer ||
+      oldDelegate.inner != inner ||
+      oldDelegate.corner != corner;
 }
 
 class _ScpWarningPainter extends CustomPainter {
@@ -100,7 +212,6 @@ class _ScpWarningPainter extends CustomPainter {
       ..lineTo(tip(-side / 2, h * 0.38).dx, tip(-side / 2, h * 0.38).dy)
       ..close();
 
-    // 外层细框（档案感）
     final outer = Paint()
       ..color = muted
       ..style = PaintingStyle.stroke
@@ -123,7 +234,6 @@ class _ScpWarningPainter extends CustomPainter {
     canvas.drawPath(path, fill);
     canvas.drawPath(path, stroke);
 
-    // 感叹号
     final bar = Paint()
       ..color = ink
       ..style = PaintingStyle.fill;

@@ -34,7 +34,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 6;
+  static const schemaVersion = 7;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -59,7 +59,7 @@ class BackupRepository {
     };
   }
 
-  /// 导出为 zip：`data.json` + `media/pets/*`（一次分享）
+  /// 导出为 zip：`data.json` + `media/**`（宠物头像与物种默认图）
   Future<File> exportToFile() async {
     final dir = await getApplicationDocumentsDirectory();
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
@@ -70,20 +70,24 @@ class BackupRepository {
     final archive = Archive();
     archive.addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes));
 
-    final mediaDir = Directory(p.join(dir.path, 'media', 'pets'));
-    if (await mediaDir.exists()) {
-      await for (final entity in mediaDir.list(followLinks: false)) {
+    final mediaRoot = Directory(p.join(dir.path, 'media'));
+    if (await mediaRoot.exists()) {
+      await for (final entity in mediaRoot.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is! File) continue;
-        final name = p.basename(entity.path);
-        if (!name.toLowerCase().endsWith('.jpg') &&
-            !name.toLowerCase().endsWith('.jpeg') &&
-            !name.toLowerCase().endsWith('.png')) {
+        final name = p.basename(entity.path).toLowerCase();
+        if (!name.endsWith('.jpg') &&
+            !name.endsWith('.jpeg') &&
+            !name.endsWith('.png')) {
           continue;
         }
+        final rel = p
+            .relative(entity.path, from: dir.path)
+            .replaceAll('\\', '/');
         final bytes = await entity.readAsBytes();
-        archive.addFile(
-          ArchiveFile('media/pets/$name', bytes.length, bytes),
-        );
+        archive.addFile(ArchiveFile(rel, bytes.length, bytes));
       }
     }
 
@@ -231,6 +235,7 @@ class BackupRepository {
     final isSystem = row['isSystem'] as bool? ?? false;
     final sortOrder = row['sortOrder'] as int? ?? 0;
     final isHidden = row['isHidden'] as bool? ?? false;
+    final defaultAvatarPath = row['defaultAvatarPath'] as String?;
     final createdAt = _parseDate(row['createdAt']);
     final updatedAt = _parseDate(row['updatedAt']);
     final backupId = row['id'] as int;
@@ -246,6 +251,7 @@ class BackupRepository {
           isSystem: Value(isSystem),
           sortOrder: Value(sortOrder),
           isHidden: Value(isHidden),
+          defaultAvatarPath: Value(defaultAvatarPath),
           updatedAt: Value(updatedAt),
         ),
       );
@@ -264,6 +270,7 @@ class BackupRepository {
               isSystem: Value(isSystem),
               sortOrder: Value(sortOrder),
               isHidden: Value(isHidden),
+              defaultAvatarPath: Value(defaultAvatarPath),
               createdAt: createdAt,
               updatedAt: updatedAt,
             ),
@@ -279,6 +286,7 @@ class BackupRepository {
             isSystem: Value(isSystem),
             sortOrder: Value(sortOrder),
             isHidden: Value(isHidden),
+            defaultAvatarPath: Value(defaultAvatarPath),
             createdAt: createdAt,
             updatedAt: updatedAt,
           ),
@@ -412,6 +420,7 @@ class BackupRepository {
         'isSystem': row.isSystem,
         'sortOrder': row.sortOrder,
         'isHidden': row.isHidden,
+        'defaultAvatarPath': row.defaultAvatarPath,
         'createdAt': row.createdAt.toIso8601String(),
         'updatedAt': row.updatedAt.toIso8601String(),
       };

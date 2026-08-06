@@ -2322,6 +2322,18 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _defaultAvatarPathMeta = const VerificationMeta(
+    'defaultAvatarPath',
+  );
+  @override
+  late final GeneratedColumn<String> defaultAvatarPath =
+      GeneratedColumn<String>(
+        'default_avatar_path',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2352,6 +2364,7 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
     isSystem,
     sortOrder,
     isHidden,
+    defaultAvatarPath,
     createdAt,
     updatedAt,
   ];
@@ -2404,6 +2417,15 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
       );
     }
+    if (data.containsKey('default_avatar_path')) {
+      context.handle(
+        _defaultAvatarPathMeta,
+        defaultAvatarPath.isAcceptableOrUnknown(
+          data['default_avatar_path']!,
+          _defaultAvatarPathMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2453,6 +2475,10 @@ class $SpeciesTable extends Species with TableInfo<$SpeciesTable, SpeciesRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_hidden'],
       )!,
+      defaultAvatarPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_avatar_path'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2479,6 +2505,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
 
   /// 隐藏后不出现在建档等下拉框中，物种管理里仍可见
   final bool isHidden;
+
+  /// 自定义默认头像（相对路径 media/species/...）；预置物种为空时用内置剪影
+  final String? defaultAvatarPath;
   final DateTime createdAt;
   final DateTime updatedAt;
   const SpeciesRow({
@@ -2488,6 +2517,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     required this.isSystem,
     required this.sortOrder,
     required this.isHidden,
+    this.defaultAvatarPath,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2500,6 +2530,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     map['is_system'] = Variable<bool>(isSystem);
     map['sort_order'] = Variable<int>(sortOrder);
     map['is_hidden'] = Variable<bool>(isHidden);
+    if (!nullToAbsent || defaultAvatarPath != null) {
+      map['default_avatar_path'] = Variable<String>(defaultAvatarPath);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2513,6 +2546,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       isSystem: Value(isSystem),
       sortOrder: Value(sortOrder),
       isHidden: Value(isHidden),
+      defaultAvatarPath: defaultAvatarPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultAvatarPath),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2530,6 +2566,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       isSystem: serializer.fromJson<bool>(json['isSystem']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isHidden: serializer.fromJson<bool>(json['isHidden']),
+      defaultAvatarPath: serializer.fromJson<String?>(
+        json['defaultAvatarPath'],
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2544,6 +2583,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       'isSystem': serializer.toJson<bool>(isSystem),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isHidden': serializer.toJson<bool>(isHidden),
+      'defaultAvatarPath': serializer.toJson<String?>(defaultAvatarPath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2556,6 +2596,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     bool? isSystem,
     int? sortOrder,
     bool? isHidden,
+    Value<String?> defaultAvatarPath = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => SpeciesRow(
@@ -2565,6 +2606,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     isSystem: isSystem ?? this.isSystem,
     sortOrder: sortOrder ?? this.sortOrder,
     isHidden: isHidden ?? this.isHidden,
+    defaultAvatarPath: defaultAvatarPath.present
+        ? defaultAvatarPath.value
+        : this.defaultAvatarPath,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2576,6 +2620,9 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
       isSystem: data.isSystem.present ? data.isSystem.value : this.isSystem,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
+      defaultAvatarPath: data.defaultAvatarPath.present
+          ? data.defaultAvatarPath.value
+          : this.defaultAvatarPath,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2590,6 +2637,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           ..write('isSystem: $isSystem, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
+          ..write('defaultAvatarPath: $defaultAvatarPath, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2604,6 +2652,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
     isSystem,
     sortOrder,
     isHidden,
+    defaultAvatarPath,
     createdAt,
     updatedAt,
   );
@@ -2617,6 +2666,7 @@ class SpeciesRow extends DataClass implements Insertable<SpeciesRow> {
           other.isSystem == this.isSystem &&
           other.sortOrder == this.sortOrder &&
           other.isHidden == this.isHidden &&
+          other.defaultAvatarPath == this.defaultAvatarPath &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2628,6 +2678,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
   final Value<bool> isSystem;
   final Value<int> sortOrder;
   final Value<bool> isHidden;
+  final Value<String?> defaultAvatarPath;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const SpeciesCompanion({
@@ -2637,6 +2688,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     this.isSystem = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
+    this.defaultAvatarPath = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2647,6 +2699,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     this.isSystem = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
+    this.defaultAvatarPath = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : code = Value(code),
@@ -2660,6 +2713,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Expression<bool>? isSystem,
     Expression<int>? sortOrder,
     Expression<bool>? isHidden,
+    Expression<String>? defaultAvatarPath,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2670,6 +2724,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       if (isSystem != null) 'is_system': isSystem,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isHidden != null) 'is_hidden': isHidden,
+      if (defaultAvatarPath != null) 'default_avatar_path': defaultAvatarPath,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2682,6 +2737,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     Value<bool>? isSystem,
     Value<int>? sortOrder,
     Value<bool>? isHidden,
+    Value<String?>? defaultAvatarPath,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2692,6 +2748,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
       isSystem: isSystem ?? this.isSystem,
       sortOrder: sortOrder ?? this.sortOrder,
       isHidden: isHidden ?? this.isHidden,
+      defaultAvatarPath: defaultAvatarPath ?? this.defaultAvatarPath,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2718,6 +2775,9 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
     if (isHidden.present) {
       map['is_hidden'] = Variable<bool>(isHidden.value);
     }
+    if (defaultAvatarPath.present) {
+      map['default_avatar_path'] = Variable<String>(defaultAvatarPath.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2736,6 +2796,7 @@ class SpeciesCompanion extends UpdateCompanion<SpeciesRow> {
           ..write('isSystem: $isSystem, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
+          ..write('defaultAvatarPath: $defaultAvatarPath, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5090,6 +5151,7 @@ typedef $$SpeciesTableCreateCompanionBuilder =
       Value<bool> isSystem,
       Value<int> sortOrder,
       Value<bool> isHidden,
+      Value<String?> defaultAvatarPath,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -5101,6 +5163,7 @@ typedef $$SpeciesTableUpdateCompanionBuilder =
       Value<bool> isSystem,
       Value<int> sortOrder,
       Value<bool> isHidden,
+      Value<String?> defaultAvatarPath,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -5141,6 +5204,11 @@ class $$SpeciesTableFilterComposer
 
   ColumnFilters<bool> get isHidden => $composableBuilder(
     column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultAvatarPath => $composableBuilder(
+    column: $table.defaultAvatarPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5194,6 +5262,11 @@ class $$SpeciesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get defaultAvatarPath => $composableBuilder(
+    column: $table.defaultAvatarPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5231,6 +5304,11 @@ class $$SpeciesTableAnnotationComposer
 
   GeneratedColumn<bool> get isHidden =>
       $composableBuilder(column: $table.isHidden, builder: (column) => column);
+
+  GeneratedColumn<String> get defaultAvatarPath => $composableBuilder(
+    column: $table.defaultAvatarPath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5276,6 +5354,7 @@ class $$SpeciesTableTableManager
                 Value<bool> isSystem = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
+                Value<String?> defaultAvatarPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => SpeciesCompanion(
@@ -5285,6 +5364,7 @@ class $$SpeciesTableTableManager
                 isSystem: isSystem,
                 sortOrder: sortOrder,
                 isHidden: isHidden,
+                defaultAvatarPath: defaultAvatarPath,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -5296,6 +5376,7 @@ class $$SpeciesTableTableManager
                 Value<bool> isSystem = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
+                Value<String?> defaultAvatarPath = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => SpeciesCompanion.insert(
@@ -5305,6 +5386,7 @@ class $$SpeciesTableTableManager
                 isSystem: isSystem,
                 sortOrder: sortOrder,
                 isHidden: isHidden,
+                defaultAvatarPath: defaultAvatarPath,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

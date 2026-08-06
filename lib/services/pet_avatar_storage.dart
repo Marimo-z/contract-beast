@@ -5,7 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// 本地宠物头像读写与压缩
+/// 本地头像读写与压缩（宠物 / 物种默认）
 class PetAvatarStorage {
   PetAvatarStorage._();
 
@@ -20,6 +20,9 @@ class PetAvatarStorage {
 
   /// 相对应用文档目录的存储路径，写入 DB 的 avatarPath
   static String relativePathForPet(int petId) => 'media/pets/$petId.jpg';
+
+  static String relativePathForSpecies(String speciesCode) =>
+      'media/species/$speciesCode.jpg';
 
   static Future<Directory> _docs() => getApplicationDocumentsDirectory();
 
@@ -36,13 +39,33 @@ class PetAvatarStorage {
     required int petId,
     required Uint8List sourceBytes,
   }) async {
+    return _saveRelative(
+      relative: relativePathForPet(petId),
+      sourceBytes: sourceBytes,
+    );
+  }
+
+  /// 压缩并写入物种默认头像
+  static Future<String> saveSpeciesDefault({
+    required String speciesCode,
+    required Uint8List sourceBytes,
+  }) async {
+    return _saveRelative(
+      relative: relativePathForSpecies(speciesCode),
+      sourceBytes: sourceBytes,
+    );
+  }
+
+  static Future<String> _saveRelative({
+    required String relative,
+    required Uint8List sourceBytes,
+  }) async {
     if (sourceBytes.lengthInBytes > maxSourceBytes) {
       throw StateError(
         '图片过大（>${maxSourceBytes ~/ (1024 * 1024)}MB），请换一张较小的图',
       );
     }
     final compressed = compressBytes(sourceBytes);
-    final relative = relativePathForPet(petId);
     final file = await absoluteFile(relative);
     await file.parent.create(recursive: true);
     await file.writeAsBytes(compressed, flush: true);

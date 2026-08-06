@@ -9,6 +9,7 @@ import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
+import '../../shared/widgets/pet_avatar.dart';
 
 /// 物种管理（含隐藏）完整列表
 final speciesListProvider = StreamProvider<List<SpeciesRow>>((ref) {
@@ -132,9 +133,10 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          leading: Icon(
-                            Icons.drag_handle,
-                            color: colors.textMuted,
+                          leading: PetAvatar(
+                            speciesCode: row.code,
+                            speciesDefaultPath: row.defaultAvatarPath,
+                            size: 40,
                           ),
                           title: Text(row.name),
                           subtitle: Text(

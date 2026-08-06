@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -209,32 +208,48 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   }
 
   Widget _avatarPreview() {
-    final colors = context.appColors;
-    Widget face;
+    String? defaultPath;
+    for (final s
+        in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[]) {
+      if (s.code == _speciesCode) {
+        defaultPath = s.defaultAvatarPath;
+        break;
+      }
+    }
+
+    final Widget face;
     if (_pendingAvatarBytes != null) {
-      face = Image.memory(
-        _pendingAvatarBytes!,
+      face = SizedBox(
         width: 96,
         height: 96,
-        fit: BoxFit.cover,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: Image.memory(
+            _pendingAvatarBytes!,
+            width: 96,
+            height: 96,
+            fit: BoxFit.cover,
+          ),
+        ),
       );
     } else if (!_clearAvatar && _avatarPath != null) {
-      face = PetAvatar(path: _avatarPath, size: 96);
+      face = PetAvatar(
+        path: _avatarPath,
+        speciesCode: _speciesCode,
+        speciesDefaultPath: defaultPath,
+        size: 96,
+      );
     } else {
-      face = const PetAvatar(size: 96);
+      face = PetAvatar(
+        speciesCode: _speciesCode,
+        speciesDefaultPath: defaultPath,
+        size: 96,
+      );
     }
 
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.borderRule),
-            ),
-            child: face,
-          ),
-        ),
+        face,
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -252,10 +267,6 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
               child: const Text('使用默认'),
             ),
           ],
-        ),
-        Text(
-          '限 ${PetAvatarStorage.maxSourceBytes ~/ (1024 * 1024)}MB 内，保存时自动压缩',
-          style: TextStyle(fontSize: 11, color: colors.textMuted),
         ),
       ],
     );

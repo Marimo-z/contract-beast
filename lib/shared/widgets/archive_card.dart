@@ -24,6 +24,8 @@ class ArchiveCard extends StatelessWidget {
     this.genderCode,
     this.ageLabel,
     this.avatarPath,
+    this.speciesCode,
+    this.speciesDefaultPath,
     this.facts = const [],
     this.summaryLines = const [],
     this.onTap,
@@ -50,6 +52,8 @@ class ArchiveCard extends StatelessWidget {
   /// 年龄行文案；固定占位，缺省显示「未登记」
   final String? ageLabel;
   final String? avatarPath;
+  final String? speciesCode;
+  final String? speciesDefaultPath;
   final List<ArchiveCardFact> facts;
   final List<String> summaryLines;
   final VoidCallback? onTap;
@@ -76,6 +80,8 @@ class ArchiveCard extends StatelessWidget {
             speciesBreed: speciesBreed,
             ageText: ageText,
             avatarPath: avatarPath,
+            speciesCode: speciesCode,
+            speciesDefaultPath: speciesDefaultPath,
           )
         : _ListCardBody(
             code: code,
@@ -84,11 +90,21 @@ class ArchiveCard extends StatelessWidget {
             speciesBreed: speciesBreed,
             ageText: ageLabel,
             avatarPath: avatarPath,
+            speciesCode: speciesCode,
+            speciesDefaultPath: speciesDefaultPath,
             statusLabel: statusLabel,
             statusTone: statusTone,
             facts: facts,
             summaryLines: summaryLines,
           );
+
+    final stripeRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(width: 3, color: colors.accentClass),
+        Expanded(child: content),
+      ],
+    );
 
     final card = Material(
       color: colors.surface,
@@ -99,13 +115,8 @@ class ArchiveCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: colors.accentClass),
-            Expanded(child: content),
-          ],
-        ),
+        // 列表在无界高度中 stretch 必须包 IntrinsicHeight，否则卡死闪退
+        child: height != null ? stripeRow : IntrinsicHeight(child: stripeRow),
       ),
     );
 
@@ -123,6 +134,8 @@ class _HomeCardBody extends StatelessWidget {
     required this.speciesBreed,
     required this.ageText,
     required this.avatarPath,
+    required this.speciesCode,
+    required this.speciesDefaultPath,
   });
 
   final String code;
@@ -131,6 +144,8 @@ class _HomeCardBody extends StatelessWidget {
   final String speciesBreed;
   final String ageText;
   final String? avatarPath;
+  final String? speciesCode;
+  final String? speciesDefaultPath;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +154,12 @@ class _HomeCardBody extends StatelessWidget {
       padding: const EdgeInsets.all(ArchiveCard.homePad),
       child: Row(
         children: [
-          PetAvatar(path: avatarPath, size: ArchiveCard.homeAvatar),
+          PetAvatar(
+            path: avatarPath,
+            speciesCode: speciesCode,
+            speciesDefaultPath: speciesDefaultPath,
+            size: ArchiveCard.homeAvatar,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: SizedBox(
@@ -231,6 +251,8 @@ class _ListCardBody extends StatelessWidget {
     required this.speciesBreed,
     required this.ageText,
     required this.avatarPath,
+    required this.speciesCode,
+    required this.speciesDefaultPath,
     required this.statusLabel,
     required this.statusTone,
     required this.facts,
@@ -243,6 +265,8 @@ class _ListCardBody extends StatelessWidget {
   final String speciesBreed;
   final String? ageText;
   final String? avatarPath;
+  final String? speciesCode;
+  final String? speciesDefaultPath;
   final String statusLabel;
   final StampTone statusTone;
   final List<ArchiveCardFact> facts;
@@ -267,7 +291,12 @@ class _ListCardBody extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              PetAvatar(path: avatarPath, size: ArchiveCard.listAvatar),
+              PetAvatar(
+                path: avatarPath,
+                speciesCode: speciesCode,
+                speciesDefaultPath: speciesDefaultPath,
+                size: ArchiveCard.listAvatar,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: SizedBox(
