@@ -8,6 +8,7 @@ import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/timeline_entry.dart';
 
 typedef TimelineFilter = ({int? petId, String? typeCode});
@@ -29,19 +30,20 @@ final eventTypesForFilterProvider = StreamProvider<List<EventType>>((ref) {
 });
 
 class TimelinePage extends ConsumerStatefulWidget {
-  const TimelinePage({super.key});
+  const TimelinePage({super.key, this.initialPetId});
+
+  final int? initialPetId;
 
   @override
   ConsumerState<TimelinePage> createState() => _TimelinePageState();
 }
 
 class _TimelinePageState extends ConsumerState<TimelinePage> {
-  int? _petId;
+  late int? _petId = widget.initialPetId;
   String? _typeCode;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final filteredAsync = ref.watch(
       filteredTimelineProvider((petId: _petId, typeCode: _typeCode)),
     );
@@ -52,12 +54,10 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
           FileHeaderBar(
             itemCode: 'SITE-LOG',
             title: '事件时间线',
-            stamp: TextButton(
+            subtitle: '全局事件日志',
+            stamp: HeaderOutlineButton(
+              label: '记一笔',
               onPressed: () => context.push('/events/new'),
-              child: Text(
-                '记一笔',
-                style: TextStyle(color: colors.textOnHeader),
-              ),
             ),
           ),
           Padding(

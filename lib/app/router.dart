@@ -20,6 +20,7 @@ import '../features/stats/expense_form_page.dart';
 import '../features/stats/ledger_page.dart';
 import '../features/stats/stats_charts_manage_page.dart';
 import '../features/stats/stats_page.dart';
+import '../features/timeline/timeline_page.dart';
 import '../app/theme/app_colors.dart';
 import '../core/constants/app_constants.dart';
 import '../data/repositories/providers.dart';
@@ -30,6 +31,7 @@ final _rootKey = GlobalKey<NavigatorState>();
 GlobalKey<NavigatorState> get rootNavigatorKey => _rootKey;
 
 /// 带嵌套二级页的 Tab 分支 Navigator，切走时 pop 回根以释放页面
+final _homeBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-home');
 final _petsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-pets');
 final _statsBranchKey = GlobalKey<NavigatorState>(debugLabel: 'branch-stats');
 final _settingsBranchKey =
@@ -61,10 +63,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         branches: [
           StatefulShellBranch(
+            navigatorKey: _homeBranchKey,
             routes: [
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'timeline',
+                    builder: (context, state) {
+                      final petId = int.tryParse(
+                        state.uri.queryParameters['petId'] ?? '',
+                      );
+                      return TimelinePage(initialPetId: petId);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -220,6 +234,7 @@ class AppShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   static GlobalKey<NavigatorState>? _branchKey(int index) => switch (index) {
+        0 => _homeBranchKey,
         2 => _petsBranchKey,
         3 => _statsBranchKey,
         4 => _settingsBranchKey,

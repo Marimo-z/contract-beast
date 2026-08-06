@@ -198,6 +198,15 @@ class PetDetailPage extends ConsumerWidget {
                     SectionBlock(
                       title: '事件日志',
                       englishTitle: 'Incident Log',
+                      trailing: TextButton(
+                        onPressed: () => context.push(
+                          '/home/timeline?petId=$petId',
+                        ),
+                        child: Text(
+                          '全部',
+                          style: TextStyle(color: colors.accentClass),
+                        ),
+                      ),
                       child: eventsAsync.when(
                         data: (events) {
                           if (events.isEmpty) {

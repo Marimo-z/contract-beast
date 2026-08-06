@@ -154,6 +154,13 @@ class HomePage extends ConsumerWidget {
                 SectionBlock(
                   title: '最近记录',
                   englishTitle: 'Recent Incidents',
+                  trailing: TextButton(
+                    onPressed: () => context.push('/home/timeline'),
+                    child: Text(
+                      '全部',
+                      style: TextStyle(color: colors.accentClass),
+                    ),
+                  ),
                   child: eventsAsync.when(
                     data: (events) {
                       if (events.isEmpty) {
@@ -177,6 +184,15 @@ class HomePage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 8),
                           ],
+                          if (events.length > 8)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () =>
+                                    context.push('/home/timeline'),
+                                child: const Text('查看全部时间线'),
+                              ),
+                            ),
                         ],
                       );
                     },
