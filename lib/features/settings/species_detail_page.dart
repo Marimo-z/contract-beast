@@ -13,7 +13,6 @@ import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
-import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/section_block.dart';
 
 final speciesByCodeProvider =
@@ -253,10 +252,6 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                 itemCode: species.code.toUpperCase(),
                 title: species.name,
                 subtitle: species.isSystem ? '预置物种' : '自定义物种',
-                stamp: HeaderOutlineButton(
-                  label: '新增类型',
-                  onPressed: _addType,
-                ),
               ),
               Expanded(
                 child: CustomScrollView(
@@ -307,6 +302,23 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                         child: _SectionTitle(
                           title: '自定义事件类型',
                           englishTitle: 'Event Types',
+                          trailing: OutlinedButton(
+                            onPressed: _addType,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.accentClass,
+                              side: BorderSide(color: colors.accentClass),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              minimumSize: const Size(0, 36),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            child: const Text('新增类型'),
+                          ),
                         ),
                       ),
                     ),
@@ -461,10 +473,15 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.englishTitle});
+  const _SectionTitle({
+    required this.title,
+    this.englishTitle,
+    this.trailing,
+  });
 
   final String title;
   final String? englishTitle;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -474,25 +491,38 @@ class _SectionTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
-          if (englishTitle != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              englishTitle!,
-              style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 1,
-                color: colors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    if (englishTitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        englishTitle!,
+                        style: TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (trailing != null) trailing!,
+            ],
+          ),
           const SizedBox(height: 6),
           Container(height: 1, color: colors.borderRule),
         ],
