@@ -80,36 +80,42 @@ extension StatsChartIdX on StatsChartId {
         StatsChartId.speciesMix => '存活对象物种占比',
         StatsChartId.ageBands => '年龄分桶',
         StatsChartId.ageRoster => '各宠物年龄列表',
-        StatsChartId.weight => '体重折线（数据足够时显示）',
+        StatsChartId.weight => '各宠物体重折线（≥2 条记录）',
         StatsChartId.expenseTrend => '按日花销折线图',
         StatsChartId.expenseMix => '区间内账本分类占比与合计',
       };
 }
 
+/// 存储「隐藏」的图表 id：缺省 / 空字符串 → 全部开启；新图表也默认显示
 abstract final class StatsChartPrefs {
   static final allCodes = {
     for (final id in StatsChartId.values) id.code,
   };
 
-  /// 缺省（空字符串）→ 全部显示；`[]` → 全部隐藏；其它 JSON 列表 → 已勾选的
-  static Set<String> resolve(String raw) {
+  /// [raw] 为隐藏 id 的 JSON 数组；空 → 全部显示
+  static Set<String> resolveVisible(String raw) {
+    final hidden = _parseHidden(raw);
+    return {...allCodes}.difference(hidden);
+  }
+
+  static Set<String> _parseHidden(String raw) {
     final t = raw.trim();
-    if (t.isEmpty) return {...allCodes};
+    if (t.isEmpty) return {};
     try {
       final decoded = jsonDecode(t);
       if (decoded is List) {
         return decoded.map((e) => '$e').toSet().intersection(allCodes);
       }
     } catch (_) {}
-    return {...allCodes};
+    return {};
   }
 
-  static String encode(Set<String> enabled) {
-    final ordered = [
+  static String encodeHidden(Set<String> visible) {
+    final hidden = [
       for (final id in StatsChartId.values)
-        if (enabled.contains(id.code)) id.code,
+        if (!visible.contains(id.code)) id.code,
     ];
-    return jsonEncode(ordered);
+    return jsonEncode(hidden);
   }
 
   static bool isVisible(Set<String> enabled, StatsChartId id) =>
@@ -122,6 +128,6 @@ final statsCategoryProvider =
 final statsVisibleChartsProvider = StreamProvider<Set<String>>((ref) {
   return ref
       .watch(settingsRepositoryProvider)
-      .watch(AppConstants.settingStatsVisibleCharts, fallback: '')
-      .map(StatsChartPrefs.resolve);
+      .watch(AppConstants.settingStatsHiddenCharts, fallback: '')
+      .map(StatsChartPrefs.resolveVisible);
 });

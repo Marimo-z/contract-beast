@@ -15,8 +15,8 @@ class StatsChartsManagePage extends ConsumerWidget {
 
   Future<void> _persist(WidgetRef ref, Set<String> enabled) async {
     await ref.read(settingsRepositoryProvider).set(
-          AppConstants.settingStatsVisibleCharts,
-          StatsChartPrefs.encode(enabled),
+          AppConstants.settingStatsHiddenCharts,
+          StatsChartPrefs.encodeHidden(enabled),
         );
   }
 
@@ -31,7 +31,7 @@ class StatsChartsManagePage extends ConsumerWidget {
           FileHeaderBar(
             itemCode: 'STATS-CHARTS',
             title: '图表显示',
-            subtitle: '按分类勾选统计页展示的区块',
+            subtitle: '默认全部开启；关掉的不会出现在统计页',
             stamp: HeaderOutlineButton(
               label: '全部显示',
               onPressed: () async {

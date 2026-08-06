@@ -13,6 +13,6 @@ abstract final class AppConstants {
   static const settingDateFormat = 'date_format';
   /// '1' = 已完成首次物种选择引导
   static const settingSpeciesOnboardingDone = 'species_onboarding_done';
-  /// JSON 字符串数组：统计页可见图表 id；空字符串表示默认全部显示
-  static const settingStatsVisibleCharts = 'stats_visible_charts';
+  /// JSON 字符串数组：统计页**隐藏**的图表 id；空字符串表示默认全部显示
+  static const settingStatsHiddenCharts = 'stats_hidden_charts';
 }

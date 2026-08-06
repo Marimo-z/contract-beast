@@ -150,28 +150,32 @@ class StatsPage extends ConsumerWidget {
           )) {
             weightByPet.putIfAbsent(e.pet.name, () => []).add(e);
           }
-          String? weightPet;
-          var weightBest = 0;
-          weightByPet.forEach((name, list) {
-            if (list.length > weightBest) {
-              weightBest = list.length;
-              weightPet = name;
+          final weightSeries = <({String name, List<FlSpot> spots})>[];
+          for (final entry in weightByPet.entries) {
+            final events = [...entry.value]
+              ..sort(
+                (a, b) => a.event.occurredAt.compareTo(b.event.occurredAt),
+              );
+            final spots = <FlSpot>[];
+            for (final e in events) {
+              try {
+                final map =
+                    jsonDecode(e.event.payloadJson) as Map<String, dynamic>;
+                final v = map['value'];
+                final num? n = v is num ? v : num.tryParse('$v');
+                if (n == null) continue;
+                final x = _day(e.event.occurredAt)
+                    .difference(from)
+                    .inDays
+                    .toDouble();
+                spots.add(FlSpot(x, n.toDouble()));
+              } catch (_) {}
             }
-          });
-          final weightEvents = [...?weightByPet[weightPet]]
-            ..sort((a, b) => a.event.occurredAt.compareTo(b.event.occurredAt));
-          final weightSpots = <FlSpot>[];
-          for (var i = 0; i < weightEvents.length; i++) {
-            final raw = weightEvents[i].event.payloadJson;
-            try {
-              final map = jsonDecode(raw) as Map<String, dynamic>;
-              final v = map['value'];
-              final num? n = v is num ? v : num.tryParse('$v');
-              if (n != null) {
-                weightSpots.add(FlSpot(i.toDouble(), n.toDouble()));
-              }
-            } catch (_) {}
+            if (spots.length >= 2) {
+              weightSeries.add((name: entry.key, spots: spots));
+            }
           }
+          weightSeries.sort((a, b) => a.name.compareTo(b.name));
 
           final expensesInRange = expenses.where((e) {
             final d = _day(e.expense.occurredAt);
@@ -264,8 +268,9 @@ class StatsPage extends ConsumerWidget {
                         speciesList: speciesList,
                         ageBucketItems: ageBucketItems,
                         ageRoster: ageRoster,
-                        weightPet: weightPet,
-                        weightSpots: weightSpots,
+                        weightSeries: weightSeries,
+                        rangeDays: range.days,
+                        rangeFrom: from,
                         expenseTotal: expenseTotal,
                         expenseDailyList: expenseDailyList,
                         expenseCatList: expenseCatList,
@@ -292,8 +297,9 @@ class StatsPage extends ConsumerWidget {
     required List<({String name, int count})> speciesList,
     required List<({String name, int count})> ageBucketItems,
     required List<({Pet pet, String ageLabel, int? months})> ageRoster,
-    required String? weightPet,
-    required List<FlSpot> weightSpots,
+    required List<({String name, List<FlSpot> spots})> weightSeries,
+    required int rangeDays,
+    required DateTime rangeFrom,
     required double expenseTotal,
     required List<MapEntry<DateTime, double>> expenseDailyList,
     required List<({String name, double amount})> expenseCatList,
@@ -371,18 +377,19 @@ class StatsPage extends ConsumerWidget {
           StatsChartId.weight,
           SectionBlock(
             title: '体重走势',
-            englishTitle: weightPet == null
-                ? 'Weight · Line'
-                : 'Weight · $weightPet · Line',
-            child: SizedBox(
-              height: 200,
-              child: weightSpots.length < 2
-                  ? _EmptyChartHint(
-                      colors: colors,
-                      message: '区间内至少需要 2 条体重记录',
-                    )
-                  : _WeightLineChart(spots: weightSpots),
-            ),
+            englishTitle: weightSeries.isEmpty
+                ? 'Weight · Multi-Line'
+                : 'Weight · ${weightSeries.length} pets · Line',
+            child: weightSeries.isEmpty
+                ? _EmptyChartHint(
+                    colors: colors,
+                    message: '区间内至少一只宠物需要 2 条体重记录',
+                  )
+                : _WeightMultiLineChart(
+                    series: weightSeries,
+                    rangeDays: rangeDays,
+                    rangeFrom: rangeFrom,
+                  ),
           ),
         );
       case StatsCategory.ledger:
@@ -1054,71 +1061,174 @@ class _AgeRoster extends StatelessWidget {
   }
 }
 
-class _WeightLineChart extends StatelessWidget {
-  const _WeightLineChart({required this.spots});
+class _WeightMultiLineChart extends StatelessWidget {
+  const _WeightMultiLineChart({
+    required this.series,
+    required this.rangeDays,
+    required this.rangeFrom,
+  });
 
-  final List<FlSpot> spots;
+  final List<({String name, List<FlSpot> spots})> series;
+  final int rangeDays;
+  final DateTime rangeFrom;
+
+  static const _palette = [
+    Color(0xFF2F5D50),
+    Color(0xFFA33B2B),
+    Color(0xFFB07D2A),
+    Color(0xFF4A8A78),
+    Color(0xFF3D5A80),
+    Color(0xFF7A736C),
+    Color(0xFF6B4F71),
+    Color(0xFF4A6741),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final ys = spots.map((s) => s.y);
-    final minY = ys.reduce(math.min);
-    final maxY = ys.reduce(math.max);
+    final allY = [
+      for (final s in series)
+        for (final p in s.spots) p.y,
+    ];
+    final minY = allY.reduce(math.min);
+    final maxY = allY.reduce(math.max);
     final pad = math.max(1.0, (maxY - minY) * 0.15);
+    final maxX = math.max(1, rangeDays - 1).toDouble();
+    final xStep = rangeDays <= 7 ? 1 : (rangeDays / 5).ceil();
 
-    return LineChart(
-      LineChartData(
-        minY: minY - pad,
-        maxY: maxY + pad,
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: colors.borderRule.withValues(alpha: 0.6),
-            strokeWidth: 1,
-          ),
-        ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border(
-            bottom: BorderSide(color: colors.borderRule),
-            left: BorderSide(color: colors.borderRule),
-          ),
-        ),
-        titlesData: FlTitlesData(
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 40,
-              getTitlesWidget: (v, _) => Text(
-                v.toStringAsFixed(v >= 100 ? 0 : 1),
-                style: TextStyle(fontSize: 10, color: colors.textMuted),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 200,
+          child: LineChart(
+            LineChartData(
+              minX: 0,
+              maxX: maxX,
+              minY: minY - pad,
+              maxY: maxY + pad,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: colors.borderRule.withValues(alpha: 0.6),
+                  strokeWidth: 1,
+                ),
               ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  bottom: BorderSide(color: colors.borderRule),
+                  left: BorderSide(color: colors.borderRule),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 40,
+                    getTitlesWidget: (v, _) => Text(
+                      v.toStringAsFixed(v >= 100 ? 0 : 1),
+                      style: TextStyle(fontSize: 10, color: colors.textMuted),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 22,
+                    interval: 1,
+                    getTitlesWidget: (v, _) {
+                      final i = v.round();
+                      if (i < 0 || i >= rangeDays) {
+                        return const SizedBox.shrink();
+                      }
+                      if (i % xStep != 0 && i != rangeDays - 1) {
+                        return const SizedBox.shrink();
+                      }
+                      final day = rangeFrom.add(Duration(days: i));
+                      return Text(
+                        DateFormat('M/d').format(day),
+                        style: TextStyle(fontSize: 10, color: colors.textMuted),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipItems: (touched) => [
+                    for (final t in touched)
+                      LineTooltipItem(
+                        '${series[t.barIndex].name}\n'
+                        '${DateFormat('M/d').format(rangeFrom.add(Duration(days: t.x.round())))}\n'
+                        '${t.y.toStringAsFixed(t.y >= 100 ? 0 : 1)}',
+                        TextStyle(
+                          color: colors.textOnHeader,
+                          fontSize: 11,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              lineBarsData: [
+                for (var i = 0; i < series.length; i++)
+                  LineChartBarData(
+                    spots: series[i].spots,
+                    isCurved: true,
+                    curveSmoothness: 0.25,
+                    color: _palette[i % _palette.length],
+                    barWidth: 2.2,
+                    isStrokeCapRound: true,
+                    dotData: FlDotData(
+                      show: series[i].spots.length <= 12,
+                      getDotPainter: (spot, percent, bar, index) =>
+                          FlDotCirclePainter(
+                        radius: 2.5,
+                        color: _palette[i % _palette.length],
+                        strokeWidth: 1,
+                        strokeColor: colors.surface,
+                      ),
+                    ),
+                    belowBarData: BarAreaData(show: false),
+                  ),
+              ],
             ),
           ),
         ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            color: colors.accentSeal,
-            barWidth: 2.5,
-            dotData: const FlDotData(show: true),
-            belowBarData: BarAreaData(
-              show: true,
-              color: colors.accentSeal.withValues(alpha: 0.12),
-            ),
-          ),
-        ],
-      ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < series.length; i++)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    color: _palette[i % _palette.length],
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    series[i].name,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
