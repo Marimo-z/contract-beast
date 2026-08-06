@@ -21,6 +21,7 @@ import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
 import 'theme_controller.dart';
+import 'tip_support_card.dart';
 
 final weightUnitProvider = StreamProvider<String>((ref) {
   return ref
@@ -399,6 +400,8 @@ class SettingsPage extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
+                      const TipSupportCard(),
+                      const SizedBox(height: 10),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
@@ -446,7 +449,7 @@ class SettingsPage extends ConsumerWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '开发者  ${AppConstants.developerName}',
+                                    '开发者：${AppConstants.developerName}',
                                     style: GoogleFonts.ibmPlexMono(
                                       fontSize: 12,
                                       color: colors.textPrimary,

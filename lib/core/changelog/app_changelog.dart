@@ -19,6 +19,18 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.5.0',
+      build: '11',
+      date: '2026-08-06',
+      title: '隐私签署 · 关于打赏 · 首页精简',
+      highlights: [
+        '首次进入须签署隐私政策（声明不收集用户数据），之后可在「我的 → 关于」查阅',
+        '关于页新增支付宝轻量打赏，可选金额后跳转付款',
+        '物种选择引导文案简化',
+        '首页去掉「查看全部时间线」按钮（仍可用「全部」进入）',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.4.0',
       build: '10',
       date: '2026-08-06',

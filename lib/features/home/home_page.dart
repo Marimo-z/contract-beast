@@ -190,15 +190,6 @@ class HomePage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 8),
                           ],
-                          if (events.length > 8)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () =>
-                                    context.push('/home/timeline'),
-                                child: const Text('查看全部时间线'),
-                              ),
-                            ),
                         ],
                       );
                     },
