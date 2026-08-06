@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'object_class_stamp.dart';
+import 'pet_avatar.dart';
 
 class ArchiveCardFact {
   const ArchiveCardFact({required this.label, required this.value});
@@ -22,6 +23,7 @@ class ArchiveCard extends StatelessWidget {
     this.breed,
     this.genderCode,
     this.ageLabel,
+    this.avatarPath,
     this.facts = const [],
     this.summaryLines = const [],
     this.onTap,
@@ -42,6 +44,7 @@ class ArchiveCard extends StatelessWidget {
   final String? genderCode;
   /// 年龄行文案；固定占位，缺省显示「未登记」
   final String? ageLabel;
+  final String? avatarPath;
   final List<ArchiveCardFact> facts;
   final List<String> summaryLines;
   final VoidCallback? onTap;
@@ -62,11 +65,19 @@ class ArchiveCard extends StatelessWidget {
 
     // 列表页仍可用 facts/summary；首页用固定四行结构
     final useFixedBody = height != null;
+    final avatarSize = useFixedBody ? 72.0 : 64.0;
 
     final body = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(width: 3, color: colors.accentClass),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: PetAvatar(path: avatarPath, size: avatarSize),
+          ),
+        ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),

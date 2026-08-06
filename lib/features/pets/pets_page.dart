@@ -168,6 +168,7 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       breed: pet.breed,
                       genderCode: pet.gender,
                       ageLabel: age,
+                      avatarPath: pet.avatarPath,
                       facts: [
                         if (pet.adoptedAt != null)
                           ArchiveCardFact(

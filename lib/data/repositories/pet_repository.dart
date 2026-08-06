@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/dicts/app_dicts.dart';
+import '../../services/pet_avatar_storage.dart';
 import '../db/app_database.dart';
 
 class PetRepository {
@@ -33,6 +34,7 @@ class PetRepository {
     DateTime? birthday,
     DateTime? adoptedAt,
     String? note,
+    String? avatarPath,
   }) {
     final now = DateTime.now();
     return _db.into(_db.pets).insert(
@@ -44,6 +46,7 @@ class PetRepository {
             birthday: Value(birthday),
             adoptedAt: Value(adoptedAt),
             note: Value(note),
+            avatarPath: Value(avatarPath),
             createdAt: now,
             updatedAt: now,
           ),
@@ -52,6 +55,15 @@ class PetRepository {
 
   Future<bool> save(Pet pet) {
     return _db.update(_db.pets).replace(pet.copyWith(updatedAt: DateTime.now()));
+  }
+
+  Future<void> setAvatarPath(int id, String? avatarPath) async {
+    await (_db.update(_db.pets)..where((t) => t.id.equals(id))).write(
+      PetsCompanion(
+        avatarPath: Value(avatarPath),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<void> setStatus(int id, String status) async {
@@ -67,14 +79,16 @@ class PetRepository {
 
   Future<void> markDead(int id) => setStatus(id, PetStatusDict.dead);
 
-  /// 硬删除宠物及其事件、待办（不可恢复）
+  /// 硬删除宠物及其事件、待办、头像文件（不可恢复）
   Future<void> delete(int id) async {
+    final pet = await getById(id);
     await _db.transaction(() async {
       await (_db.delete(_db.expenses)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.reminders)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.events)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.pets)..where((t) => t.id.equals(id))).go();
     });
+    await PetAvatarStorage.deleteIfExists(pet?.avatarPath);
   }
 
   Future<Pet?> latestUsed() async {

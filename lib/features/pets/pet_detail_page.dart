@@ -16,6 +16,7 @@ import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/object_class_stamp.dart';
+import '../../shared/widgets/pet_avatar.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
@@ -118,6 +119,37 @@ class PetDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 child: Column(
                   children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PetAvatar(path: pet.avatarPath, size: 88),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pet.name,
+                                style: GoogleFonts.libreBaskerville(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                classLine,
+                                style: TextStyle(
+                                  color: colors.textMuted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
                     SectionBlock(
                       title: '近期状态',
                       englishTitle: 'Recent Status',

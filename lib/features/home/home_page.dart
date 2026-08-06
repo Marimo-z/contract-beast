@@ -115,7 +115,7 @@ class HomePage extends ConsumerWidget {
                           itemBuilder: (context, index) {
                             final pet = pets[index];
                             return ArchiveCard(
-                              width: 220,
+                              width: 260,
                               height: ArchiveCard.homeHeight,
                               code: formatPetCode(pet.id),
                               name: pet.name,
@@ -126,6 +126,7 @@ class HomePage extends ConsumerWidget {
                               breed: pet.breed,
                               genderCode: pet.gender,
                               ageLabel: _homeAgeLabel(pet),
+                              avatarPath: pet.avatarPath,
                               onTap: () => context.go('/pets/${pet.id}'),
                             );
                           },

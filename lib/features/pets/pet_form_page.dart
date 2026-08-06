@@ -1,13 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/pet_avatar.dart';
 import '../settings/species_page.dart';
 
 class PetFormPage extends ConsumerStatefulWidget {
@@ -34,6 +40,12 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   bool _loading = false;
   bool _loaded = false;
 
+  /// 已保存的相对路径
+  String? _avatarPath;
+  /// 新选中、尚未写入磁盘的压缩前/后预览字节（已压缩）
+  Uint8List? _pendingAvatarBytes;
+  bool _clearAvatar = false;
+
   bool get isEdit => widget.petId != null;
 
   @override
@@ -59,6 +71,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _birthday = pet.birthday;
       _adoptedAt = pet.adoptedAt;
       _speciesCode = pet.species.isEmpty ? null : pet.species;
+      _avatarPath = pet.avatarPath;
       _loaded = true;
     });
   }
@@ -69,6 +82,38 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     _breedCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAvatar() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.image,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final platformFile = result.files.first;
+    try {
+      final bytes = await platformFile.xFile.readAsBytes();
+      if (bytes.lengthInBytes > PetAvatarStorage.maxSourceBytes) {
+        throw StateError(
+          '图片过大（>${PetAvatarStorage.maxSourceBytes ~/ (1024 * 1024)}MB）',
+        );
+      }
+      final compressed = PetAvatarStorage.compressBytes(bytes);
+      if (!mounted) return;
+      setState(() {
+        _pendingAvatarBytes = compressed;
+        _clearAvatar = false;
+      });
+    } catch (e) {
+      if (mounted) showAppSnack(context, '$e');
+    }
+  }
+
+  void _removeAvatar() {
+    setState(() {
+      _pendingAvatarBytes = null;
+      _clearAvatar = true;
+      _avatarPath = null;
+    });
   }
 
   Future<void> _save(List<SpeciesRow> species) async {
@@ -82,6 +127,17 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     try {
       final repo = ref.read(petRepositoryProvider);
       if (isEdit && _editing != null) {
+        var path = _editing!.avatarPath;
+        if (_clearAvatar) {
+          await PetAvatarStorage.deleteIfExists(path);
+          path = null;
+        } else if (_pendingAvatarBytes != null) {
+          await PetAvatarStorage.deleteIfExists(path);
+          path = await PetAvatarStorage.saveCompressed(
+            petId: _editing!.id,
+            sourceBytes: _pendingAvatarBytes!,
+          );
+        }
         await repo.save(
           _editing!.copyWith(
             name: _nameCtrl.text.trim(),
@@ -96,6 +152,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
             note: Value(
               _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             ),
+            avatarPath: Value(path),
           ),
         );
         if (mounted) {
@@ -112,6 +169,13 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
           adoptedAt: _adoptedAt,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         );
+        if (_pendingAvatarBytes != null) {
+          final path = await PetAvatarStorage.saveCompressed(
+            petId: id,
+            sourceBytes: _pendingAvatarBytes!,
+          );
+          await repo.setAvatarPath(id, path);
+        }
         if (mounted) {
           showAppSnack(context, '档案已建立');
           context.go('/pets/$id');
@@ -144,6 +208,59 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     });
   }
 
+  Widget _avatarPreview() {
+    final colors = context.appColors;
+    Widget face;
+    if (_pendingAvatarBytes != null) {
+      face = Image.memory(
+        _pendingAvatarBytes!,
+        width: 96,
+        height: 96,
+        fit: BoxFit.cover,
+      );
+    } else if (!_clearAvatar && _avatarPath != null) {
+      face = PetAvatar(path: _avatarPath, size: 96);
+    } else {
+      face = const PetAvatar(size: 96);
+    }
+
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.borderRule),
+            ),
+            child: face,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            OutlinedButton(
+              onPressed: _pickAvatar,
+              child: const Text('选择照片'),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: (_pendingAvatarBytes != null ||
+                      (!_clearAvatar && _avatarPath != null))
+                  ? _removeAvatar
+                  : null,
+              child: const Text('使用默认'),
+            ),
+          ],
+        ),
+        Text(
+          '限 ${PetAvatarStorage.maxSourceBytes ~/ (1024 * 1024)}MB 内，保存时自动压缩',
+          style: TextStyle(fontSize: 11, color: colors.textMuted),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final speciesAsync = ref.watch(speciesVisibleProvider);
@@ -166,7 +283,6 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
               error: (e, _) => Center(child: Text('$e')),
               data: (visible) {
                 final all = allSpeciesAsync.valueOrNull ?? visible;
-                // 隐藏物种若已绑定当前档案，编辑时仍要出现在选项里
                 final species = [
                   ...visible,
                   if (_speciesCode != null &&
@@ -183,6 +299,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                     children: [
+                      _avatarPreview(),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _nameCtrl,
                         decoration: const InputDecoration(labelText: '昵称 *'),
@@ -290,7 +408,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                 ? null
                 : () {
                     final species =
-                        ref.read(speciesVisibleProvider).valueOrNull ?? const [];
+                        ref.read(speciesVisibleProvider).valueOrNull ??
+                            const [];
                     _save(species);
                   },
             child: Text(_loading ? '保存中…' : '保存档案'),
