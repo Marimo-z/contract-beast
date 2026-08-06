@@ -4,6 +4,10 @@ abstract final class AppConstants {
   static const appVersion = '1.3.0';
   static const appBuild = '8';
 
+  /// 开发者署名与主页
+  static const developerName = 'Marimo';
+  static const developerGitHubUrl = 'https://github.com/Marimo-z';
+
   static const settingThemeMode = 'theme_mode';
   static const settingWeightUnit = 'weight_unit';
   static const settingDateFormat = 'date_format';

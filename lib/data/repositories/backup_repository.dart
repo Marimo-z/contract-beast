@@ -60,17 +60,19 @@ class BackupRepository {
   }
 
   /// 导出为 zip：`data.json` + `media/**`（宠物头像与物种默认图）
+  /// 写入临时目录，便于分享后由系统清理，避免污染档案目录。
   Future<File> exportToFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final docs = await getApplicationDocumentsDirectory();
+    final temp = await getTemporaryDirectory();
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final file = File(p.join(dir.path, 'contract_beast_backup_$stamp.zip'));
+    final file = File(p.join(temp.path, 'contract_beast_backup_$stamp.zip'));
 
     final json = const JsonEncoder.withIndent('  ').convert(await exportMap());
     final jsonBytes = utf8.encode(json);
     final archive = Archive();
     archive.addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes));
 
-    final mediaRoot = Directory(p.join(dir.path, 'media'));
+    final mediaRoot = Directory(p.join(docs.path, 'media'));
     if (await mediaRoot.exists()) {
       await for (final entity in mediaRoot.list(
         recursive: true,
@@ -84,7 +86,7 @@ class BackupRepository {
           continue;
         }
         final rel = p
-            .relative(entity.path, from: dir.path)
+            .relative(entity.path, from: docs.path)
             .replaceAll('\\', '/');
         final bytes = await entity.readAsBytes();
         archive.addFile(ArchiveFile(rel, bytes.length, bytes));

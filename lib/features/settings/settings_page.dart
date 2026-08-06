@@ -3,16 +3,20 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/changelog/app_changelog.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/repositories/providers.dart';
+import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
@@ -82,6 +86,9 @@ class SettingsPage extends ConsumerWidget {
       final summary = await ref
           .read(backupRepositoryProvider)
           .importFromFile(File(path));
+      PetAvatarStorage.invalidateCache();
+      imageCache.clear();
+      imageCache.clearLiveImages();
       if (context.mounted) {
         showAppSnack(
           context,
@@ -99,7 +106,7 @@ class SettingsPage extends ConsumerWidget {
     final confirmed = await showAppConfirm(
       context,
       title: '清除缓存',
-      message: '会清理临时文件与图片缓存，不会动你的档案、事件和备份偏好。',
+      message: '会清理临时文件、图片缓存，以及本机残留的备份 zip；不会动你的档案、事件和偏好设置。',
       confirmLabel: '清除',
     );
     if (!confirmed) return;
@@ -107,6 +114,7 @@ class SettingsPage extends ConsumerWidget {
     try {
       imageCache.clear();
       imageCache.clearLiveImages();
+      PetAvatarStorage.invalidateCache();
 
       Future<void> wipeDir(Directory dir) async {
         if (!await dir.exists()) return;
@@ -122,6 +130,21 @@ class SettingsPage extends ConsumerWidget {
         await wipeDir(await getApplicationCacheDirectory());
       } catch (_) {}
 
+      // 旧版导出曾写入文档目录的备份 zip，顺手清掉
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        await for (final entity in docs.list(followLinks: false)) {
+          if (entity is! File) continue;
+          final name = p.basename(entity.path);
+          if (name.startsWith('contract_beast_backup_') &&
+              name.toLowerCase().endsWith('.zip')) {
+            try {
+              await entity.delete();
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
       if (context.mounted) {
         showAppSnack(context, '缓存已清理');
       }
@@ -129,6 +152,14 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         showAppSnack(context, '清理失败：$e');
       }
+    }
+  }
+
+  Future<void> _openDeveloperGitHub(BuildContext context) async {
+    final uri = Uri.parse(AppConstants.developerGitHubUrl);
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      showAppSnack(context, '打不开链接，请稍后再试');
     }
   }
 
@@ -300,7 +331,7 @@ class SettingsPage extends ConsumerWidget {
                   child: _SettingsPanel(
                     children: [
                       _NavTile(
-                        icon: Icons.pets_outlined,
+                        icon: Icons.category_outlined,
                         title: '物种管理',
                         subtitle: '物种，以及绑定的自定义事件类型',
                         onTap: () => context.push('/settings/species'),
@@ -320,7 +351,7 @@ class SettingsPage extends ConsumerWidget {
                       _NavTile(
                         icon: Icons.cleaning_services_outlined,
                         title: '清除缓存',
-                        subtitle: '临时文件与图片缓存，不动档案数据',
+                        subtitle: '临时文件、图片缓存与残留备份包',
                         onTap: () => _clearCache(context),
                         showDivider: false,
                       ),
@@ -373,7 +404,7 @@ class SettingsPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '给毛孩子、鳞孩子、壳孩子准备的小本本',
+                          '收容站本地封印匣 · 档案官专属终端',
                           style: TextStyle(
                             color: colors.accentClass,
                             fontSize: 13,
@@ -382,10 +413,10 @@ class SettingsPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          '喂了啥、多重了、该消毒了……随手记一笔就行。\n'
-                          '数据全在你手机里：不登录、不上云、不偷看。\n'
-                          '没有会员，没有广告，只有一份会慢慢变厚的档案。\n'
-                          '养啥都行——只要你愿意给它建档。',
+                          '喂食、蜕皮、体重异变、消毒日程——凡与收容对象相关的痕迹，皆可录入本匣。\n'
+                          '数据永驻你的终端：不登录、不上云、不旁观。\n'
+                          '无会员，无广告，只有一份会越写越厚的契约档案。\n'
+                          '毛、鳞、壳、甲——只要你愿与它缔结契约，皆可建档。',
                           style: TextStyle(
                             color: colors.textMuted,
                             height: 1.55,
@@ -395,6 +426,57 @@ class SettingsPage extends ConsumerWidget {
                         const SizedBox(height: 14),
                         Divider(height: 1, color: colors.borderRule),
                         const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '开发者  ${AppConstants.developerName}',
+                                style: GoogleFonts.ibmPlexMono(
+                                  fontSize: 12,
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => _openDeveloperGitHub(context),
+                                borderRadius: BorderRadius.circular(4),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 6,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SvgPicture.asset(
+                                        'assets/branding/github.svg',
+                                        width: 18,
+                                        height: 18,
+                                        colorFilter: ColorFilter.mode(
+                                          colors.textPrimary,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'GitHub',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colors.accentClass,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           'v${AppConstants.appVersion}  ·  build ${AppConstants.appBuild}',
                           style: GoogleFonts.ibmPlexMono(
