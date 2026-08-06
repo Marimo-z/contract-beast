@@ -14,6 +14,7 @@ import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
+import '../../shared/widgets/section_block.dart';
 
 final speciesByCodeProvider =
     StreamProvider.family<SpeciesRow?, String>((ref, code) {
@@ -200,7 +201,9 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
         speciesCode: row.code,
         sourceBytes: bytes,
       );
-      await ref.read(speciesRepositoryProvider).setDefaultAvatarPath(row.id, path);
+      await ref
+          .read(speciesRepositoryProvider)
+          .setDefaultAvatarPath(row.id, path);
     } catch (e) {
       if (mounted) showAppSnack(context, '$e');
     }
@@ -208,7 +211,9 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
 
   Future<void> _clearDefaultAvatar(SpeciesRow row) async {
     await PetAvatarStorage.deleteIfExists(row.defaultAvatarPath);
-    await ref.read(speciesRepositoryProvider).setDefaultAvatarPath(row.id, null);
+    await ref
+        .read(speciesRepositoryProvider)
+        .setDefaultAvatarPath(row.id, null);
   }
 
   Future<void> _setStyle(SpeciesRow row, {String? iconId, String? bgId}) async {
@@ -238,6 +243,9 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
           );
         }
 
+        final types = typesAsync.valueOrNull ?? const <EventType>[];
+        final typesLoading = typesAsync.isLoading && typesAsync.valueOrNull == null;
+
         return Scaffold(
           body: Column(
             children: [
@@ -250,188 +258,246 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                   onPressed: _addType,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _renameSpecies(species),
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('重命名'),
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    // 1. 默认头像
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      sliver: SliverToBoxAdapter(
+                        child: SectionBlock(
+                          title: '默认头像',
+                          englishTitle: 'Default Avatar',
+                          child: AvatarStylePicker(
+                            iconId: species.avatarIconId ??
+                                (AvatarCatalog.hasIcon(species.code)
+                                    ? species.code
+                                    : AvatarCatalog.warningIconId),
+                            bgId: species.avatarBgId ??
+                                AvatarCatalog.defaultBgId,
+                            asPetOverride: false,
+                            speciesCode: species.code,
+                            speciesDefaultPath: species.defaultAvatarPath,
+                            previewSize: 96,
+                            actions: [
+                              avatarActionButton(
+                                label: '选择照片',
+                                onPressed: () =>
+                                    _pickDefaultAvatar(species),
+                              ),
+                              avatarActionButton(
+                                label: '清除照片',
+                                onPressed: species.defaultAvatarPath != null
+                                    ? () => _clearDefaultAvatar(species)
+                                    : null,
+                              ),
+                            ],
+                            onIconChanged: (id) =>
+                                _setStyle(species, iconId: id),
+                            onBgChanged: (id) =>
+                                _setStyle(species, bgId: id),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _toggleHidden(species),
-                            icon: Icon(
-                              species.isHidden
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              size: 18,
-                            ),
-                            label: Text(species.isHidden ? '显示' : '隐藏'),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _deleteSpecies(species),
-                        icon: Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: colors.accentSeal,
+                    // 2. 自定义事件类型（随页面滚动，自然占高）
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: _SectionTitle(
+                          title: '自定义事件类型',
+                          englishTitle: 'Event Types',
                         ),
-                        label: Text(
-                          '删除物种',
-                          style: TextStyle(color: colors.accentSeal),
+                      ),
+                    ),
+                    if (typesLoading)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      )
+                    else if (types.isEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        sliver: SliverToBoxAdapter(
+                          child: EmptyDossier(
+                            message: '该物种暂无自定义事件类型。',
+                            actionLabel: '新增类型',
+                            onAction: _addType,
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        sliver: SliverReorderableList(
+                          itemCount: types.length,
+                          onReorder: (oldIndex, newIndex) async {
+                            final list = [...types];
+                            if (newIndex > oldIndex) newIndex -= 1;
+                            final item = list.removeAt(oldIndex);
+                            list.insert(newIndex, item);
+                            await ref
+                                .read(eventRepositoryProvider)
+                                .reorderCustomTypes(
+                                  list.map((e) => e.id).toList(),
+                                );
+                          },
+                          itemBuilder: (context, index) {
+                            final type = types[index];
+                            return Padding(
+                              key: ValueKey(type.id),
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Material(
+                                color: colors.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                  side: BorderSide(color: colors.borderRule),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: ListTile(
+                                  leading: ReorderableDragStartListener(
+                                    index: index,
+                                    child: Icon(
+                                      Icons.drag_handle,
+                                      color: colors.textMuted,
+                                    ),
+                                  ),
+                                  title: Text(type.name),
+                                  trailing: Wrap(
+                                    spacing: 4,
+                                    children: [
+                                      IconButton(
+                                        onPressed: () => _renameType(type),
+                                        icon: const Icon(Icons.edit_outlined),
+                                      ),
+                                      IconButton(
+                                        onPressed: () => _deleteType(type),
+                                        icon: Icon(
+                                          Icons.delete_outline,
+                                          color: colors.accentSeal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    // 3. 物种操作放底部
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                      sliver: SliverToBoxAdapter(
+                        child: SectionBlock(
+                          title: '物种管理',
+                          englishTitle: 'Manage',
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _renameSpecies(species),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                      ),
+                                      label: const Text('重命名'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _toggleHidden(species),
+                                      icon: Icon(
+                                        species.isHidden
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        species.isHidden ? '显示' : '隐藏',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _deleteSpecies(species),
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                    color: colors.accentSeal,
+                                  ),
+                                  label: Text(
+                                    '删除物种',
+                                    style: TextStyle(
+                                      color: colors.accentSeal,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: AvatarStylePicker(
-                  iconId: species.avatarIconId ??
-                      (AvatarCatalog.hasIcon(species.code)
-                          ? species.code
-                          : AvatarCatalog.warningIconId),
-                  bgId: species.avatarBgId ?? AvatarCatalog.defaultBgId,
-                  asPetOverride: false,
-                  speciesCode: species.code,
-                  speciesDefaultPath: species.defaultAvatarPath,
-                  previewSize: 96,
-                  actions: [
-                    avatarActionButton(
-                      label: '相册图',
-                      onPressed: () => _pickDefaultAvatar(species),
-                    ),
-                    avatarActionButton(
-                      label: '清除相册',
-                      onPressed: species.defaultAvatarPath != null
-                          ? () => _clearDefaultAvatar(species)
-                          : null,
-                    ),
-                  ],
-                  onIconChanged: (id) => _setStyle(species, iconId: id),
-                  onBgChanged: (id) => _setStyle(species, bgId: id),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '自定义事件类型（长按拖动排序）',
-                    style: TextStyle(
-                      color: colors.textMuted,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: typesAsync.when(
-                  data: (types) {
-                    if (types.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: EmptyDossier(
-                          message: '该物种暂无自定义事件类型。',
-                          actionLabel: '新增类型',
-                          onAction: _addType,
-                        ),
-                      );
-                    }
-                    return ReorderableListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      itemCount: types.length,
-                      onReorderItem: (oldIndex, newIndex) async {
-                        final list = [...types];
-                        final item = list.removeAt(oldIndex);
-                        list.insert(newIndex, item);
-                        await ref
-                            .read(eventRepositoryProvider)
-                            .reorderCustomTypes(list.map((e) => e.id).toList());
-                      },
-                      proxyDecorator: (child, index, animation) {
-                        return AnimatedBuilder(
-                          animation: animation,
-                          builder: (context, child) {
-                            final t =
-                                Curves.easeInOut.transform(animation.value);
-                            return Material(
-                              elevation: 4 * t,
-                              color: Colors.transparent,
-                              shadowColor:
-                                  colors.header.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(4),
-                              child: child,
-                            );
-                          },
-                          child: child,
-                        );
-                      },
-                      itemBuilder: (context, index) {
-                        final type = types[index];
-                        return Padding(
-                          key: ValueKey(type.id),
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Material(
-                            color: colors.surface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                              side: BorderSide(color: colors.borderRule),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.drag_handle,
-                                color: colors.textMuted,
-                              ),
-                              title: Text(type.name),
-                              trailing: Wrap(
-                                spacing: 4,
-                                children: [
-                                  IconButton(
-                                    tooltip: '重命名',
-                                    onPressed: () => _renameType(type),
-                                    icon: const Icon(Icons.edit_outlined),
-                                  ),
-                                  IconButton(
-                                    tooltip: '删除',
-                                    onPressed: () => _deleteType(type),
-                                    icon: Icon(
-                                      Icons.delete_outline,
-                                      color: colors.accentSeal,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Center(child: Text('$e')),
-                ),
-              ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.englishTitle});
+
+  final String title;
+  final String? englishTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: colors.textPrimary,
+            ),
+          ),
+          if (englishTitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              englishTitle!,
+              style: TextStyle(
+                fontSize: 10,
+                letterSpacing: 1,
+                color: colors.textMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Container(height: 1, color: colors.borderRule),
+        ],
+      ),
     );
   }
 }
