@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_style.dart';
 import 'object_class_stamp.dart';
 import 'pet_avatar.dart';
 
@@ -23,13 +24,7 @@ class ArchiveCard extends StatelessWidget {
     this.breed,
     this.genderCode,
     this.ageLabel,
-    this.avatarPath,
-    this.speciesCode,
-    this.speciesDefaultPath,
-    this.iconId,
-    this.bgId,
-    this.speciesIconId,
-    this.speciesBgId,
+    this.avatar = const AvatarStyle(),
     this.facts = const [],
     this.summaryLines = const [],
     this.onTap,
@@ -55,13 +50,7 @@ class ArchiveCard extends StatelessWidget {
   final String? genderCode;
   /// 年龄行文案；固定占位，缺省显示「未登记」
   final String? ageLabel;
-  final String? avatarPath;
-  final String? speciesCode;
-  final String? speciesDefaultPath;
-  final String? iconId;
-  final String? bgId;
-  final String? speciesIconId;
-  final String? speciesBgId;
+  final AvatarStyle avatar;
   final List<ArchiveCardFact> facts;
   final List<String> summaryLines;
   final VoidCallback? onTap;
@@ -87,13 +76,7 @@ class ArchiveCard extends StatelessWidget {
             genderCode: genderCode,
             speciesBreed: speciesBreed,
             ageText: ageText,
-            avatarPath: avatarPath,
-            speciesCode: speciesCode,
-            speciesDefaultPath: speciesDefaultPath,
-            iconId: iconId,
-            bgId: bgId,
-            speciesIconId: speciesIconId,
-            speciesBgId: speciesBgId,
+            avatar: avatar,
           )
         : _ListCardBody(
             code: code,
@@ -101,13 +84,7 @@ class ArchiveCard extends StatelessWidget {
             genderCode: genderCode,
             speciesBreed: speciesBreed,
             ageText: ageLabel,
-            avatarPath: avatarPath,
-            speciesCode: speciesCode,
-            speciesDefaultPath: speciesDefaultPath,
-            iconId: iconId,
-            bgId: bgId,
-            speciesIconId: speciesIconId,
-            speciesBgId: speciesBgId,
+            avatar: avatar,
             statusLabel: statusLabel,
             statusTone: statusTone,
             facts: facts,
@@ -149,13 +126,7 @@ class _HomeCardBody extends StatelessWidget {
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
-    required this.avatarPath,
-    required this.speciesCode,
-    required this.speciesDefaultPath,
-    required this.iconId,
-    required this.bgId,
-    required this.speciesIconId,
-    required this.speciesBgId,
+    required this.avatar,
   });
 
   final String code;
@@ -163,13 +134,7 @@ class _HomeCardBody extends StatelessWidget {
   final String? genderCode;
   final String speciesBreed;
   final String ageText;
-  final String? avatarPath;
-  final String? speciesCode;
-  final String? speciesDefaultPath;
-  final String? iconId;
-  final String? bgId;
-  final String? speciesIconId;
-  final String? speciesBgId;
+  final AvatarStyle avatar;
 
   @override
   Widget build(BuildContext context) {
@@ -179,13 +144,7 @@ class _HomeCardBody extends StatelessWidget {
       child: Row(
         children: [
           PetAvatar(
-            path: avatarPath,
-            speciesCode: speciesCode,
-            speciesDefaultPath: speciesDefaultPath,
-            iconId: iconId,
-            bgId: bgId,
-            speciesIconId: speciesIconId,
-            speciesBgId: speciesBgId,
+            style: avatar,
             size: ArchiveCard.homeAvatar,
           ),
           const SizedBox(width: 10),
@@ -278,13 +237,7 @@ class _ListCardBody extends StatelessWidget {
     required this.genderCode,
     required this.speciesBreed,
     required this.ageText,
-    required this.avatarPath,
-    required this.speciesCode,
-    required this.speciesDefaultPath,
-    required this.iconId,
-    required this.bgId,
-    required this.speciesIconId,
-    required this.speciesBgId,
+    required this.avatar,
     required this.statusLabel,
     required this.statusTone,
     required this.facts,
@@ -296,13 +249,7 @@ class _ListCardBody extends StatelessWidget {
   final String? genderCode;
   final String speciesBreed;
   final String? ageText;
-  final String? avatarPath;
-  final String? speciesCode;
-  final String? speciesDefaultPath;
-  final String? iconId;
-  final String? bgId;
-  final String? speciesIconId;
-  final String? speciesBgId;
+  final AvatarStyle avatar;
   final String statusLabel;
   final StampTone statusTone;
   final List<ArchiveCardFact> facts;
@@ -328,13 +275,7 @@ class _ListCardBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               PetAvatar(
-                path: avatarPath,
-                speciesCode: speciesCode,
-                speciesDefaultPath: speciesDefaultPath,
-                iconId: iconId,
-                bgId: bgId,
-                speciesIconId: speciesIconId,
-                speciesBgId: speciesBgId,
+                style: avatar,
                 size: ArchiveCard.listAvatar,
               ),
               const SizedBox(width: 10),

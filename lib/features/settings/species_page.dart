@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
@@ -134,10 +135,7 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           leading: PetAvatar(
-                            speciesCode: row.code,
-                            speciesDefaultPath: row.defaultAvatarPath,
-                            speciesIconId: row.avatarIconId,
-                            speciesBgId: row.avatarBgId,
+                            style: AvatarStyle.fromSpecies(row),
                             size: 40,
                           ),
                           title: Text(row.name),

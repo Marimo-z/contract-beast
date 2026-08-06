@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
@@ -41,17 +42,9 @@ class HomePage extends ConsumerWidget {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
     };
-    final speciesAvatarMap = {
+    final speciesByCode = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.defaultAvatarPath,
-    };
-    final speciesIconMap = {
-      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.avatarIconId,
-    };
-    final speciesBgMap = {
-      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.avatarBgId,
+        s.code: s,
     };
     final today = DateFormat('yyyy-MM-dd EEEE', 'zh_CN').format(DateTime.now());
     final colors = context.appColors;
@@ -138,13 +131,10 @@ class HomePage extends ConsumerWidget {
                               breed: pet.breed,
                               genderCode: pet.gender,
                               ageLabel: _homeAgeLabel(pet),
-                              avatarPath: pet.avatarPath,
-                              speciesCode: pet.species,
-                              speciesDefaultPath: speciesAvatarMap[pet.species],
-                              iconId: pet.avatarIconId,
-                              bgId: pet.avatarBgId,
-                              speciesIconId: speciesIconMap[pet.species],
-                              speciesBgId: speciesBgMap[pet.species],
+                              avatar: AvatarStyle.fromPet(
+                                pet,
+                                speciesByCode[pet.species],
+                              ),
                               onTap: () => context.go('/pets/${pet.id}'),
                             );
                           },

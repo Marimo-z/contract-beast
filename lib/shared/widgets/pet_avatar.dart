@@ -4,35 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/avatar/avatar_catalog.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../services/pet_avatar_storage.dart';
 import 'avatar_mark.dart';
 
-/// 档案头像：照片 → 宠物图标搭配 → 物种照片 → 物种图标搭配 → 警戒
+/// 档案头像：内存图 → 照片 → 宠物图标搭配 → 物种照片 → 物种图标搭配 → 警戒
 class PetAvatar extends StatelessWidget {
   const PetAvatar({
     super.key,
-    this.path,
-    this.speciesCode,
-    this.speciesDefaultPath,
-    this.iconId,
-    this.bgId,
-    this.speciesIconId,
-    this.speciesBgId,
+    required this.style,
     this.size = 56,
   });
 
-  final String? path;
-  final String? speciesCode;
-  final String? speciesDefaultPath;
-  final String? iconId;
-  final String? bgId;
-  final String? speciesIconId;
-  final String? speciesBgId;
+  final AvatarStyle style;
   final double size;
-
-  bool get _hasPetMark =>
-      (iconId != null && iconId!.trim().isNotEmpty) ||
-      (bgId != null && bgId!.trim().isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +51,18 @@ class PetAvatar extends StatelessWidget {
   }
 
   Widget _resolveFace(double faceSize) {
-    final petPath = path?.trim();
+    final bytes = style.photoBytes;
+    if (bytes != null && bytes.isNotEmpty) {
+      return Image.memory(
+        bytes,
+        width: faceSize,
+        height: faceSize,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _afterPetPhoto(faceSize),
+      );
+    }
+
+    final petPath = style.photoPath?.trim();
     if (petPath != null && petPath.isNotEmpty) {
       return _FileFace(
         relativePath: petPath,
@@ -78,15 +74,15 @@ class PetAvatar extends StatelessWidget {
   }
 
   Widget _afterPetPhoto(double faceSize) {
-    if (_hasPetMark) {
+    if (style.hasPetMark) {
       return _markFace(
         faceSize,
-        petIconId: iconId,
-        petBgId: bgId,
+        petIconId: style.iconId,
+        petBgId: style.bgId,
       );
     }
 
-    final speciesPath = speciesDefaultPath?.trim();
+    final speciesPath = style.speciesPhotoPath?.trim();
     if (speciesPath != null && speciesPath.isNotEmpty) {
       return _FileFace(
         relativePath: speciesPath,
@@ -105,9 +101,9 @@ class PetAvatar extends StatelessWidget {
     final resolved = AvatarCatalog.resolveMark(
       petIconId: petIconId,
       petBgId: petBgId,
-      speciesIconId: speciesIconId,
-      speciesBgId: speciesBgId,
-      speciesCode: speciesCode,
+      speciesIconId: style.speciesIconId,
+      speciesBgId: style.speciesBgId,
+      speciesCode: style.speciesCode,
     );
     return AvatarMarkFace(
       iconId: resolved.iconId,
@@ -131,10 +127,7 @@ class _FileFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<File?>(
-      future: () async {
-        final file = await PetAvatarStorage.absoluteFile(relativePath);
-        return await file.exists() ? file : null;
-      }(),
+      future: PetAvatarStorage.resolveExisting(relativePath),
       builder: (context, snap) {
         final file = snap.data;
         if (file == null) return fallback;

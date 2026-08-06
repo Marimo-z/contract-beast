@@ -37,13 +37,18 @@ class AvatarBgDef {
   }
 }
 
-/// 本地 SVG 图标库 + 主题配色（网格 6 列凑满）
+/// 本地 SVG 图标库 + 主题配色（网格 6 列）
 abstract final class AvatarCatalog {
   static const defaultBgId = 'parchment';
   static const warningIconId = 'warning';
   static const gridColumns = 6;
 
-  /// 18 个 = 6×3，凑满网格
+  /// 默认折叠展示行数（更多需展开）
+  static const collapsedRows = 3;
+
+  static int get collapsedIconCount => collapsedRows * gridColumns;
+
+  /// 36 个 = 6×6；前 18 个为折叠态，语义与 game-icons 对应
   static const icons = <AvatarIconDef>[
     AvatarIconDef(id: 'cat', label: '猫'),
     AvatarIconDef(id: 'dog', label: '狗'),
@@ -63,6 +68,24 @@ abstract final class AvatarCatalog {
     AvatarIconDef(id: 'hermit_crab', label: '寄居蟹'),
     AvatarIconDef(id: 'paw', label: '爪印'),
     AvatarIconDef(id: warningIconId, label: '警戒'),
+    AvatarIconDef(id: 'fox', label: '狐'),
+    AvatarIconDef(id: 'deer', label: '鹿'),
+    AvatarIconDef(id: 'duck', label: '鸭'),
+    AvatarIconDef(id: 'chicken', label: '鸡'),
+    AvatarIconDef(id: 'owl', label: '猫头鹰'),
+    AvatarIconDef(id: 'parrot', label: '鹦鹉'),
+    AvatarIconDef(id: 'penguin', label: '企鹅'),
+    AvatarIconDef(id: 'dolphin', label: '海豚'),
+    AvatarIconDef(id: 'octopus', label: '章鱼'),
+    AvatarIconDef(id: 'bee', label: '蜂'),
+    AvatarIconDef(id: 'butterfly', label: '蝶'),
+    AvatarIconDef(id: 'snail', label: '蜗牛'),
+    AvatarIconDef(id: 'cow', label: '牛'),
+    AvatarIconDef(id: 'horse', label: '马'),
+    AvatarIconDef(id: 'goat', label: '羊'),
+    AvatarIconDef(id: 'sheep', label: '绵羊'),
+    AvatarIconDef(id: 'panda', label: '熊猫'),
+    AvatarIconDef(id: 'koala', label: '考拉'),
   ];
 
   /// 6 个 = 1×6，与图标列宽对齐
@@ -150,6 +173,11 @@ abstract final class AvatarCatalog {
 
   static String? normalizeIconId(String? id) =>
       hasIcon(id) ? id : null;
+
+  static int iconIndex(String? id) {
+    if (id == null) return -1;
+    return icons.indexWhere((i) => i.id == id);
+  }
 
   static ({String iconId, String bgId}) resolveMark({
     String? petIconId,

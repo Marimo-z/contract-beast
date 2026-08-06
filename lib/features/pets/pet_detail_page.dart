@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
@@ -57,17 +58,9 @@ class PetDetailPage extends ConsumerWidget {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
     };
-    final speciesAvatarMap = {
+    final speciesByCode = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.defaultAvatarPath,
-    };
-    final speciesIconMap = {
-      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.avatarIconId,
-    };
-    final speciesBgMap = {
-      for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
-        s.code: s.avatarBgId,
+        s.code: s,
     };
 
     return petAsync.when(
@@ -138,13 +131,10 @@ class PetDetailPage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         PetAvatar(
-                          path: pet.avatarPath,
-                          speciesCode: pet.species,
-                          speciesDefaultPath: speciesAvatarMap[pet.species],
-                          iconId: pet.avatarIconId,
-                          bgId: pet.avatarBgId,
-                          speciesIconId: speciesIconMap[pet.species],
-                          speciesBgId: speciesBgMap[pet.species],
+                          style: AvatarStyle.fromPet(
+                            pet,
+                            speciesByCode[pet.species],
+                          ),
                           size: 88,
                         ),
                         const SizedBox(width: 14),

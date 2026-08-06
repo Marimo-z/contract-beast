@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/avatar/avatar_style.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
@@ -43,20 +44,10 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
         s.code: s.name,
     };
-    final speciesAvatarMap = {
+    final speciesByCode = {
       for (final s
           in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
-        s.code: s.defaultAvatarPath,
-    };
-    final speciesIconMap = {
-      for (final s
-          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
-        s.code: s.avatarIconId,
-    };
-    final speciesBgMap = {
-      for (final s
-          in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
-        s.code: s.avatarBgId,
+        s.code: s,
     };
 
     // 若当前选中的物种已被隐藏，回退到「全部」
@@ -183,13 +174,10 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       breed: pet.breed,
                       genderCode: pet.gender,
                       ageLabel: age,
-                      avatarPath: pet.avatarPath,
-                      speciesCode: pet.species,
-                      speciesDefaultPath: speciesAvatarMap[pet.species],
-                      iconId: pet.avatarIconId,
-                      bgId: pet.avatarBgId,
-                      speciesIconId: speciesIconMap[pet.species],
-                      speciesBgId: speciesBgMap[pet.species],
+                      avatar: AvatarStyle.fromPet(
+                        pet,
+                        speciesByCode[pet.species],
+                      ),
                       facts: [
                         if (pet.adoptedAt != null)
                           ArchiveCardFact(

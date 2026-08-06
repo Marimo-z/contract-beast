@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/avatar/avatar_catalog.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
@@ -244,6 +245,12 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
 
         final types = typesAsync.valueOrNull ?? const <EventType>[];
         final typesLoading = typesAsync.isLoading && typesAsync.valueOrNull == null;
+        final selectedIcon = species.avatarIconId ??
+            (AvatarCatalog.hasIcon(species.code)
+                ? species.code
+                : AvatarCatalog.warningIconId);
+        final selectedBg =
+            species.avatarBgId ?? AvatarCatalog.defaultBgId;
 
         return Scaffold(
           body: Column(
@@ -264,15 +271,14 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                           title: '默认头像',
                           englishTitle: 'Default Avatar',
                           child: AvatarStylePicker(
-                            iconId: species.avatarIconId ??
-                                (AvatarCatalog.hasIcon(species.code)
-                                    ? species.code
-                                    : AvatarCatalog.warningIconId),
-                            bgId: species.avatarBgId ??
-                                AvatarCatalog.defaultBgId,
-                            asPetOverride: false,
-                            speciesCode: species.code,
-                            speciesDefaultPath: species.defaultAvatarPath,
+                            preview: AvatarStyle(
+                              speciesCode: species.code,
+                              speciesPhotoPath: species.defaultAvatarPath,
+                              speciesIconId: selectedIcon,
+                              speciesBgId: selectedBg,
+                            ),
+                            selectedIconId: selectedIcon,
+                            selectedBgId: selectedBg,
                             previewSize: 96,
                             actions: [
                               avatarActionButton(
@@ -300,7 +306,7 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                       sliver: SliverToBoxAdapter(
                         child: _SectionTitle(
-                          title: '自定义事件类型',
+                          title: '自定义事件',
                           englishTitle: 'Event Types',
                           trailing: OutlinedButton(
                             onPressed: _addType,
@@ -317,7 +323,7 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
-                            child: const Text('新增类型'),
+                            child: const Text('新增事件'),
                           ),
                         ),
                       ),

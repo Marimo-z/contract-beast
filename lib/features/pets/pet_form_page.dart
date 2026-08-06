@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/avatar/avatar_catalog.dart';
+import '../../core/avatar/avatar_style.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
@@ -47,6 +48,8 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   bool _clearAvatar = false;
   String? _avatarIconId;
   String? _avatarBgId;
+  /// 用户是否单独选过图标/底色；未选时预览跟物种默认
+  bool _styleCustomized = false;
 
   bool get isEdit => widget.petId != null;
 
@@ -76,6 +79,9 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _avatarPath = pet.avatarPath;
       _avatarIconId = pet.avatarIconId;
       _avatarBgId = pet.avatarBgId;
+      _styleCustomized =
+          (pet.avatarIconId != null && pet.avatarIconId!.trim().isNotEmpty) ||
+          (pet.avatarBgId != null && pet.avatarBgId!.trim().isNotEmpty);
       _loaded = true;
     });
   }
@@ -112,13 +118,11 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
     }
   }
 
-  void _removeAvatar() {
+  void _clearPhoto() {
     setState(() {
       _pendingAvatarBytes = null;
       _clearAvatar = true;
       _avatarPath = null;
-      _avatarIconId = null;
-      _avatarBgId = null;
     });
   }
 
@@ -219,18 +223,22 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   }
 
   Widget _avatarPreview() {
+    final speciesList =
+        ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[];
+    final effectiveCode = _speciesCode ??
+        (speciesList.isEmpty ? null : speciesList.first.code);
+
     SpeciesRow? speciesRow;
-    for (final s
-        in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[]) {
-      if (s.code == _speciesCode) {
+    for (final s in speciesList) {
+      if (s.code == effectiveCode) {
         speciesRow = s;
         break;
       }
     }
 
     final fallbackIcon = speciesRow?.avatarIconId ??
-        (AvatarCatalog.hasIcon(_speciesCode)
-            ? _speciesCode!
+        (AvatarCatalog.hasIcon(effectiveCode)
+            ? effectiveCode!
             : AvatarCatalog.warningIconId);
     final fallbackBg =
         speciesRow?.avatarBgId ?? AvatarCatalog.defaultBgId;
@@ -241,48 +249,39 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
         (!hasPending && !_clearAvatar && _avatarPath != null)
             ? _avatarPath
             : null;
-    final canReset = hasPending ||
-        (!_clearAvatar && _avatarPath != null) ||
-        _avatarIconId != null ||
-        _avatarBgId != null;
+    final canClearPhoto =
+        hasPending || (!_clearAvatar && _avatarPath != null);
 
-    return AvatarStylePicker(
-      iconId: displayIcon,
-      bgId: displayBg,
-      asPetOverride: true,
-      previewPath: previewPath,
-      speciesCode: _speciesCode,
-      speciesDefaultPath: speciesRow?.defaultAvatarPath,
+    final preview = AvatarStyle(
+      photoPath: previewPath,
+      photoBytes: hasPending ? _pendingAvatarBytes : null,
+      iconId: _styleCustomized ? _avatarIconId : null,
+      bgId: _styleCustomized ? _avatarBgId : null,
+      speciesCode: effectiveCode,
+      speciesPhotoPath: speciesRow?.defaultAvatarPath,
       speciesIconId: speciesRow?.avatarIconId,
       speciesBgId: speciesRow?.avatarBgId,
+    );
+
+    return AvatarStylePicker(
+      preview: preview,
+      selectedIconId: displayIcon,
+      selectedBgId: displayBg,
       previewSize: 96,
-      previewOverride: hasPending
-          ? SizedBox(
-              width: 96,
-              height: 96,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: Image.memory(
-                  _pendingAvatarBytes!,
-                  width: 96,
-                  height: 96,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            )
-          : null,
       actions: [
         avatarActionButton(label: '选择照片', onPressed: _pickAvatar),
         avatarActionButton(
-          label: '使用默认',
-          onPressed: canReset ? _removeAvatar : null,
+          label: '清除照片',
+          onPressed: canClearPhoto ? _clearPhoto : null,
         ),
       ],
       onIconChanged: (id) => setState(() {
+        _styleCustomized = true;
         _avatarIconId = id;
         _avatarBgId ??= fallbackBg;
       }),
       onBgChanged: (id) => setState(() {
+        _styleCustomized = true;
         _avatarBgId = id;
         _avatarIconId ??= fallbackIcon;
       }),
@@ -350,7 +349,13 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                                 child: Text(item.name),
                               ),
                           ],
-                          onChanged: (v) => setState(() => _speciesCode = v),
+                          onChanged: (v) => setState(() {
+                            _speciesCode = v;
+                            if (!_styleCustomized) {
+                              _avatarIconId = null;
+                              _avatarBgId = null;
+                            }
+                          }),
                         ),
                       const SizedBox(height: 12),
                       TextFormField(

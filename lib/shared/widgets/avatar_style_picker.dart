@@ -2,45 +2,61 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/avatar/avatar_catalog.dart';
+import '../../core/avatar/avatar_style.dart';
 import 'avatar_mark.dart';
 import 'pet_avatar.dart';
 
-/// 图标 + 背景色搭配器：预览靠左、操作靠右；色板/图标同宽网格凑满
-class AvatarStylePicker extends StatelessWidget {
+/// 图标 + 背景色搭配器：预览靠左、操作靠右；图标默认三行，可展开
+class AvatarStylePicker extends StatefulWidget {
   const AvatarStylePicker({
     super.key,
-    required this.iconId,
-    required this.bgId,
+    required this.preview,
+    required this.selectedIconId,
+    required this.selectedBgId,
     required this.onIconChanged,
     required this.onBgChanged,
-    this.previewPath,
-    this.speciesCode,
-    this.speciesDefaultPath,
-    this.speciesIconId,
-    this.speciesBgId,
-    this.asPetOverride = true,
     this.showPreview = true,
     this.previewSize = 96,
-    this.previewOverride,
     this.actions,
   });
 
-  final String iconId;
-  final String bgId;
+  /// 预览用完整样式（含待选照片字节）
+  final AvatarStyle preview;
+  final String selectedIconId;
+  final String selectedBgId;
   final ValueChanged<String> onIconChanged;
   final ValueChanged<String> onBgChanged;
-  final String? previewPath;
-  final String? speciesCode;
-  final String? speciesDefaultPath;
-  final String? speciesIconId;
-  final String? speciesBgId;
-  final bool asPetOverride;
   final bool showPreview;
   final double previewSize;
-  /// 覆盖预览（如待保存的内存图）
-  final Widget? previewOverride;
   /// 右侧竖排描边按钮，高度与头像对齐
   final List<Widget>? actions;
+
+  @override
+  State<AvatarStylePicker> createState() => _AvatarStylePickerState();
+}
+
+class _AvatarStylePickerState extends State<AvatarStylePicker> {
+  late bool _iconsExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _iconsExpanded = _needsExpand(widget.selectedIconId);
+  }
+
+  @override
+  void didUpdateWidget(covariant AvatarStylePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIconId != oldWidget.selectedIconId &&
+        _needsExpand(widget.selectedIconId)) {
+      _iconsExpanded = true;
+    }
+  }
+
+  bool _needsExpand(String iconId) {
+    final idx = AvatarCatalog.iconIndex(iconId);
+    return idx >= AvatarCatalog.collapsedIconCount;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,38 +64,35 @@ class AvatarStylePicker extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     const cols = AvatarCatalog.gridColumns;
     const gap = 8.0;
+    final totalIcons = AvatarCatalog.icons.length;
+    final visibleCount = _iconsExpanded
+        ? totalIcons
+        : AvatarCatalog.collapsedIconCount.clamp(0, totalIcons);
+    final canToggle = totalIcons > AvatarCatalog.collapsedIconCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showPreview)
+        if (widget.showPreview)
           SizedBox(
-            height: previewSize,
+            height: widget.previewSize,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                previewOverride ??
-                    PetAvatar(
-                      path: asPetOverride ? previewPath : speciesDefaultPath,
-                      speciesCode: speciesCode,
-                      speciesDefaultPath:
-                          asPetOverride ? speciesDefaultPath : null,
-                      iconId: asPetOverride ? iconId : null,
-                      bgId: asPetOverride ? bgId : null,
-                      speciesIconId: asPetOverride ? speciesIconId : iconId,
-                      speciesBgId: asPetOverride ? speciesBgId : bgId,
-                      size: previewSize,
-                    ),
+                PetAvatar(
+                  style: widget.preview,
+                  size: widget.previewSize,
+                ),
                 const Spacer(),
-                if (actions != null && actions!.isNotEmpty)
+                if (widget.actions != null && widget.actions!.isNotEmpty)
                   SizedBox(
                     width: 112,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < actions!.length; i++) ...[
+                        for (var i = 0; i < widget.actions!.length; i++) ...[
                           if (i > 0) const SizedBox(height: 8),
-                          Expanded(child: actions![i]),
+                          Expanded(child: widget.actions![i]),
                         ],
                       ],
                     ),
@@ -87,7 +100,7 @@ class AvatarStylePicker extends StatelessWidget {
               ],
             ),
           ),
-        if (showPreview) const SizedBox(height: 14),
+        if (widget.showPreview) const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, constraints) {
             final cell = (constraints.maxWidth - gap * (cols - 1)) / cols;
@@ -101,11 +114,11 @@ class AvatarStylePicker extends StatelessWidget {
                     final bg = AvatarCatalog.backgrounds[i];
                     return _BgChip(
                       size: cell,
-                      selected: bg.id == bgId,
+                      selected: bg.id == widget.selectedBgId,
                       color: bg.background(brightness),
                       border: colors.borderRule,
                       accent: colors.accentClass,
-                      onTap: () => onBgChanged(bg.id),
+                      onTap: () => widget.onBgChanged(bg.id),
                     );
                   },
                 ),
@@ -113,20 +126,31 @@ class AvatarStylePicker extends StatelessWidget {
                 _Grid(
                   columns: cols,
                   gap: gap,
-                  itemCount: AvatarCatalog.icons.length,
+                  itemCount: visibleCount,
                   itemBuilder: (i) {
                     final icon = AvatarCatalog.icons[i];
                     return _IconChip(
                       size: cell,
-                      selected: icon.id == iconId,
+                      selected: icon.id == widget.selectedIconId,
                       iconId: icon.id,
-                      bgId: bgId,
+                      bgId: widget.selectedBgId,
                       border: colors.borderRule,
                       accent: colors.accentClass,
-                      onTap: () => onIconChanged(icon.id),
+                      onTap: () => widget.onIconChanged(icon.id),
                     );
                   },
                 ),
+                if (canToggle) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.center,
+                    child: TextButton(
+                      onPressed: () =>
+                          setState(() => _iconsExpanded = !_iconsExpanded),
+                      child: Text(_iconsExpanded ? '收起图标' : '更多图标'),
+                    ),
+                  ),
+                ],
               ],
             );
           },
@@ -161,7 +185,13 @@ class _Grid extends StatelessWidget {
               for (var c = 0; c < columns; c++) ...[
                 if (c > 0) SizedBox(width: gap),
                 Expanded(
-                  child: itemBuilder(r * columns + c),
+                  child: () {
+                    final i = r * columns + c;
+                    if (i >= itemCount) {
+                      return const SizedBox.shrink();
+                    }
+                    return itemBuilder(i);
+                  }(),
                 ),
               ],
             ],

@@ -26,12 +26,33 @@ class PetAvatarStorage {
 
   static Future<Directory> _docs() => getApplicationDocumentsDirectory();
 
+  /// 列表滚动复用：同一相对路径只解析一次是否存在
+  static final Map<String, Future<File?>> _resolveCache = {};
+
   static Future<File> absoluteFile(String relativeOrAbsolute) async {
     if (p.isAbsolute(relativeOrAbsolute)) {
       return File(relativeOrAbsolute);
     }
     final root = await _docs();
     return File(p.join(root.path, relativeOrAbsolute));
+  }
+
+  /// 解析存在的本地文件；结果会缓存（写入/删除时请 [invalidateCache]）
+  static Future<File?> resolveExisting(String relativeOrAbsolute) {
+    final key = relativeOrAbsolute.trim();
+    if (key.isEmpty) return Future.value(null);
+    return _resolveCache.putIfAbsent(key, () async {
+      final file = await absoluteFile(key);
+      return await file.exists() ? file : null;
+    });
+  }
+
+  static void invalidateCache([String? relativeOrAbsolute]) {
+    if (relativeOrAbsolute == null || relativeOrAbsolute.trim().isEmpty) {
+      _resolveCache.clear();
+      return;
+    }
+    _resolveCache.remove(relativeOrAbsolute.trim());
   }
 
   /// 压缩并写入 `media/pets/{petId}.jpg`，返回相对路径
@@ -69,6 +90,7 @@ class PetAvatarStorage {
     final file = await absoluteFile(relative);
     await file.parent.create(recursive: true);
     await file.writeAsBytes(compressed, flush: true);
+    invalidateCache(relative);
     return relative;
   }
 
@@ -96,11 +118,13 @@ class PetAvatarStorage {
     if (relativeOrAbsolute == null || relativeOrAbsolute.trim().isEmpty) {
       return;
     }
+    final key = relativeOrAbsolute.trim();
     try {
-      final file = await absoluteFile(relativeOrAbsolute.trim());
+      final file = await absoluteFile(key);
       if (await file.exists()) {
         await file.delete();
       }
     } catch (_) {}
+    invalidateCache(key);
   }
 }
