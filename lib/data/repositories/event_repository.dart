@@ -163,7 +163,7 @@ class EventRepository {
           EventTypesCompanion.insert(
             code: code,
             name: name.trim(),
-            icon: Value(icon ?? 'edit_note'),
+            icon: Value(icon ?? 'clipboard_pen'),
             color: const Value('stamp.archived'),
             isSystem: const Value(false),
             speciesCode: Value(speciesCode),
@@ -184,6 +184,25 @@ class EventRepository {
     await (_db.update(_db.eventTypes)..where((t) => t.id.equals(id))).write(
       EventTypesCompanion(
         name: Value(name.trim()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> updateCustomType({
+    required int id,
+    String? name,
+    String? icon,
+  }) async {
+    final row = await (_db.select(_db.eventTypes)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null || row.isSystem) {
+      throw StateError('系统事件类型不可修改');
+    }
+    await (_db.update(_db.eventTypes)..where((t) => t.id.equals(id))).write(
+      EventTypesCompanion(
+        name: name == null ? const Value.absent() : Value(name.trim()),
+        icon: icon == null ? const Value.absent() : Value(icon),
         updatedAt: Value(DateTime.now()),
       ),
     );

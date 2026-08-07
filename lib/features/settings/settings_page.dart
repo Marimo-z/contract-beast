@@ -16,6 +16,7 @@ import '../../core/changelog/app_changelog.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/repositories/providers.dart';
+import '../../services/app_update_checker.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/file_header_bar.dart';
@@ -154,66 +155,159 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _openDeveloperGitHub(BuildContext context) async {
-    final uri = Uri.parse(AppConstants.developerGitHubUrl);
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openUrl(BuildContext context, String url) async {
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
     if (!ok && context.mounted) {
       showAppSnack(context, '打不开链接，请稍后再试');
     }
   }
 
-  Future<void> _checkUpdate(BuildContext context) async {
-    final latest = AppChangelog.latest;
-    final current = AppConstants.appVersion;
-    final isLatest = current == latest.version;
+  Future<void> _openDeveloperGitHub(BuildContext context) async {
+    await _openUrl(context, AppConstants.developerGitHubUrl);
+  }
 
-    await showDialog<void>(
+  Future<void> _checkUpdate(BuildContext context) async {
+    showDialog<void>(
       context: context,
-      builder: (ctx) {
-        final colors = ctx.appColors;
-        return AlertDialog(
-          title: Text(isLatest ? '已经是最新啦' : '发现新版本'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '当前：v$current（build ${AppConstants.appBuild}）',
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 12,
-                  color: colors.textMuted,
+      barrierDismissible: false,
+      builder: (ctx) => const AlertDialog(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 2.4),
+            ),
+            SizedBox(width: 16),
+            Expanded(child: Text('正在检查 GitHub 最新版本…')),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      final remote = await AppUpdateChecker.fetchLatest();
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+
+      final current = AppConstants.appVersion;
+      final hasUpdate =
+          AppUpdateChecker.isRemoteNewer(current, remote.version);
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          final colors = ctx.appColors;
+          return AlertDialog(
+            title: Text(hasUpdate ? '发现新版本' : '已经是最新版'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '当前：v$current',
+                  style: GoogleFonts.ibmPlexMono(
+                    fontSize: 12,
+                    color: colors.textMuted,
+                  ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'GitHub：v${remote.version}',
+                  style: GoogleFonts.ibmPlexMono(
+                    fontSize: 12,
+                    color: colors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  hasUpdate
+                      ? '有新安装包可用。下载后安装即可升级，你的本地档案不会被覆盖。'
+                      : '你已经装的是最新正式版。',
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    height: 1.45,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  context.push('/settings/changelog');
+                },
+                child: const Text('更新说明'),
               ),
-              const SizedBox(height: 8),
-              Text(
-                isLatest
-                    ? '收容站今天没有新快递。公告里的最新也是 v${latest.version}，你已经到手了。'
-                    : '公告里的最新是 v${latest.version}（${latest.title}）。\n'
-                          '本包暂无在线升级通道，请向发放渠道索取新 APK 安装。',
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  height: 1.45,
-                  fontSize: 14,
+              if (hasUpdate) ...[
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _openUrl(context, remote.htmlUrl);
+                  },
+                  child: const Text('打开发布页'),
                 ),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _openUrl(
+                      context,
+                      remote.apkDownloadUrl ?? AppConstants.releasesLatestUrl,
+                    );
+                  },
+                  child: const Text('下载安装包'),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('好的'),
+                ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      final message = e is StateError ? e.message : '检查失败，请稍后再试';
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          final colors = ctx.appColors;
+          return AlertDialog(
+            title: const Text('暂时查不到'),
+            content: Text(
+              '$message\n\n也可以打开官网或 GitHub 发布页手动查看。',
+              style: TextStyle(
+                color: colors.textPrimary,
+                height: 1.45,
+                fontSize: 14,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _openUrl(context, AppConstants.siteUrl);
+                },
+                child: const Text('打开官网'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _openUrl(context, AppConstants.releasesLatestUrl);
+                },
+                child: const Text('去 GitHub'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                context.push('/settings/changelog');
-              },
-              child: const Text('看公告'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('好的'),
-            ),
-          ],
-        );
-      },
-    );
+          );
+        },
+      );
+    }
   }
 
   @override
@@ -392,14 +486,13 @@ class SettingsPage extends ConsumerWidget {
                       _NavTile(
                         icon: Icons.system_update_alt_outlined,
                         title: '检查更新',
-                        subtitle:
-                            '当前 v${AppConstants.appVersion} · build ${AppConstants.appBuild}',
+                        subtitle: '从 GitHub 查询最新安装包',
                         onTap: () => _checkUpdate(context),
                       ),
                       _NavTile(
                         icon: Icons.campaign_outlined,
-                        title: '更新公告',
-                        subtitle: AppChangelog.latest.title,
+                        title: '更新说明',
+                        subtitle: 'v${AppChangelog.latest.version} · ${AppChangelog.latest.title}',
                         onTap: () => context.push('/settings/changelog'),
                         showDivider: false,
                       ),
@@ -447,7 +540,7 @@ class SettingsPage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '收容站本地封印匣 · 档案官专属终端',
+                              '本地宠物日常记录',
                               style: TextStyle(
                                 color: colors.accentClass,
                                 fontSize: 13,
@@ -456,10 +549,9 @@ class SettingsPage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              '喂食、蜕皮、体重异变、消毒日程——凡与收容对象相关的痕迹，皆可录入本匣。\n'
-                              '数据永驻你的终端：不登录、不上云、不旁观。\n'
-                              '无会员，无广告，只有一份会越写越厚的契约档案。\n'
-                              '毛、鳞、壳、甲——只要你愿与它缔结契约，皆可建档。',
+                              '帮你记下喂食、护理、体重和提醒等日常。\n'
+                              '不用注册、不上云，数据只保存在你的手机里。\n'
+                              '没有会员、没有广告，猫狗爬宠水族都能建档。',
                               style: TextStyle(
                                 color: colors.textMuted,
                                 height: 1.55,

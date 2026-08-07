@@ -50,6 +50,8 @@ abstract final class AvatarCatalog {
 
   /// 36 个 = 6×6；前 18 个为折叠态，语义与 game-icons 对应
   static const icons = <AvatarIconDef>[
+    AvatarIconDef(id: warningIconId, label: '警戒'),
+    AvatarIconDef(id: 'paw', label: '爪印'),
     AvatarIconDef(id: 'cat', label: '猫'),
     AvatarIconDef(id: 'dog', label: '狗'),
     AvatarIconDef(id: 'rabbit', label: '兔'),
@@ -66,8 +68,6 @@ abstract final class AvatarCatalog {
     AvatarIconDef(id: 'lizard', label: '蜥蜴'),
     AvatarIconDef(id: 'spider', label: '蜘蛛'),
     AvatarIconDef(id: 'hermit_crab', label: '寄居蟹'),
-    AvatarIconDef(id: 'paw', label: '爪印'),
-    AvatarIconDef(id: warningIconId, label: '警戒'),
     AvatarIconDef(id: 'fox', label: '狐'),
     AvatarIconDef(id: 'deer', label: '鹿'),
     AvatarIconDef(id: 'duck', label: '鸭'),

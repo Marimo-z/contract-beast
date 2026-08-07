@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../data/db/app_database.dart';
+import 'event_type_icon.dart';
 
 class QuickRecordRow extends StatelessWidget {
   const QuickRecordRow({
@@ -13,23 +14,6 @@ class QuickRecordRow extends StatelessWidget {
 
   final List<EventType> types;
   final void Function(String eventTypeCode) onRecord;
-
-  static IconData iconOf(String? name) {
-    return switch (name) {
-      'restaurant' => Icons.restaurant_outlined,
-      'monitor_weight' => Icons.monitor_weight_outlined,
-      'spa' => Icons.spa_outlined,
-      'medical_services' => Icons.medical_services_outlined,
-      'visibility' => Icons.visibility_outlined,
-      'more_horiz' => Icons.more_horiz,
-      'autorenew' => Icons.autorenew,
-      'directions_walk' => Icons.directions_walk_outlined,
-      'wb_sunny' => Icons.wb_sunny_outlined,
-      'favorite' => Icons.favorite_outline,
-      'cleaning_services' => Icons.cleaning_services_outlined,
-      _ => Icons.edit_note_outlined,
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +69,12 @@ class _QuickButton extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(QuickRecordRow.iconOf(type.icon), color: colors.accentClass, size: 20),
+          EventTypeIcon(
+            icon: type.icon,
+            code: type.code,
+            color: colors.accentClass,
+            size: 20,
+          ),
           const SizedBox(height: 4),
           Text(
             type.name,

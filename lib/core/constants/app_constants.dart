@@ -2,12 +2,20 @@ abstract final class AppConstants {
   static const appName = '契约兽';
 
   /// 与 pubspec.yaml `version` 的名称段保持一致（用于关于页与发包命名）
-  static const appVersion = '1.6.0';
-  static const appBuild = '12';
+  static const appVersion = '1.7.0';
+  static const appBuild = '13';
 
   /// 开发者署名与主页
   static const developerName = 'Marimo';
   static const developerGitHubUrl = 'https://github.com/Marimo-z';
+
+  /// 公开分发仓（APK / 官网）
+  static const releasesRepoUrl =
+      'https://github.com/Marimo-z/contract-beast-releases';
+  static const releasesLatestUrl =
+      'https://github.com/Marimo-z/contract-beast-releases/releases/latest';
+  static const siteUrl =
+      'https://marimo-z.github.io/contract-beast-releases/';
 
   /// 轻量打赏：支付宝收款方 UID / PID（2088 开头）
   static const alipayPayeeUid = '2088032318835205';

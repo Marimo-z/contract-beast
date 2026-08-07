@@ -1,6 +1,8 @@
-﻿# 宣传站已迁移
+﻿# 宣传站说明
 
-公开宣传页在仓库根目录 [`site/`](../site/)。
+官网已与安装包分发合并到公开仓：
 
-- 本地预览：`npx --yes serve site`
-- 托管：Cloudflare Pages 根目录选 `site`；或用 GitHub Action 把 `site` 发到 `gh-pages`
+- 仓：https://github.com/Marimo-z/contract-beast-releases  
+- 站：https://marimo-z.github.io/contract-beast-releases/  
+
+源码见主仓库 [`site/`](../site/)。

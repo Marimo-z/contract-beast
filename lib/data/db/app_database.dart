@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
+import '../../core/event_icons/event_icon_catalog.dart';
 import 'tables/event_types.dart';
 import 'tables/events.dart';
 import 'tables/expenses.dart';
@@ -34,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +98,9 @@ class AppDatabase extends _$AppDatabase {
             final now = DateTime.now();
             await _seedSpeciesEventTypes(now);
           }
+          if (from < 13) {
+            await _migrateEventIconsToCatalog(DateTime.now());
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -124,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
         EventTypesCompanion(
           code: const Value(EventTypeDict.other),
           name: const Value('其他'),
-          icon: const Value('more_horiz'),
+          icon: const Value('sticky_note'),
           updatedAt: Value(now),
         ),
       );
@@ -137,7 +141,7 @@ class AppDatabase extends _$AppDatabase {
           EventTypesCompanion.insert(
             code: EventTypeDict.other,
             name: '其他',
-            icon: const Value('more_horiz'),
+            icon: const Value('sticky_note'),
             color: const Value('stamp.archived'),
             isSystem: const Value(true),
             schemaJson: const Value('{}'),
@@ -285,6 +289,21 @@ class AppDatabase extends _$AppDatabase {
       await (update(pets)..where((t) => t.id.equals(rows[i].id))).write(
         PetsCompanion(
           sortOrder: Value(next),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  /// Material 图标名 → 本地 EventIconCatalog SVG id（含消毒 spray_can 等）
+  Future<void> _migrateEventIconsToCatalog(DateTime now) async {
+    final rows = await select(eventTypes).get();
+    for (final row in rows) {
+      final next = EventIconCatalog.resolve(icon: row.icon, code: row.code);
+      if (row.icon == next) continue;
+      await (update(eventTypes)..where((t) => t.id.equals(row.id))).write(
+        EventTypesCompanion(
+          icon: Value(next),
           updatedAt: Value(now),
         ),
       );

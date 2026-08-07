@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/event_icons/event_icon_catalog.dart';
 import '../db/app_database.dart';
 
 class BackupResult {
@@ -36,7 +37,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 9;
+  static const schemaVersion = 10;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -331,7 +332,10 @@ class BackupRepository {
   Future<int> _upsertEventTypeByCode(Map<String, dynamic> row) async {
     final code = row['code'] as String;
     final name = row['name'] as String? ?? code;
-    final icon = row['icon'] as String?;
+    final icon = EventIconCatalog.resolve(
+      icon: row['icon'] as String?,
+      code: code,
+    );
     final color = row['color'] as String?;
     final isSystem = row['isSystem'] as bool? ?? false;
     final speciesCode = row['speciesCode'] as String?;
@@ -486,7 +490,7 @@ class BackupRepository {
         'id': type.id,
         'code': type.code,
         'name': type.name,
-        'icon': type.icon,
+        'icon': EventIconCatalog.resolve(icon: type.icon, code: type.code),
         'color': type.color,
         'isSystem': type.isSystem,
         'speciesCode': type.speciesCode,

@@ -19,7 +19,7 @@
 | 日程 | 月历（事件绿点 / 待办红点）、循环待办、完成填表、延期、本地通知 |
 | 宠物 | 档案库、建档/编辑、归档、单宠详情与事件日志 |
 | 统计 | 档案 / 记录 / 花销分类图表（折线趋势、饼图构成等） |
-| 我的 | 主题/单位/日期、物种管理、zip 备份、检查更新、更新公告、关于 |
+| 我的 | 主题/单位/日期、物种管理、zip 备份、检查更新（GitHub）、更新说明、关于 |
 
 ---
 
@@ -136,6 +136,18 @@ Copy-Item -Force `
 
 ---
 
+## 打包 iOS（GitHub Actions）
+
+Windows 无法本地打 IPA。本仓用 GitHub Actions（macOS）云构建：
+
+1. 配置 Apple 证书相关 Secrets（见 [`docs/IOS_GITHUB_ACTIONS.md`](docs/IOS_GITHUB_ACTIONS.md)）
+2. Actions → **iOS Build** → Run workflow
+3. 从 Artifacts 下载 `契约兽-x.y.z.ipa`
+
+辅助编码脚本：`tool/encode-ios-secrets.ps1`
+
+---
+
 ## 版本升级规范
 
 采用语义化版本：`MAJOR.MINOR.PATCH+BUILD`
@@ -164,11 +176,22 @@ Copy-Item -Force `
 
 ## 更新公告
 
-按版本倒序记录，发版时在本节顶部追加。
+按版本倒序记录，发版时在本节顶部追加。面向用户的说明以 App 内为准（`lib/core/changelog/app_changelog.dart`）。
+
+### 1.7.0（2026-08-08）
+
+**构建号：** `+13` · 产物：`dist/契约兽-1.7.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
+
+- **自定义事件图标**：本地 Lucide 镂空图标库（36 枚），新增/编辑类型可选；消毒改为喷雾罐图标
+- **检查更新**：真正查询 GitHub Releases 最新版，可跳转下载 APK；正式包补 INTERNET 权限
+- **文案**：关于介绍与全部更新说明改为用户视角
+- **详情页**：头像右侧空字段显示 `-`；头像与状态条间距固定不重叠
+- **物种头像库**：警戒、爪印调到前两位
+- **备份**：导出/导入事件类型图标 id 规范化（兼容旧 Material 名）
 
 ### 1.6.0（2026-08-07）
 
-**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · 公开分发：[v1.6.0](https://github.com/Marimo-z/contract-beast-releases/releases/tag/v1.6.0)
+**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
 
 - **性格**：建档/编辑可选性格（Lucide 线框图标）；新增「神经」
 - **好感度**：记事件按类型加分（自定义 +2），上限 100；「我的」可关闭累计与爱心显示

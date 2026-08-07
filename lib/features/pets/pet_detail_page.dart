@@ -79,17 +79,20 @@ class PetDetailPage extends ConsumerWidget {
         }
 
         final species = speciesMap[pet.species] ??
-            (pet.species.isEmpty ? '未分类' : pet.species);
+            (pet.species.isEmpty ? null : pet.species);
         final status =
             findDict(PetStatusDict.items, pet.status)?.label ?? pet.status;
         final classLine = [
-          species,
+          if (species != null) species,
           if (pet.breed != null && pet.breed!.isNotEmpty) pet.breed!,
         ].join(' · ');
-        final ageText = formatPetAge(pet.birthday) ?? '未登记';
+        final headerClassLine = classLine.isEmpty ? '未分类' : classLine;
+        final ageText = formatPetAge(pet.birthday) ?? '-';
         final adoptedText = pet.adoptedAt == null
-            ? '未登记'
+            ? '-'
             : DateFormat('yyyy-MM-dd').format(pet.adoptedAt!);
+        final personality =
+            findDict(PersonalityDict.items, pet.personality);
         final genderCode = pet.gender;
 
         EventWithMeta? latestOf(String code, List<EventWithMeta> events) {
@@ -119,7 +122,7 @@ class PetDetailPage extends ConsumerWidget {
               FileHeaderBar(
                 itemCode: formatPetCode(pet.id),
                 title: pet.name,
-                subtitle: classLine,
+                subtitle: headerClassLine,
                 stamp: HeaderOutlineButton(
                   label: '相册',
                   onPressed: () => context.push(
@@ -135,14 +138,17 @@ class PetDetailPage extends ConsumerWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _DetailAvatarBlock(
-                            style: AvatarStyle.fromPet(
-                              pet,
-                              speciesByCode[pet.species],
+                          Align(
+                            alignment: Alignment.topLeft,
+                            child: _DetailAvatarBlock(
+                              style: AvatarStyle.fromPet(
+                                pet,
+                                speciesByCode[pet.species],
+                              ),
+                              statusLabel: status,
+                              statusTone: stampToneForPetStatus(pet.status),
+                              size: 96,
                             ),
-                            statusLabel: status,
-                            statusTone: stampToneForPetStatus(pet.status),
-                            size: 96,
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -176,26 +182,21 @@ class PetDetailPage extends ConsumerWidget {
                                   children: [
                                     _DetailMetaRow(
                                       label: '物种',
-                                      value: classLine.isEmpty
-                                          ? '未分类'
-                                          : classLine,
+                                      value: classLine.isEmpty ? '-' : classLine,
                                       colors: colors,
                                     ),
-                                    if (findDict(
-                                          PersonalityDict.items,
-                                          pet.personality,
-                                        )
-                                            case final personality?)
-                                      _DetailMetaRow(
-                                        label: '性格',
-                                        value: personality.label,
-                                        colors: colors,
-                                        trailing: PersonalityIcon(
-                                          code: personality.code,
-                                          size: 14,
-                                          color: colors.accentClass,
-                                        ),
-                                      ),
+                                    _DetailMetaRow(
+                                      label: '性格',
+                                      value: personality?.label ?? '-',
+                                      colors: colors,
+                                      trailing: personality == null
+                                          ? null
+                                          : PersonalityIcon(
+                                              code: personality.code,
+                                              size: 14,
+                                              color: colors.accentClass,
+                                            ),
+                                    ),
                                     _DetailMetaRow(
                                       label: '年龄',
                                       value: ageText,
@@ -468,30 +469,20 @@ class _DetailAvatarBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final tone = _toneColor(colors);
-    const sealH = _StatusSealStrip.height;
-    const overlap = 5.0;
+    const gap = 6.0;
 
     return SizedBox(
       width: size,
-      height: size + sealH - overlap,
-      child: Stack(
-        clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            child: PetAvatar(style: style, size: size),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _StatusSealStrip(
-              label: statusLabel,
-              color: tone,
-              width: size,
-              canvas: colors.surface,
-            ),
+          PetAvatar(style: style, size: size),
+          const SizedBox(height: gap),
+          _StatusSealStrip(
+            label: statusLabel,
+            color: tone,
+            width: size,
+            canvas: colors.surface,
           ),
         ],
       ),

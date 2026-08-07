@@ -1,0 +1,233 @@
+# 契约兽 · iOS 云打包（GitHub Actions macOS）
+# 需先在仓库 Settings → Secrets 配置证书相关密钥，见 docs/IOS_GITHUB_ACTIONS.md
+
+name: iOS Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: IPA 导出方式
+        type: choice
+        options:
+          - ad-hoc
+          - app-store
+          - development
+        default: ad-hoc
+      upload_release:
+        description: 构建成功后挂到本仓库 GitHub Release（需打 tag 或填写 tag_name）
+        type: boolean
+        default: false
+      tag_name:
+        description: 可选 Release 标签，如 v1.6.0（留空则用 pubspec 版本）
+        type: string
+        required: false
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=0
+          for name in BUILD_CERTIFICATE_BASE64 P12_PASSWORD BUILD_PROVISION_PROFILE_BASE64 APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::缺少 Secret: $name — 见 docs/IOS_GITHUB_ACTIONS.md"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Install Apple certificate & profile
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERTIFICATE_PATH="$RUNNER_TEMP/build_certificate.p12"
+          PP_PATH="$RUNNER_TEMP/build_pp.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASSWORD="${KEYCHAIN_PASSWORD:-$(openssl rand -base64 32)}"
+
+          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE_PATH"
+          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          PP_UUID=$(security cms -D -i "$PP_PATH" | plutil -extract UUID raw -)
+          cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PP_UUID.mobileprovision"
+          echo "PROVISION_UUID=$PP_UUID" >> "$GITHUB_ENV"
+
+          PP_NAME=$(security cms -D -i "$PP_PATH" | plutil -extract Name raw -)
+          echo "PROVISION_NAME=$PP_NAME" >> "$GITHUB_ENV"
+          echo "已安装描述文件: $PP_NAME ($PP_UUID)"
+
+      - name: Configure Xcode signing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          PBX="ios/Runner.xcodeproj/project.pbxproj"
+          # 注入 Team，并改为手动签名（与 CI 导入的证书/描述文件一致）
+          sed -i '' "s/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g" "$PBX"
+          if grep -q "DEVELOPMENT_TEAM" "$PBX"; then
+            sed -i '' "s/DEVELOPMENT_TEAM = [^;]*;/DEVELOPMENT_TEAM = ${APPLE_TEAM_ID};/g" "$PBX"
+          else
+            sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com.contractbeast.contractBeast;/PRODUCT_BUNDLE_IDENTIFIER = com.contractbeast.contractBeast;\n\t\t\t\tDEVELOPMENT_TEAM = ${APPLE_TEAM_ID};/g" "$PBX"
+          fi
+          # 主 Target 指定描述文件名
+          python3 <<'PY'
+          import os, pathlib, re
+          p = pathlib.Path("ios/Runner.xcodeproj/project.pbxproj")
+          text = p.read_text()
+          name = os.environ["PROVISION_NAME"]
+          # 仅在 Runner 主 target 的三处配置块补 PROVISIONING_PROFILE_SPECIFIER（有 Bundle ID 且无 Tests）
+          def inject(m):
+              block = m.group(0)
+              if "RunnerTests" in block or "PROVISIONING_PROFILE_SPECIFIER" in block:
+                  return block
+              if "PRODUCT_BUNDLE_IDENTIFIER = com.contractbeast.contractBeast;" not in block:
+                  return block
+              return block.replace(
+                  "PRODUCT_BUNDLE_IDENTIFIER = com.contractbeast.contractBeast;",
+                  f'PRODUCT_BUNDLE_IDENTIFIER = com.contractbeast.contractBeast;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{name}";',
+              )
+          text2 = re.sub(r"buildSettings = \{.*?\};", inject, text, flags=re.S)
+          p.write_text(text2)
+          print("signing configured for", name)
+          PY
+
+      - name: Write ExportOptions.plist
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPORT_METHOD: ${{ inputs.export_method }}
+        run: |
+          set -euo pipefail
+          BUNDLE_ID="com.contractbeast.contractBeast"
+          cat > ios/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${EXPORT_METHOD}</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>compileBitcode</key>
+            <false/>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROVISION_NAME}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint ios/ExportOptions.plist
+
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          line=$(grep -E '^version:' pubspec.yaml | head -1 | awk '{print $2}')
+          name="${line%%+*}"
+          build="${line##*+}"
+          tag="${{ inputs.tag_name }}"
+          if [ -z "$tag" ]; then
+            tag="v${name}"
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "版本 $name ($build) → tag $tag"
+
+      - name: Build IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          flutter build ipa --release \
+            --export-options-plist=ios/ExportOptions.plist \
+            --build-name="${{ steps.ver.outputs.name }}" \
+            --build-number="${{ steps.ver.outputs.build }}"
+
+      - name: Collect IPA
+        id: ipa
+        run: |
+          set -euo pipefail
+          ipa=$(find build/ios/ipa -name '*.ipa' | head -1)
+          if [ -z "$ipa" ]; then
+            echo "::error::未找到 IPA，请查看 Xcode 归档日志"
+            ls -laR build/ios || true
+            exit 1
+          fi
+          out="契约兽-${{ steps.ver.outputs.name }}.ipa"
+          cp "$ipa" "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+          ls -lh "$out"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-beast-ios-${{ steps.ver.outputs.name }}
+          path: ${{ steps.ipa.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach to GitHub Release
+        if: ${{ inputs.upload_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          FILE="${{ steps.ipa.outputs.path }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" \
+              --title "契约兽 ${{ steps.ver.outputs.name }} (iOS)" \
+              --notes "GitHub Actions 自动构建的 iOS 安装包（${{ inputs.export_method }}）。"
+          fi
+
+      - name: Cleanup keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true

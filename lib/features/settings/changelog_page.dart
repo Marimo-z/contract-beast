@@ -17,8 +17,8 @@ class ChangelogPage extends StatelessWidget {
         children: [
           const FileHeaderBar(
             itemCode: 'CHANGELOG',
-            title: '更新公告',
-            subtitle: '收容站快递清单',
+            title: '更新说明',
+            subtitle: '每个版本给你带来的变化',
           ),
           Expanded(
             child: ListView.separated(

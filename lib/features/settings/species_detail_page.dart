@@ -7,12 +7,15 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/avatar/avatar_catalog.dart';
 import '../../core/avatar/avatar_style.dart';
+import '../../core/event_icons/event_icon_catalog.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/empty_dossier.dart';
+import '../../shared/widgets/event_icon_picker.dart';
+import '../../shared/widgets/event_type_icon.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
 
@@ -109,33 +112,13 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
   }
 
   Future<void> _addType() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('新增事件类型'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '类型名称'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('创建'),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
+    final result = await _showTypeEditor(title: '新增事件类型');
+    if (result == null) return;
     try {
       await ref.read(eventRepositoryProvider).createCustomType(
-            name: name,
+            name: result.name,
             speciesCode: widget.speciesCode,
+            icon: result.icon,
           );
       if (mounted) showAppSnack(context, '已创建');
     } catch (e) {
@@ -143,31 +126,81 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
     }
   }
 
-  Future<void> _renameType(EventType type) async {
-    final controller = TextEditingController(text: type.name);
-    final name = await showDialog<String>(
+  Future<void> _editType(EventType type) async {
+    final result = await _showTypeEditor(
+      title: '编辑事件类型',
+      initialName: type.name,
+      initialIcon: EventIconCatalog.resolve(icon: type.icon, code: type.code),
+    );
+    if (result == null) return;
+    try {
+      await ref.read(eventRepositoryProvider).updateCustomType(
+            id: type.id,
+            name: result.name,
+            icon: result.icon,
+          );
+      if (mounted) showAppSnack(context, '已保存');
+    } catch (e) {
+      if (mounted) showAppSnack(context, '$e');
+    }
+  }
+
+  Future<({String name, String icon})?> _showTypeEditor({
+    required String title,
+    String initialName = '',
+    String? initialIcon,
+  }) async {
+    final controller = TextEditingController(text: initialName);
+    var iconId = initialIcon ?? EventIconCatalog.defaultIconId;
+    return showDialog<({String name, String icon})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('重命名'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '类型名称'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: '类型名称'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '图标',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: context.appColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                EventIconPicker(
+                  selectedId: iconId,
+                  onChanged: (id) => setLocal(() => iconId = id),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isEmpty) return;
+                Navigator.pop(ctx, (name: name, icon: iconId));
+              },
+              child: const Text('保存'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('保存'),
-          ),
-        ],
       ),
     );
-    if (name == null || name.isEmpty) return;
-    await ref.read(eventRepositoryProvider).renameCustomType(type.id, name);
   }
 
   Future<void> _deleteType(EventType type) async {
@@ -381,12 +414,22 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
                                       color: colors.textMuted,
                                     ),
                                   ),
-                                  title: Text(type.name),
+                                  title: Row(
+                                    children: [
+                                      EventTypeIcon(
+                                        icon: type.icon,
+                                        code: type.code,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(child: Text(type.name)),
+                                    ],
+                                  ),
                                   trailing: Wrap(
                                     spacing: 4,
                                     children: [
                                       IconButton(
-                                        onPressed: () => _renameType(type),
+                                        onPressed: () => _editType(type),
                                         icon: const Icon(Icons.edit_outlined),
                                       ),
                                       IconButton(
