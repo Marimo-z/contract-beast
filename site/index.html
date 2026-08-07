@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="契约兽 — 把宠物档案、喂养记录和日程记在自己手机里。不登录、不上云、无广告。"
+    />
+    <title>契约兽 · 本地宠物档案</title>
+    <link rel="icon" type="image/png" href="assets/app_icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="shell topbar__inner">
+        <a class="brand" href="#top">
+          <img src="assets/app_icon.png" alt="" width="32" height="32" />
+          <span class="brand__name">契约兽</span>
+        </a>
+        <nav class="nav" aria-label="页面导航">
+          <a href="#about">介绍</a>
+          <a href="#features">功能</a>
+          <a href="#download">下载</a>
+        </nav>
+        <div class="topbar__actions">
+          <a
+            class="icon-btn"
+            id="github-home"
+            href="https://github.com/Marimo-z"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub 主页"
+            title="GitHub"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.23c-3.34.73-4.03-1.42-4.03-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23.96-.27 1.98-.4 3-.4s2.04.13 3 .4c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57C20.56 21.8 24 17.3 24 12 24 5.37 18.63 0 12 0z"
+              />
+            </svg>
+          </a>
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle"
+            aria-label="切换明暗主题"
+            title="切换主题"
+          >
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+            >
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 14.3A8.5 8.5 0 1 1 9.7 3a7 7 0 0 0 11.3 11.3z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="shell hero__inner">
+          <p class="eyebrow mono">本地宠物档案</p>
+          <h1 class="hero__brand">契约兽</h1>
+          <p class="hero__lead">
+            给家里的毛孩子、爬宠、水族都建一份档案。<br />
+            喂食、体重、护理和提醒，记在你自己的手机里。
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--seal" href="#download">下载 Android 版</a>
+            <a class="btn btn--ghost" href="#about">了解功能</a>
+          </div>
+          <ul class="hero__tags mono" aria-label="产品要点">
+            <li>不登录 · 不上云</li>
+            <li>无广告 · 无会员</li>
+            <li>支持备份导出</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="about" class="section">
+        <div class="shell">
+          <header class="section__head">
+            <h2>为什么用契约兽</h2>
+          </header>
+          <div class="prose">
+            <p>
+              养宠日常琐碎又重要：什么时候喂过、体重有没有掉、下次该换垫料或驱虫——记在备忘录里容易散，交到云端又总不放心。
+            </p>
+            <p>
+              <strong>契约兽</strong>
+              帮你把这些事收进一份清晰的本地档案。猫狗、异宠、水族都行；数据只存在本机，需要时再导出带走。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="shell">
+          <header class="section__head">
+            <h2>你能做什么</h2>
+          </header>
+          <ol class="feature-list">
+            <li>
+              <h3>给每只宠物建档</h3>
+              <p>记录物种、性格、照片和基础信息，打开就能看到它的近况。</p>
+            </li>
+            <li>
+              <h3>随手记下日常</h3>
+              <p>喂食、体重、护理、观察一笔记完；时间线能按宠物回看。</p>
+            </li>
+            <li>
+              <h3>别忘了待办</h3>
+              <p>设置循环提醒，到点本地通知，换垫料、喂药、复诊不容易漏。</p>
+            </li>
+            <li>
+              <h3>看清趋势与花销</h3>
+              <p>体重变化、记录分布、花销统计都能查看，需要时再打开图表。</p>
+            </li>
+            <li>
+              <h3>换机也能带走</h3>
+              <p>一键导出 zip（含头像和相册），导入后档案继续用。</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="gallery" class="section" hidden>
+        <div class="shell">
+          <header class="section__head">
+            <h2>界面预览</h2>
+          </header>
+          <p class="prose">截图区预留，稍后补充。</p>
+        </div>
+      </section>
+
+      <section id="download" class="section">
+        <div class="shell download">
+          <div class="download__copy">
+            <h2>下载</h2>
+            <p>
+              目前提供 Android APK。点击后将直接下载安装包；若尚未发布版本，会打开发布页。
+            </p>
+          </div>
+          <div class="download__actions">
+            <a
+              class="btn btn--seal"
+              id="download-link"
+              href="https://github.com/Marimo-z/contract-beast/releases/latest"
+              rel="noopener noreferrer"
+            >
+              下载最新版
+            </a>
+          </div>
+          <p class="download__status mono" id="download-status" hidden></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer__inner">
+        <p class="footer__brand">契约兽</p>
+        <p class="footer__meta mono">
+          <span>by Marimo</span>
+          <a
+            id="footer-github"
+            href="https://github.com/Marimo-z"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>
