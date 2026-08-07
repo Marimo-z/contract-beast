@@ -28,11 +28,13 @@ GitHub 原生 Pages 只支持仓库根目录或 `/docs`。可选：
 
 编辑 `site/main.js` 顶部 `config`：
 
-- `owner` / `repo`：GitHub 仓库名，用于抓取最新 Release 的 `.apk`
+- `owner` / `repo`：公开分发仓库（默认 `Marimo-z/contract-beast-releases`），用于抓取最新 `.apk`
 - `apkUrl`：可选直链；留空则自动取最新 Release 附件
 - `githubHome`：开发者 GitHub 主页
 
-「下载最新版」会直链下载最新 APK（需已在 GitHub Releases 上传附件）。
+> 主仓库可保持私有闭源；安装包发到公开的 `contract-beast-releases`，宣传站即可匿名直链下载。
+
+「下载最新版」会直链下载最新 APK。
 
 截图区 `#gallery` 当前隐藏，有图后去掉 `hidden` 即可。
 

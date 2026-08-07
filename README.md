@@ -168,7 +168,7 @@ Copy-Item -Force `
 
 ### 1.6.0（2026-08-07）
 
-**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · Release：`v1.6.0`
+**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · 公开分发：[v1.6.0](https://github.com/Marimo-z/contract-beast-releases/releases/tag/v1.6.0)
 
 - **性格**：建档/编辑可选性格（Lucide 线框图标）；新增「神经」
 - **好感度**：记事件按类型加分（自定义 +2），上限 100；「我的」可关闭累计与爱心显示

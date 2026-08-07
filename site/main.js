@@ -3,9 +3,10 @@
   const storageKey = "contract-beast-site-theme";
 
   const config = {
+    // 公开分发仓（主仓库闭源私有，安装包发到这里）
     owner: "Marimo-z",
-    repo: "contract-beast",
-    // 发版后可写死直链；留空则自动取最新 Release 的 .apk
+    repo: "contract-beast-releases",
+    // 可选直链；留空则自动取最新 Release 的 .apk
     apkUrl: "",
     githubHome: "https://github.com/Marimo-z",
   };
