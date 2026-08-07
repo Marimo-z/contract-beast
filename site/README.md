@@ -1,6 +1,10 @@
 # 契约兽宣传站（静态页）
 
-纯静态站点，可免费托管于 **GitHub Pages** 或 **Cloudflare Pages**，并绑定自有域名。
+纯静态站点。当前已托管：
+
+**https://marimo-z.github.io/contract-beast-site/**
+
+源码同步仓（公开）：https://github.com/Marimo-z/contract-beast-site
 
 ## 本地预览
 
@@ -8,21 +12,38 @@
 npx --yes serve site
 ```
 
-浏览器打开提示的本地地址即可。也可直接打开 `site/index.html`。
+## 更新网站内容
 
-## 托管建议
+改完本仓库 `site/` 后，把文件同步到公开仓并推送即可更新线上：
 
-### Cloudflare Pages（推荐，自有域名友好）
+```powershell
+# 在项目根目录
+$deploy = "$env:TEMP\contract-beast-site-deploy"
+Remove-Item $deploy -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $deploy | Out-Null
+Copy-Item -Recurse -Force site\* $deploy\
+New-Item -ItemType File -Force -Path "$deploy\.nojekyll" | Out-Null
+Push-Location $deploy
+git init -b main
+git add -A
+git commit -m "deploy: update site"
+git remote add origin https://github.com/Marimo-z/contract-beast-site.git
+git push -u origin main --force
+Pop-Location
+```
 
-1. 连接本仓库，构建命令留空，**输出目录填 `site`**
-2. 在 Cloudflare 绑定你的域名
+或在 GitHub 网页上直接编辑 `contract-beast-site` 仓库。
 
-### GitHub Pages
+## 绑定自己的域名
 
-GitHub 原生 Pages 只支持仓库根目录或 `/docs`。可选：
+1. 打开 https://github.com/Marimo-z/contract-beast-site/settings/pages  
+2. **Custom domain** 填入你的域名（如 `beast.example.com`）并保存  
+3. 按 GitHub 提示，到域名 DNS 添加记录：
+   - **子域名**（推荐）：`CNAME` → `marimo-z.github.io`
+   - **根域名**：按 GitHub 提示添加 `A` 记录  
+4. 勾选 **Enforce HTTPS**（证书签发可能要几分钟）
 
-- 用 GitHub Action 把 `site/` 部署到 `gh-pages` 分支；或
-- 把本目录内容复制/同步到专门的 `username.github.io` 仓库
+仓库根目录也可放 `CNAME` 文件（内容仅一行域名），与设置里保持一致。
 
 ## 可改配置
 

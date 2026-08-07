@@ -5,7 +5,7 @@
 
 视觉方向：复古档案 / SCP 收容文档排版，支持明暗主题。
 
-宣传页（静态）：见 [`site/`](site/) — 介绍 / 下载 / 打赏，可 Pages 托管并绑域名。
+宣传页（静态）：见 [`site/`](site/) — 线上 https://marimo-z.github.io/contract-beast-site/ （可绑自有域名）
 
 ---
 
