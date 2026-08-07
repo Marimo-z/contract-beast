@@ -104,6 +104,24 @@
     return `${y}-${m}-${day}`;
   }
 
+  function parseVersion(tag) {
+    const raw = String(tag || "").replace(/^v/i, "");
+    const parts = raw.split(".").map((n) => Number.parseInt(n, 10) || 0);
+    return { raw, parts };
+  }
+
+  function compareVersionDesc(a, b) {
+    const pa = parseVersion(a).parts;
+    const pb = parseVersion(b).parts;
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i += 1) {
+      const da = pa[i] || 0;
+      const db = pb[i] || 0;
+      if (da !== db) return db - da;
+    }
+    return 0;
+  }
+
   async function renderHistory() {
     const list = document.getElementById("history-list");
     if (!list) return;
@@ -111,14 +129,14 @@
     try {
       const releases = await fetchReleases();
       const rows = releases
-        .map((rel, index) => {
+        .map((rel) => {
           const apk = findApk(rel.assets);
           if (!apk) return null;
           const version = (rel.tag_name || "").replace(/^v/i, "") || rel.name;
-          const latest = index === 0;
-          return { version, apk, publishedAt: rel.published_at, latest };
+          return { version, tag: rel.tag_name, apk, publishedAt: rel.published_at };
         })
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => compareVersionDesc(a.version, b.version));
 
       if (!rows.length) {
         list.innerHTML =
@@ -127,8 +145,9 @@
       }
 
       list.innerHTML = rows
-        .map((row) => {
-          const badge = row.latest
+        .map((row, index) => {
+          const latest = index === 0;
+          const badge = latest
             ? '<span class="history-badge">最新</span>'
             : "";
           const meta = [formatDate(row.publishedAt), formatSize(row.apk.size)]
