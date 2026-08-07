@@ -42,10 +42,16 @@ Pop-Location
 
 ## 绑定自己的域名
 
-1. 打开 https://github.com/Marimo-z/contract-beast-releases/settings/pages  
-2. **Custom domain** 填入二级域名（如 `beast.marimo.top`）  
-3. 阿里云 DNS：记录类型 **CNAME**，主机记录如 `beast`，记录值 `marimo-z.github.io`  
-4. 勾选 **Enforce HTTPS**
+当前域名：`beast.marimo.top`（已写入 `site/CNAME`，发版同步时会一并推送，避免 Pages 设置被清空）。
+
+若需更换域名：
+
+1. 改 `site/CNAME` 为一行新域名  
+2. 同步到公开仓  
+3. 阿里云 DNS：`CNAME` → 主机记录 `beast`，记录值 `marimo-z.github.io`  
+4. Pages 设置里确认 Custom domain，并勾选 **Enforce HTTPS**
+
+> 注意：若部署时覆盖了公开仓且**没有**带上 `CNAME`，GitHub 会清掉自定义域名。务必始终同步整个 `site/`（含 `CNAME`）。
 
 ## 可改配置
 
