@@ -1,10 +1,12 @@
 # 契约兽宣传站（静态页）
 
-纯静态站点。当前已托管：
+本目录是官网源码。线上托管在公开分发仓（与 APK Releases 同仓）：
 
-**https://marimo-z.github.io/contract-beast-site/**
+**https://marimo-z.github.io/contract-beast-releases/**
 
-源码同步仓（公开）：https://github.com/Marimo-z/contract-beast-site
+公开仓：https://github.com/Marimo-z/contract-beast-releases
+
+> 旧仓 `contract-beast-site` 已改为跳转到上述地址，可之后归档删除。
 
 ## 本地预览
 
@@ -12,51 +14,45 @@
 npx --yes serve site
 ```
 
-## 更新网站内容
+## 更新线上官网
 
-改完本仓库 `site/` 后，把文件同步到公开仓并推送即可更新线上：
+改完本仓库 `site/` 后同步到公开仓：
 
 ```powershell
-# 在项目根目录
-$deploy = "$env:TEMP\contract-beast-site-deploy"
+# 在项目根目录执行
+$credOut = echo "protocol=https`nhost=github.com`n`n" | git credential fill
+# 或直接在 GitHub 网页编辑 contract-beast-releases
+
+$deploy = "$env:TEMP\contract-beast-releases-web"
 Remove-Item $deploy -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $deploy | Out-Null
 Copy-Item -Recurse -Force site\* $deploy\
 New-Item -ItemType File -Force -Path "$deploy\.nojekyll" | Out-Null
+# 保留公开仓 README 说明时可另行合并
 Push-Location $deploy
 git init -b main
 git add -A
 git commit -m "deploy: update site"
-git remote add origin https://github.com/Marimo-z/contract-beast-site.git
+git remote add origin https://github.com/Marimo-z/contract-beast-releases.git
 git push -u origin main --force
 Pop-Location
 ```
 
-或在 GitHub 网页上直接编辑 `contract-beast-site` 仓库。
+注意：`git push --force` 只会更新分支上的网页文件，**不会删除已有 Releases / Tag**。
 
 ## 绑定自己的域名
 
-1. 打开 https://github.com/Marimo-z/contract-beast-site/settings/pages  
-2. **Custom domain** 填入你的域名（如 `beast.example.com`）并保存  
-3. 按 GitHub 提示，到域名 DNS 添加记录：
-   - **子域名**（推荐）：`CNAME` → `marimo-z.github.io`
-   - **根域名**：按 GitHub 提示添加 `A` 记录  
-4. 勾选 **Enforce HTTPS**（证书签发可能要几分钟）
-
-仓库根目录也可放 `CNAME` 文件（内容仅一行域名），与设置里保持一致。
+1. 打开 https://github.com/Marimo-z/contract-beast-releases/settings/pages  
+2. **Custom domain** 填入二级域名（如 `beast.marimo.top`）  
+3. 阿里云 DNS：记录类型 **CNAME**，主机记录如 `beast`，记录值 `marimo-z.github.io`  
+4. 勾选 **Enforce HTTPS**
 
 ## 可改配置
 
 编辑 `site/main.js` 顶部 `config`：
 
-- `owner` / `repo`：公开分发仓库（默认 `Marimo-z/contract-beast-releases`），用于抓取最新 `.apk`
-- `apkUrl`：可选直链；留空则自动取最新 Release 附件
-- `githubHome`：开发者 GitHub 主页
+- `owner` / `repo`：默认 `Marimo-z/contract-beast-releases`
+- `apkUrl`：可选直链
+- `githubHome`：开发者主页
 
-> 主仓库可保持私有闭源；安装包发到公开的 `contract-beast-releases`，宣传站即可匿名直链下载。
-
-「下载最新版」会直链下载最新 APK。
-
-截图区 `#gallery` 当前隐藏，有图后去掉 `hidden` 即可。
-
-顶栏图标切换明暗主题。
+截图区 `#gallery` 当前隐藏。顶栏可切换明暗主题。
