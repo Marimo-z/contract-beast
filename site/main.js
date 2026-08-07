@@ -11,6 +11,9 @@
     githubHome: "https://github.com/Marimo-z",
   };
 
+  const apiBase = `https://api.github.com/repos/${config.owner}/${config.repo}`;
+  const releasesLatestPage = `https://github.com/${config.owner}/${config.repo}/releases/latest`;
+
   function preferredTheme() {
     const saved = localStorage.getItem(storageKey);
     if (saved === "light" || saved === "dark") return saved;
@@ -41,55 +44,111 @@
     if (el) el.href = config.githubHome;
   }
 
-  const releasesPage = `https://github.com/${config.owner}/${config.repo}/releases/latest`;
-  const downloadLink = document.getElementById("download-link");
-  const statusEl = document.getElementById("download-status");
-
-  function setStatus(text) {
-    if (!statusEl) return;
-    if (!text) {
-      statusEl.hidden = true;
-      statusEl.textContent = "";
-      return;
-    }
-    statusEl.hidden = false;
-    statusEl.textContent = text;
+  function findApk(assets) {
+    return (assets || []).find((asset) => /\.apk$/i.test(asset.name || ""));
   }
 
-  async function resolveApkUrl() {
+  async function fetchReleases() {
+    const res = await fetch(`${apiBase}/releases?per_page=30`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) throw new Error(`releases ${res.status}`);
+    return res.json();
+  }
+
+  async function resolveLatestApkUrl() {
     if (config.apkUrl) return config.apkUrl;
-    const api = `https://api.github.com/repos/${config.owner}/${config.repo}/releases/latest`;
-    const res = await fetch(api, {
+    const res = await fetch(`${apiBase}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json" },
     });
     if (!res.ok) throw new Error(`release ${res.status}`);
     const data = await res.json();
-    const apk = (data.assets || []).find((asset) =>
-      /\.apk$/i.test(asset.name || ""),
-    );
+    const apk = findApk(data.assets);
     if (!apk?.browser_download_url) throw new Error("no apk asset");
     return apk.browser_download_url;
   }
 
+  const downloadLink = document.getElementById("download-link");
   if (downloadLink) {
-    downloadLink.href = releasesPage;
+    downloadLink.href = releasesLatestPage;
     downloadLink.addEventListener("click", async (event) => {
       event.preventDefault();
       if (downloadLink.dataset.busy === "1") return;
       downloadLink.dataset.busy = "1";
       const label = downloadLink.textContent;
       downloadLink.textContent = "准备下载…";
-      setStatus("");
       try {
-        const url = await resolveApkUrl();
-        setStatus("");
-        window.location.href = url;
+        window.location.href = await resolveLatestApkUrl();
       } catch {
-        window.location.href = releasesPage;
+        window.location.href = releasesLatestPage;
       } finally {
         downloadLink.textContent = label;
         downloadLink.dataset.busy = "0";
       }
     });
   }
+
+  function formatSize(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    const mb = bytes / (1024 * 1024);
+    return `${mb.toFixed(1)} MB`;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  async function renderHistory() {
+    const list = document.getElementById("history-list");
+    if (!list) return;
+
+    try {
+      const releases = await fetchReleases();
+      const rows = releases
+        .map((rel, index) => {
+          const apk = findApk(rel.assets);
+          if (!apk) return null;
+          const version = (rel.tag_name || "").replace(/^v/i, "") || rel.name;
+          const latest = index === 0;
+          return { version, apk, publishedAt: rel.published_at, latest };
+        })
+        .filter(Boolean);
+
+      if (!rows.length) {
+        list.innerHTML =
+          '<li class="history-list__empty mono">暂无历史版本</li>';
+        return;
+      }
+
+      list.innerHTML = rows
+        .map((row) => {
+          const badge = row.latest
+            ? '<span class="history-badge">最新</span>'
+            : "";
+          const meta = [formatDate(row.publishedAt), formatSize(row.apk.size)]
+            .filter(Boolean)
+            .join(" · ");
+          return `<li class="history-item">
+            <div class="history-item__main">
+              <span class="history-item__ver mono">v${row.version}</span>
+              ${badge}
+              <span class="history-item__meta mono">${meta}</span>
+            </div>
+            <a class="btn btn--ghost btn--small" href="${row.apk.browser_download_url}">下载</a>
+          </li>`;
+        })
+        .join("");
+    } catch {
+      list.innerHTML =
+        '<li class="history-list__empty mono">历史版本加载失败，请稍后重试</li>';
+    }
+  }
+
+  renderHistory();
 })();
