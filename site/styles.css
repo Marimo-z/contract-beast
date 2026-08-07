@@ -425,6 +425,12 @@ img {
   border-color: color-mix(in srgb, var(--rule) 85%, var(--text));
 }
 
+.btn--small {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.72rem;
+}
+
 .footer {
   margin-top: 2rem;
   border-top: 2px solid var(--seal);
