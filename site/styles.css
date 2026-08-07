@@ -435,6 +435,10 @@ img {
     display: none;
   }
 
+  .topbar__actions {
+    margin-left: auto;
+  }
+
   .shell {
     width: min(920px, calc(100% - 2rem));
   }

@@ -82,10 +82,9 @@
       setStatus("");
       try {
         const url = await resolveApkUrl();
-        setStatus("已开始下载安装包");
+        setStatus("");
         window.location.href = url;
       } catch {
-        setStatus("暂未找到可下载的安装包，正在打开发布页…");
         window.location.href = releasesPage;
       } finally {
         downloadLink.textContent = label;
