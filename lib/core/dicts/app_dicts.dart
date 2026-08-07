@@ -65,6 +65,12 @@ abstract final class SpeciesEventTypeDict {
       icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
+      code: 'snake_bedding',
+      name: '换垫料',
+      speciesCode: 'snake',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'gecko_shed',
       name: '蜕皮',
       speciesCode: 'gecko',
@@ -77,10 +83,22 @@ abstract final class SpeciesEventTypeDict {
       icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
+      code: 'gecko_bedding',
+      name: '换垫料',
+      speciesCode: 'gecko',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'bird_molt',
       name: '换羽',
       speciesCode: 'bird',
       icon: 'spa',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'bird_cage',
+      name: '清笼',
+      speciesCode: 'bird',
+      icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
       code: 'turtle_bask',
@@ -95,10 +113,22 @@ abstract final class SpeciesEventTypeDict {
       icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
+      code: 'turtle_bedding',
+      name: '换垫料',
+      speciesCode: 'turtle',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'hamster_bedding',
       name: '换垫料',
       speciesCode: 'hamster',
       icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hamster_nail',
+      name: '剪甲',
+      speciesCode: 'hamster',
+      icon: 'content_cut',
     ),
     SpeciesEventTypeSeed(
       code: 'rabbit_groom',
@@ -107,14 +137,32 @@ abstract final class SpeciesEventTypeDict {
       icon: 'spa',
     ),
     SpeciesEventTypeSeed(
+      code: 'rabbit_bedding',
+      name: '换垫料',
+      speciesCode: 'rabbit',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'guinea_pig_nail',
       name: '剪甲',
       speciesCode: 'guinea_pig',
       icon: 'content_cut',
     ),
     SpeciesEventTypeSeed(
+      code: 'guinea_pig_bedding',
+      name: '换垫料',
+      speciesCode: 'guinea_pig',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'hedgehog_bath',
       name: '清洁',
+      speciesCode: 'hedgehog',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'hedgehog_bedding',
+      name: '换垫料',
       speciesCode: 'hedgehog',
       icon: 'cleaning_services',
     ),
@@ -149,6 +197,12 @@ abstract final class SpeciesEventTypeDict {
       icon: 'cleaning_services',
     ),
     SpeciesEventTypeSeed(
+      code: 'lizard_bedding',
+      name: '换垫料',
+      speciesCode: 'lizard',
+      icon: 'cleaning_services',
+    ),
+    SpeciesEventTypeSeed(
       code: 'spider_shed',
       name: '蜕皮',
       speciesCode: 'spider',
@@ -171,6 +225,18 @@ abstract final class SpeciesEventTypeDict {
       name: '换水',
       speciesCode: 'hermit_crab',
       icon: 'water_drop',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'cat_nail',
+      name: '剪甲',
+      speciesCode: 'cat',
+      icon: 'content_cut',
+    ),
+    SpeciesEventTypeSeed(
+      code: 'dog_bath',
+      name: '洗澡',
+      speciesCode: 'dog',
+      icon: 'cleaning_services',
     ),
   ];
 }
@@ -247,6 +313,59 @@ abstract final class EventTypeDict {
   ];
 
   static bool isCommon(String code) => items.any((e) => e.code == code);
+}
+
+/// 宠物性格（统一 Lucide 线框镂空图标，见 assets/personality_icons/）
+/// leaf / zap / cloud / heart / search / flame / eye-off / utensils / moon / smile / activity
+abstract final class PersonalityDict {
+  static const _dir = 'assets/personality_icons';
+
+  static String? assetOf(String? code) {
+    final item = findDict(items, code);
+    return item?.icon;
+  }
+
+  static const items = <DictItem>[
+    DictItem(code: 'gentle', label: '温柔', icon: '$_dir/gentle.svg', sort: 10),
+    DictItem(code: 'lively', label: '活泼', icon: '$_dir/lively.svg', sort: 20),
+    DictItem(code: 'aloof', label: '高冷', icon: '$_dir/aloof.svg', sort: 30),
+    DictItem(code: 'clingy', label: '粘人', icon: '$_dir/clingy.svg', sort: 40),
+    DictItem(code: 'curious', label: '好奇', icon: '$_dir/curious.svg', sort: 50),
+    DictItem(code: 'brave', label: '胆大', icon: '$_dir/brave.svg', sort: 60),
+    DictItem(code: 'shy', label: '害羞', icon: '$_dir/shy.svg', sort: 70),
+    DictItem(code: 'foodie', label: '吃货', icon: '$_dir/foodie.svg', sort: 80),
+    DictItem(code: 'sleepy', label: '嗜睡', icon: '$_dir/sleepy.svg', sort: 90),
+    DictItem(
+      code: 'mischief',
+      label: '调皮',
+      icon: '$_dir/mischief.svg',
+      sort: 100,
+    ),
+    DictItem(
+      code: 'neurotic',
+      label: '神经',
+      icon: '$_dir/neurotic.svg',
+      sort: 110,
+    ),
+  ];
+}
+
+/// 记事件时的好感加分（系统类型按表；其余含自定义固定 +2）
+abstract final class AffinityGainDict {
+  static const defaultGain = 2;
+  static const maxAffinity = 100;
+
+  static const bySystemCode = <String, int>{
+    EventTypeDict.feed: 3,
+    EventTypeDict.weight: 1,
+    EventTypeDict.care: 2,
+    EventTypeDict.medical: 2,
+    EventTypeDict.breed: 1,
+    EventTypeDict.observe: 2,
+  };
+
+  static int gainFor(String eventTypeCode) =>
+      bySystemCode[eventTypeCode] ?? defaultGain;
 }
 
 abstract final class WeightUnitDict {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/events/event_detail_page.dart';
 import '../features/events/event_form_page.dart';
 import '../features/home/home_page.dart';
+import '../features/pets/album_page.dart';
 import '../features/pets/pet_detail_page.dart';
 import '../features/pets/pet_form_page.dart';
 import '../features/pets/pets_page.dart';
@@ -124,6 +125,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     builder: (context, state) => const PetFormPage(),
+                  ),
+                  GoRoute(
+                    path: 'album',
+                    builder: (context, state) {
+                      final petId = int.tryParse(
+                        state.uri.queryParameters['petId'] ?? '',
+                      );
+                      return AlbumPage(initialPetId: petId);
+                    },
                   ),
                   GoRoute(
                     path: ':petId',

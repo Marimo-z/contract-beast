@@ -15,6 +15,7 @@ import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/personality_icon.dart';
 import '../settings/species_page.dart';
 
 class PetFormPage extends ConsumerStatefulWidget {
@@ -35,6 +36,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   String _gender = 'unknown';
   String _status = PetStatusDict.active;
   String? _speciesCode;
+  String? _personality;
   DateTime? _birthday;
   DateTime? _adoptedAt;
   Pet? _editing;
@@ -76,6 +78,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
       _birthday = pet.birthday;
       _adoptedAt = pet.adoptedAt;
       _speciesCode = pet.species.isEmpty ? null : pet.species;
+      _personality = pet.personality;
       _avatarPath = pet.avatarPath;
       _avatarIconId = pet.avatarIconId;
       _avatarBgId = pet.avatarBgId;
@@ -162,6 +165,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
             note: Value(
               _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             ),
+            personality: Value(_personality),
             avatarPath: Value(path),
             avatarIconId: Value(_avatarIconId),
             avatarBgId: Value(_avatarBgId),
@@ -180,6 +184,7 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
           birthday: _birthday,
           adoptedAt: _adoptedAt,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+          personality: _personality,
           avatarIconId: _avatarIconId,
           avatarBgId: _avatarBgId,
         );
@@ -376,8 +381,30 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                         onChanged: (v) =>
                             setState(() => _gender = v ?? 'unknown'),
                       ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String?>(
+                        initialValue: _personality,
+                        decoration: const InputDecoration(labelText: '性格'),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('未设置'),
+                          ),
+                          for (final item in PersonalityDict.items)
+                            DropdownMenuItem<String?>(
+                              value: item.code,
+                              child: PersonalityLabel(item: item),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _personality = v),
+                      ),
                       if (isEdit) ...[
                         const SizedBox(height: 12),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('好感度'),
+                          subtitle: Text('${_editing?.affinity ?? 0} / 100'),
+                        ),
                         DropdownButtonFormField<String>(
                           initialValue: PetStatusDict.items
                                   .any((i) => i.code == _status)

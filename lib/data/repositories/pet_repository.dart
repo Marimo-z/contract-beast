@@ -37,6 +37,7 @@ class PetRepository {
     String? avatarPath,
     String? avatarIconId,
     String? avatarBgId,
+    String? personality,
   }) {
     final now = DateTime.now();
     return _db.into(_db.pets).insert(
@@ -51,6 +52,7 @@ class PetRepository {
             avatarPath: Value(avatarPath),
             avatarIconId: Value(avatarIconId),
             avatarBgId: Value(avatarBgId),
+            personality: Value(personality),
             createdAt: now,
             updatedAt: now,
           ),
@@ -83,16 +85,39 @@ class PetRepository {
 
   Future<void> markDead(int id) => setStatus(id, PetStatusDict.dead);
 
-  /// 硬删除宠物及其事件、待办、头像文件（不可恢复）
+  /// 硬删除宠物及其事件、待办、账本、相册与头像文件（不可恢复）
   Future<void> delete(int id) async {
     final pet = await getById(id);
+    final album = await (_db.select(_db.petAlbumPhotos)
+          ..where((t) => t.petId.equals(id)))
+        .get();
     await _db.transaction(() async {
+      await (_db.delete(_db.petAlbumPhotos)..where((t) => t.petId.equals(id)))
+          .go();
       await (_db.delete(_db.expenses)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.reminders)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.events)..where((t) => t.petId.equals(id))).go();
       await (_db.delete(_db.pets)..where((t) => t.id.equals(id))).go();
     });
     await PetAvatarStorage.deleteIfExists(pet?.avatarPath);
+    for (final photo in album) {
+      await PetAvatarStorage.deleteIfExists(photo.path);
+    }
+  }
+
+  /// 记事件后累计好感（上限 100）
+  Future<void> addAffinity(int petId, int gain) async {
+    if (gain <= 0) return;
+    final pet = await getById(petId);
+    if (pet == null) return;
+    final next = (pet.affinity + gain).clamp(0, AffinityGainDict.maxAffinity);
+    if (next == pet.affinity) return;
+    await (_db.update(_db.pets)..where((t) => t.id.equals(petId))).write(
+      PetsCompanion(
+        affinity: Value(next),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<Pet?> latestUsed() async {

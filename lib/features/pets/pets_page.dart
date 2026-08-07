@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/avatar/avatar_style.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../core/utils/pet_age.dart';
 import '../../core/utils/pet_code.dart';
@@ -15,9 +16,19 @@ import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/object_class_stamp.dart';
 import '../settings/species_page.dart';
 
-final petsListProvider =
-    StreamProvider.family<List<Pet>, bool>((ref, includeArchived) {
-  return ref.watch(petRepositoryProvider).watchPets(includeArchived: includeArchived);
+final petsByStatusProvider =
+    StreamProvider.family<List<Pet>, String>((ref, status) {
+  return ref
+      .watch(petRepositoryProvider)
+      .watchPets(includeArchived: true)
+      .map((pets) => pets.where((p) => p.status == status).toList());
+});
+
+final affinityEnabledProvider = StreamProvider<bool>((ref) {
+  return ref
+      .watch(settingsRepositoryProvider)
+      .watch(AppConstants.settingAffinityEnabled, fallback: '1')
+      .map((v) => v != '0');
 });
 
 class PetsPage extends ConsumerStatefulWidget {
@@ -28,14 +39,16 @@ class PetsPage extends ConsumerStatefulWidget {
 }
 
 class _PetsPageState extends ConsumerState<PetsPage> {
-  bool _showArchived = false;
+  String _status = PetStatusDict.active;
   String _query = '';
   /// null = 全部物种
   String? _speciesCode;
 
   @override
   Widget build(BuildContext context) {
-    final petsAsync = ref.watch(petsListProvider(_showArchived));
+    final petsAsync = ref.watch(petsByStatusProvider(_status));
+    final showAffinity =
+        ref.watch(affinityEnabledProvider).valueOrNull ?? true;
     // 下拉仅未隐藏；名称映射仍用全量，避免已隐藏物种的宠物显示 code
     final visibleSpecies =
         ref.watch(speciesVisibleProvider).valueOrNull ?? const <SpeciesRow>[];
@@ -49,6 +62,8 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           in ref.watch(speciesListProvider).valueOrNull ?? const <SpeciesRow>[])
         s.code: s,
     };
+    final statusLabel =
+        findDict(PetStatusDict.items, _status)?.label ?? _status;
 
     // 若当前选中的物种已被隐藏，回退到「全部」
     if (_speciesCode != null &&
@@ -64,14 +79,13 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           FileHeaderBar(
             itemCode: 'SITE-OBJECTS',
             title: '宠物',
-            subtitle: _showArchived ? '含归档 / 死亡对象' : '仅显示存活对象',
+            subtitle: '当前：$statusLabel',
             stamp: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 HeaderOutlineButton(
-                  label: _showArchived ? '隐藏归档' : '查看归档',
-                  onPressed: () =>
-                      setState(() => _showArchived = !_showArchived),
+                  label: '相册',
+                  onPressed: () => context.push('/pets/album'),
                 ),
                 const SizedBox(width: 8),
                 HeaderOutlineButton(
@@ -83,46 +97,99 @@ class _PetsPageState extends ConsumerState<PetsPage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
+            child: Column(
               children: [
-                Expanded(
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      hintText: '搜索昵称',
-                      prefixIcon: Icon(Icons.search),
-                      isDense: true,
+                TextField(
+                  style: const TextStyle(fontSize: 14, height: 1.2),
+                  decoration: const InputDecoration(
+                    hintText: '搜索昵称',
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                    onChanged: (v) => setState(() => _query = v.trim()),
+                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIconConstraints: BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 32,
+                    ),
                   ),
+                  onChanged: (v) => setState(() => _query = v.trim()),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    key: ValueKey(
-                      'species-$_speciesCode-${visibleSpecies.length}',
-                    ),
-                    initialValue: _speciesCode,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      hintText: '物种',
-                      isDense: true,
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('全部'),
-                      ),
-                      for (final s in visibleSpecies)
-                        DropdownMenuItem<String?>(
-                          value: s.code,
-                          child: Text(
-                            s.name,
-                            overflow: TextOverflow.ellipsis,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _status,
+                        isExpanded: true,
+                        isDense: true,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontSize: 14,
+                              height: 1.2,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                        decoration: const InputDecoration(
+                          hintText: '状态',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
                           ),
                         ),
-                    ],
-                    onChanged: (v) => setState(() => _speciesCode = v),
-                  ),
+                        items: [
+                          for (final item in PetStatusDict.items)
+                            DropdownMenuItem(
+                              value: item.code,
+                              child: Text(item.label),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() => _status = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey(
+                          'species-$_speciesCode-${visibleSpecies.length}',
+                        ),
+                        initialValue: _speciesCode,
+                        isExpanded: true,
+                        isDense: true,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontSize: 14,
+                              height: 1.2,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                        decoration: const InputDecoration(
+                          hintText: '物种',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('全部'),
+                          ),
+                          for (final s in visibleSpecies)
+                            DropdownMenuItem<String?>(
+                              value: s.code,
+                              child: Text(
+                                s.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _speciesCode = v),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -145,7 +212,9 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                     padding: const EdgeInsets.all(16),
                     child: EmptyDossier(
                       message: pets.isEmpty
-                          ? '档案库为空。建立第一份收容档案。'
+                          ? (_status == PetStatusDict.active
+                              ? '档案库为空。建立第一份收容档案。'
+                              : '当前状态下暂无档案。')
                           : '没有匹配的档案。',
                       actionLabel: '新增宠物',
                       onAction: () => context.push('/pets/new'),
@@ -173,6 +242,9 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                       statusTone: stampToneForPetStatus(pet.status),
                       breed: pet.breed,
                       genderCode: pet.gender,
+                      personalityCode: pet.personality,
+                      affinity: pet.affinity,
+                      showAffinity: showAffinity,
                       ageLabel: age,
                       avatar: AvatarStyle.fromPet(
                         pet,

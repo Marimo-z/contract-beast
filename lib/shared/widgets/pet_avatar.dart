@@ -14,14 +14,31 @@ class PetAvatar extends StatelessWidget {
     super.key,
     required this.style,
     this.size = 56,
+    this.showFrame = true,
   });
 
   final AvatarStyle style;
   final double size;
+  /// false 时仅绘制脸部（供详情页一体头像框外框使用）
+  final bool showFrame;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    if (!showFrame) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: ColoredBox(
+            color: colors.canvas,
+            child: _resolveFace(size),
+          ),
+        ),
+      );
+    }
+
     final inner = size - 8;
     return SizedBox(
       width: size,

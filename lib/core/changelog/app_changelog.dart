@@ -19,6 +19,18 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.6.0',
+      build: '12',
+      date: '2026-08-07',
+      title: '性格 · 好感度 · 宠物相册 · 物种事件扩充',
+      highlights: [
+        '建档可选性格（Lucide 图标展示），新增「神经」；记事件按类型加好感，可在「我的」关闭',
+        '首页/宠物卡片：文字靠左、图标靠右——编号+爱心、昵称+性格、物种+性别',
+        '宠物相册：全部 / 按宠 / 按物种浏览，支持上传删除，纳入 zip 备份',
+        '物种默认事件扩充（如蛇「换垫料」等）',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.5.0',
       build: '11',
       date: '2026-08-06',

@@ -4,6 +4,7 @@ class DictItem {
     required this.code,
     required this.label,
     this.shortLabel,
+    this.emoji,
     this.colorToken,
     this.icon,
     this.sort = 0,
@@ -13,6 +14,8 @@ class DictItem {
   final String code;
   final String label;
   final String? shortLabel;
+  /// 性格等场景用的表情符号
+  final String? emoji;
   final String? colorToken;
   final String? icon;
   final int sort;

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../db/app_database.dart';
 
@@ -250,13 +251,14 @@ class EventRepository {
     required String summary,
     String? note,
     Map<String, dynamic> payload = const {},
+    bool applyAffinity = true,
   }) async {
     final type = await typeByCode(eventTypeCode);
     if (type == null) {
       throw StateError('未知事件类型: $eventTypeCode');
     }
     final now = DateTime.now();
-    return _db.into(_db.events).insert(
+    final id = await _db.into(_db.events).insert(
           EventsCompanion.insert(
             petId: petId,
             eventTypeId: type.id,
@@ -268,6 +270,32 @@ class EventRepository {
             updatedAt: now,
           ),
         );
+    if (applyAffinity) {
+      final enabled = await (_db.select(_db.settings)
+            ..where((t) => t.key.equals(AppConstants.settingAffinityEnabled)))
+          .getSingleOrNull();
+      // 缺省开启
+      if (enabled?.value != '0') {
+        final gain = AffinityGainDict.gainFor(eventTypeCode);
+        final pet = await (_db.select(_db.pets)
+              ..where((t) => t.id.equals(petId)))
+            .getSingleOrNull();
+        if (pet != null) {
+          final next =
+              (pet.affinity + gain).clamp(0, AffinityGainDict.maxAffinity);
+          if (next != pet.affinity) {
+            await (_db.update(_db.pets)..where((t) => t.id.equals(petId)))
+                .write(
+              PetsCompanion(
+                affinity: Value(next),
+                updatedAt: Value(DateTime.now()),
+              ),
+            );
+          }
+        }
+      }
+    }
+    return id;
   }
 
   Future<void> softDelete(int id) async {

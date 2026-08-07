@@ -6,6 +6,7 @@ import '../../core/dicts/app_dicts.dart';
 import 'tables/event_types.dart';
 import 'tables/events.dart';
 import 'tables/expenses.dart';
+import 'tables/pet_album_photos.dart';
 import 'tables/pets.dart';
 import 'tables/reminders.dart';
 import 'tables/settings.dart';
@@ -14,7 +15,16 @@ import 'tables/species.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Pets, EventTypes, Events, Settings, Species, Reminders, Expenses],
+  tables: [
+    Pets,
+    EventTypes,
+    Events,
+    Settings,
+    Species,
+    Reminders,
+    Expenses,
+    PetAlbumPhotos,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -24,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +89,13 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(species, species.avatarIconId);
             await m.addColumn(species, species.avatarBgId);
             await _backfillSpeciesAvatarStyle(DateTime.now());
+          }
+          if (from < 12) {
+            await m.addColumn(pets, pets.personality);
+            await m.addColumn(pets, pets.affinity);
+            await m.createTable(petAlbumPhotos);
+            final now = DateTime.now();
+            await _seedSpeciesEventTypes(now);
           }
         },
         beforeOpen: (details) async {

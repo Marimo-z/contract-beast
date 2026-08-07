@@ -16,6 +16,7 @@ import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
+import '../pets/pets_page.dart';
 import '../settings/species_page.dart';
 
 final _homePetsProvider = StreamProvider<List<Pet>>((ref) {
@@ -38,6 +39,8 @@ class HomePage extends ConsumerWidget {
     final petsAsync = ref.watch(_homePetsProvider);
     final eventsAsync = ref.watch(_homeEventsProvider);
     final typesAsync = ref.watch(_commonTypesProvider);
+    final showAffinity =
+        ref.watch(affinityEnabledProvider).valueOrNull ?? true;
     final speciesMap = {
       for (final s in ref.watch(speciesListProvider).valueOrNull ?? const [])
         s.code: s.name,
@@ -128,6 +131,9 @@ class HomePage extends ConsumerWidget {
                                       : pet.species),
                               breed: pet.breed,
                               genderCode: pet.gender,
+                              personalityCode: pet.personality,
+                              affinity: pet.affinity,
+                              showAffinity: showAffinity,
                               ageLabel: _homeAgeLabel(pet),
                               avatar: AvatarStyle.fromPet(
                                 pet,

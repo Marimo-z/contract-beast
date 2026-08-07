@@ -18,6 +18,7 @@ class BackupResult {
     required this.species,
     required this.reminders,
     required this.expenses,
+    this.albumPhotos = 0,
   });
 
   final int pets;
@@ -27,6 +28,7 @@ class BackupResult {
   final int species;
   final int reminders;
   final int expenses;
+  final int albumPhotos;
 }
 
 class BackupRepository {
@@ -34,7 +36,7 @@ class BackupRepository {
 
   final AppDatabase _db;
 
-  static const schemaVersion = 8;
+  static const schemaVersion = 9;
 
   Future<Map<String, dynamic>> exportMap() async {
     final pets = await _db.select(_db.pets).get();
@@ -44,6 +46,7 @@ class BackupRepository {
     final speciesRows = await _db.select(_db.species).get();
     final reminderRows = await _db.select(_db.reminders).get();
     final expenseRows = await _db.select(_db.expenses).get();
+    final albumRows = await _db.select(_db.petAlbumPhotos).get();
 
     return {
       'app': 'contract_beast',
@@ -55,6 +58,7 @@ class BackupRepository {
       'events': events.map(_eventToJson).toList(),
       'reminders': reminderRows.map(_reminderToJson).toList(),
       'expenses': expenseRows.map(_expenseToJson).toList(),
+      'albumPhotos': albumRows.map(_albumPhotoToJson).toList(),
       'settings': settings.map(_settingToJson).toList(),
     };
   }
@@ -121,6 +125,8 @@ class BackupRepository {
         .cast<Map<String, dynamic>>();
     final settings = (decoded['settings'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
+    final albumPhotos = (decoded['albumPhotos'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
 
     await _db.transaction(() async {
       // species.code / event_types.code 唯一：按 code 合并，避免 ON CONFLICT(id) 撞唯一键
@@ -149,10 +155,25 @@ class BackupRepository {
                 avatarIconId: Value(row['avatarIconId'] as String?),
                 avatarBgId: Value(row['avatarBgId'] as String?),
                 note: Value(row['note'] as String?),
+                personality: Value(row['personality'] as String?),
+                affinity: Value(row['affinity'] as int? ?? 0),
                 status: Value(row['status'] as String? ?? 'active'),
                 sortOrder: Value(row['sortOrder'] as int? ?? 0),
                 createdAt: Value(_parseDate(row['createdAt'])),
                 updatedAt: Value(_parseDate(row['updatedAt'])),
+              ),
+            );
+      }
+
+      for (final row in albumPhotos) {
+        await _db.into(_db.petAlbumPhotos).insertOnConflictUpdate(
+              PetAlbumPhotosCompanion(
+                id: Value(row['id'] as int),
+                petId: Value(row['petId'] as int),
+                path: Value(row['path'] as String),
+                note: Value(row['note'] as String?),
+                sortOrder: Value(row['sortOrder'] as int? ?? 0),
+                createdAt: Value(_parseDate(row['createdAt'])),
               ),
             );
       }
@@ -229,6 +250,7 @@ class BackupRepository {
       species: speciesRows.length,
       reminders: reminders.length,
       expenses: expenses.length,
+      albumPhotos: albumPhotos.length,
     );
   }
 
@@ -443,10 +465,21 @@ class BackupRepository {
         'avatarIconId': pet.avatarIconId,
         'avatarBgId': pet.avatarBgId,
         'note': pet.note,
+        'personality': pet.personality,
+        'affinity': pet.affinity,
         'status': pet.status,
         'sortOrder': pet.sortOrder,
         'createdAt': pet.createdAt.toIso8601String(),
         'updatedAt': pet.updatedAt.toIso8601String(),
+      };
+
+  Map<String, dynamic> _albumPhotoToJson(PetAlbumPhoto row) => {
+        'id': row.id,
+        'petId': row.petId,
+        'path': row.path,
+        'note': row.note,
+        'sortOrder': row.sortOrder,
+        'createdAt': row.createdAt.toIso8601String(),
       };
 
   Map<String, dynamic> _eventTypeToJson(EventType type) => {

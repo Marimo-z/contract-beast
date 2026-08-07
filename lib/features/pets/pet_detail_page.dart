@@ -17,13 +17,16 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
+import '../../shared/widgets/header_outline_button.dart';
 import '../../shared/widgets/object_class_stamp.dart';
+import '../../shared/widgets/personality_icon.dart';
 import '../../shared/widgets/pet_avatar.dart';
 import '../../shared/widgets/quick_record_row.dart';
 import '../../shared/widgets/section_block.dart';
 import '../../shared/widgets/timeline_entry.dart';
 import '../settings/settings_page.dart';
 import '../settings/species_page.dart';
+import 'pets_page.dart';
 
 final petDetailProvider = StreamProvider.family<Pet?, int>((ref, id) {
   return ref.watch(petRepositoryProvider).watchById(id);
@@ -117,36 +120,39 @@ class PetDetailPage extends ConsumerWidget {
                 itemCode: formatPetCode(pet.id),
                 title: pet.name,
                 subtitle: classLine,
-                stamp: ObjectClassStamp(
-                  label: status,
-                  tone: stampToneForPetStatus(pet.status),
+                stamp: HeaderOutlineButton(
+                  label: '相册',
+                  onPressed: () => context.push(
+                    '/pets/album?petId=$petId',
+                  ),
                 ),
               ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PetAvatar(
-                          style: AvatarStyle.fromPet(
-                            pet,
-                            speciesByCode[pet.species],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _DetailAvatarBlock(
+                            style: AvatarStyle.fromPet(
+                              pet,
+                              speciesByCode[pet.species],
+                            ),
+                            statusLabel: status,
+                            statusTone: stampToneForPetStatus(pet.status),
+                            size: 96,
                           ),
-                          size: 88,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: SizedBox(
-                            height: 88,
+                          const SizedBox(width: 14),
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Row(
                                   children: [
-                                    Expanded(
+                                    Flexible(
                                       child: Text(
                                         pet.name,
                                         maxLines: 1,
@@ -159,33 +165,63 @@ class PetDetailPage extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
-                                    _DetailGenderMark(genderCode: genderCode),
+                                    const SizedBox(width: 6),
+                                    _DetailGenderMark(
+                                      genderCode: genderCode,
+                                    ),
                                   ],
                                 ),
-                                Text(
-                                  classLine,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: colors.textMuted,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                _DetailMetaRow(
-                                  label: '年龄',
-                                  value: ageText,
-                                  colors: colors,
-                                ),
-                                _DetailMetaRow(
-                                  label: '收养',
-                                  value: adoptedText,
-                                  colors: colors,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _DetailMetaRow(
+                                      label: '物种',
+                                      value: classLine.isEmpty
+                                          ? '未分类'
+                                          : classLine,
+                                      colors: colors,
+                                    ),
+                                    if (findDict(
+                                          PersonalityDict.items,
+                                          pet.personality,
+                                        )
+                                            case final personality?)
+                                      _DetailMetaRow(
+                                        label: '性格',
+                                        value: personality.label,
+                                        colors: colors,
+                                        trailing: PersonalityIcon(
+                                          code: personality.code,
+                                          size: 14,
+                                          color: colors.accentClass,
+                                        ),
+                                      ),
+                                    _DetailMetaRow(
+                                      label: '年龄',
+                                      value: ageText,
+                                      colors: colors,
+                                    ),
+                                    _DetailMetaRow(
+                                      label: '收养',
+                                      value: adoptedText,
+                                      colors: colors,
+                                    ),
+                                    if ((ref
+                                                .watch(affinityEnabledProvider)
+                                                .valueOrNull ??
+                                            true))
+                                      _DetailMetaRow(
+                                        label: '好感',
+                                        value: '${pet.affinity} / 100',
+                                        colors: colors,
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 20),
                     SectionBlock(
@@ -407,6 +443,171 @@ class PetDetailPage extends ConsumerWidget {
   }
 }
 
+/// 正方形头像框 + 底部封条状态，两者叠合为一组
+class _DetailAvatarBlock extends StatelessWidget {
+  const _DetailAvatarBlock({
+    required this.style,
+    required this.statusLabel,
+    required this.statusTone,
+    required this.size,
+  });
+
+  final AvatarStyle style;
+  final String statusLabel;
+  final StampTone statusTone;
+  final double size;
+
+  Color _toneColor(AppColors colors) => switch (statusTone) {
+        StampTone.safe => colors.stampSafe,
+        StampTone.watch => colors.stampWatch,
+        StampTone.archived => colors.stampArchived,
+        StampTone.seal => colors.accentSeal,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final tone = _toneColor(colors);
+    const sealH = _StatusSealStrip.height;
+    const overlap = 5.0;
+
+    return SizedBox(
+      width: size,
+      height: size + sealH - overlap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            child: PetAvatar(style: style, size: size),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _StatusSealStrip(
+              label: statusLabel,
+              color: tone,
+              width: size,
+              canvas: colors.surface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 档案封条：斜纹底 + 描边 + 居中状态字
+class _StatusSealStrip extends StatelessWidget {
+  const _StatusSealStrip({
+    required this.label,
+    required this.color,
+    required this.width,
+    required this.canvas,
+  });
+
+  final String label;
+  final Color color;
+  final double width;
+  final Color canvas;
+
+  static const double height = 22;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _SealStripPainter(
+          stripe: color.withValues(alpha: 0.22),
+          border: color,
+          fill: canvas,
+        ),
+        child: Center(
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.ibmPlexMono(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.6,
+              height: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SealStripPainter extends CustomPainter {
+  _SealStripPainter({
+    required this.stripe,
+    required this.border,
+    required this.fill,
+  });
+
+  final Color stripe;
+  final Color border;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(1.5));
+
+    canvas.drawRRect(rrect, Paint()..color = fill);
+
+    // 斜纹封条底纹
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final stripePaint = Paint()
+      ..color = stripe
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke;
+    const step = 6.0;
+    for (var x = -size.height; x < size.width + size.height; x += step) {
+      canvas.drawLine(
+        Offset(x, size.height + 1),
+        Offset(x + size.height + 1, -1),
+        stripePaint,
+      );
+    }
+    canvas.restore();
+
+    // 外描边
+    canvas.drawRRect(
+      rrect.deflate(0.5),
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    // 上下双线，强化封条感
+    final rule = Paint()
+      ..color = border.withValues(alpha: 0.55)
+      ..strokeWidth = 0.8;
+    canvas.drawLine(Offset(3, 3), Offset(size.width - 3, 3), rule);
+    canvas.drawLine(
+      Offset(3, size.height - 3),
+      Offset(size.width - 3, size.height - 3),
+      rule,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SealStripPainter oldDelegate) =>
+      oldDelegate.stripe != stripe ||
+      oldDelegate.border != border ||
+      oldDelegate.fill != fill;
+}
+
 class _RecentStatusRow extends StatelessWidget {
   const _RecentStatusRow({
     required this.label,
@@ -497,33 +698,42 @@ class _DetailMetaRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.colors,
+    this.trailing,
   });
 
   final String label;
   final String value;
   final AppColors colors;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          '$label  ',
-          style: TextStyle(fontSize: 12, color: colors.textMuted),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              color: colors.textPrimary,
-              height: 1.2,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Row(
+        children: [
+          Text(
+            '$label  ',
+            style: TextStyle(fontSize: 12, color: colors.textMuted),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.textPrimary,
+                height: 1.2,
+              ),
             ),
           ),
-        ),
-      ],
+          if (trailing != null) ...[
+            const SizedBox(width: 6),
+            trailing!,
+          ],
+        ],
+      ),
     );
   }
 }

@@ -3,7 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/avatar/avatar_style.dart';
+import '../../core/dicts/app_dicts.dart';
 import 'object_class_stamp.dart';
+import 'personality_icon.dart';
 import 'pet_avatar.dart';
 
 class ArchiveCardFact {
@@ -23,6 +25,9 @@ class ArchiveCard extends StatelessWidget {
     this.statusTone = StampTone.safe,
     this.breed,
     this.genderCode,
+    this.personalityCode,
+    this.affinity = 0,
+    this.showAffinity = true,
     this.ageLabel,
     this.avatar = const AvatarStyle(),
     this.facts = const [],
@@ -48,7 +53,10 @@ class ArchiveCard extends StatelessWidget {
   final String? breed;
   /// `male` / `female` / `unknown` / null
   final String? genderCode;
-  /// 年龄行文案；固定占位，缺省显示「未登记」
+  final String? personalityCode;
+  final int affinity;
+  final bool showAffinity;
+  /// 年龄行文案；首页缺省显示「未登记」，列表卡在有值时展示
   final String? ageLabel;
   final AvatarStyle avatar;
   final List<ArchiveCardFact> facts;
@@ -65,7 +73,7 @@ class ArchiveCard extends StatelessWidget {
       if (speciesLabel.trim().isNotEmpty) speciesLabel.trim(),
       if (breedText != null && breedText.isNotEmpty) breedText,
     ].join(' · ');
-    final ageText = (ageLabel != null && ageLabel!.trim().isNotEmpty)
+    final homeAgeText = (ageLabel != null && ageLabel!.trim().isNotEmpty)
         ? ageLabel!.trim()
         : '未登记';
 
@@ -74,15 +82,21 @@ class ArchiveCard extends StatelessWidget {
             code: code,
             name: name,
             genderCode: genderCode,
+            personalityCode: personalityCode,
             speciesBreed: speciesBreed,
-            ageText: ageText,
+            affinity: affinity,
+            showAffinity: showAffinity,
+            ageText: homeAgeText,
             avatar: avatar,
           )
         : _ListCardBody(
             code: code,
             name: name,
             genderCode: genderCode,
+            personalityCode: personalityCode,
             speciesBreed: speciesBreed,
+            affinity: affinity,
+            showAffinity: showAffinity,
             ageText: ageLabel,
             avatar: avatar,
             statusLabel: statusLabel,
@@ -108,7 +122,6 @@ class ArchiveCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        // 列表在无界高度中 stretch 必须包 IntrinsicHeight，否则卡死闪退
         child: height != null ? stripeRow : IntrinsicHeight(child: stripeRow),
       ),
     );
@@ -118,13 +131,15 @@ class ArchiveCard extends StatelessWidget {
   }
 }
 
-/// 首页：无「存活」章；头像边长 = 右侧文字区高度
 class _HomeCardBody extends StatelessWidget {
   const _HomeCardBody({
     required this.code,
     required this.name,
     required this.genderCode,
+    required this.personalityCode,
     required this.speciesBreed,
+    required this.affinity,
+    required this.showAffinity,
     required this.ageText,
     required this.avatar,
   });
@@ -132,7 +147,10 @@ class _HomeCardBody extends StatelessWidget {
   final String code;
   final String name;
   final String? genderCode;
+  final String? personalityCode;
   final String speciesBreed;
+  final int affinity;
+  final bool showAffinity;
   final String ageText;
   final AvatarStyle avatar;
 
@@ -152,49 +170,18 @@ class _HomeCardBody extends StatelessWidget {
             child: SizedBox(
               height: ArchiveCard.homeAvatar,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    code,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.ibmPlexMono(
-                      color: colors.textMuted,
-                      fontSize: 10,
-                      letterSpacing: 0.8,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.libreBaskerville(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textPrimary,
-                            height: 1.15,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _GenderMark(genderCode: genderCode),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    speciesBreed.isEmpty ? '未分类' : speciesBreed,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colors.textMuted,
-                      height: 1.2,
-                    ),
+                  _PetInfoColumn(
+                    code: code,
+                    name: name,
+                    genderCode: genderCode,
+                    personalityCode: personalityCode,
+                    speciesBreed: speciesBreed,
+                    affinity: affinity,
+                    showAffinity: showAffinity,
+                    dense: true,
+                    compact: true,
                   ),
                   const Spacer(),
                   Divider(height: 1, thickness: 1, color: colors.borderRule),
@@ -229,13 +216,15 @@ class _HomeCardBody extends StatelessWidget {
   }
 }
 
-/// 宠物页：分割线上头像与文案对齐；线下左年龄/收养，右状态章
 class _ListCardBody extends StatelessWidget {
   const _ListCardBody({
     required this.code,
     required this.name,
     required this.genderCode,
+    required this.personalityCode,
     required this.speciesBreed,
+    required this.affinity,
+    required this.showAffinity,
     required this.ageText,
     required this.avatar,
     required this.statusLabel,
@@ -247,7 +236,10 @@ class _ListCardBody extends StatelessWidget {
   final String code;
   final String name;
   final String? genderCode;
+  final String? personalityCode;
   final String speciesBreed;
+  final int affinity;
+  final bool showAffinity;
   final String? ageText;
   final AvatarStyle avatar;
   final String statusLabel;
@@ -282,51 +274,15 @@ class _ListCardBody extends StatelessWidget {
               Expanded(
                 child: SizedBox(
                   height: ArchiveCard.listAvatar,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        code,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.ibmPlexMono(
-                          color: colors.textMuted,
-                          fontSize: 10,
-                          letterSpacing: 0.8,
-                          height: 1.1,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.libreBaskerville(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: colors.textPrimary,
-                                height: 1.1,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          _GenderMark(genderCode: genderCode),
-                        ],
-                      ),
-                      Text(
-                        speciesBreed.isEmpty ? '未分类' : speciesBreed,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colors.textMuted,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
+                  child: _PetInfoColumn(
+                    code: code,
+                    name: name,
+                    genderCode: genderCode,
+                    personalityCode: personalityCode,
+                    speciesBreed: speciesBreed,
+                    affinity: affinity,
+                    showAffinity: showAffinity,
+                    dense: true,
                   ),
                 ),
               ),
@@ -392,10 +348,175 @@ class _ListCardBody extends StatelessWidget {
   }
 }
 
+/// 三行：文字靠左，图标靠右
+/// 1 编号 + 爱心 · 2 姓名 + 性格 · 3 物种 + 性别
+/// [compact] 首页：紧凑排列，下方留给分割线与年龄
+class _PetInfoColumn extends StatelessWidget {
+  const _PetInfoColumn({
+    required this.code,
+    required this.name,
+    required this.genderCode,
+    required this.personalityCode,
+    required this.speciesBreed,
+    required this.affinity,
+    required this.showAffinity,
+    required this.dense,
+    this.compact = false,
+  });
+
+  final String code;
+  final String name;
+  final String? genderCode;
+  final String? personalityCode;
+  final String speciesBreed;
+  final int affinity;
+  final bool showAffinity;
+  final bool dense;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final hasPersonality =
+        PersonalityDict.assetOf(personalityCode) != null;
+
+    final rows = <Widget>[
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              code,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.left,
+              style: GoogleFonts.ibmPlexMono(
+                color: colors.textMuted,
+                fontSize: dense ? 10 : 11,
+                letterSpacing: 0.8,
+                height: compact ? 1.2 : 1.1,
+              ),
+            ),
+          ),
+          if (showAffinity) ...[
+            const SizedBox(width: 6),
+            AffinityHearts(affinity: affinity, size: dense ? 11 : 13),
+          ],
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.left,
+              style: GoogleFonts.libreBaskerville(
+                fontSize: dense ? 14 : 15,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+                height: compact ? 1.15 : 1.1,
+              ),
+            ),
+          ),
+          if (hasPersonality && personalityCode != null) ...[
+            const SizedBox(width: 4),
+            PersonalityIcon(
+              code: personalityCode!,
+              size: dense ? 14 : 16,
+              color: colors.accentClass,
+            ),
+          ],
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              speciesBreed.isEmpty ? '未分类' : speciesBreed,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                fontSize: dense ? 11 : 12,
+                color: colors.textMuted,
+                height: compact ? 1.2 : 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          _GenderMark(genderCode: genderCode, size: dense ? 15 : 17),
+        ],
+      ),
+    ];
+
+    if (compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          rows[0],
+          const SizedBox(height: 2),
+          rows[1],
+          const SizedBox(height: 2),
+          rows[2],
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: rows,
+    );
+  }
+}
+
+/// 5 颗爱心：按 affinity/100 点亮（整 / 半 / 空）
+class AffinityHearts extends StatelessWidget {
+  const AffinityHearts({
+    super.key,
+    required this.affinity,
+    this.size = 12,
+  });
+
+  final int affinity;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final filled = (affinity.clamp(0, 100) / 20).clamp(0.0, 5.0);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Padding(
+            padding: EdgeInsets.only(left: i == 0 ? 0 : 1),
+            child: Icon(
+              filled >= i + 1
+                  ? Icons.favorite
+                  : filled >= i + 0.5
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+              size: size,
+              color: filled >= i + 1
+                  ? colors.accentSeal
+                  : filled >= i + 0.5
+                      ? colors.accentSeal.withValues(alpha: 0.45)
+                      : colors.textMuted.withValues(alpha: 0.55),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _GenderMark extends StatelessWidget {
-  const _GenderMark({required this.genderCode});
+  const _GenderMark({required this.genderCode, this.size = 18});
 
   final String? genderCode;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -407,6 +528,6 @@ class _GenderMark extends StatelessWidget {
       _ => (Icons.question_mark, colors.textMuted),
     };
 
-    return Icon(icon, size: 18, color: color);
+    return Icon(icon, size: size, color: color);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database_provider.dart';
+import 'album_repository.dart';
 import 'backup_repository.dart';
 import 'event_repository.dart';
 import 'expense_repository.dart';
@@ -35,4 +36,8 @@ final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
 
 final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
   return ExpenseRepository(ref.watch(databaseProvider));
+});
+
+final albumRepositoryProvider = Provider<AlbumRepository>((ref) {
+  return AlbumRepository(ref.watch(databaseProvider));
 });

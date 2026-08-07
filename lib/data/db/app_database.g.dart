@@ -129,6 +129,29 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _personalityMeta = const VerificationMeta(
+    'personality',
+  );
+  @override
+  late final GeneratedColumn<String> personality = GeneratedColumn<String>(
+    'personality',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _affinityMeta = const VerificationMeta(
+    'affinity',
+  );
+  @override
+  late final GeneratedColumn<int> affinity = GeneratedColumn<int>(
+    'affinity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -186,6 +209,8 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
     avatarIconId,
     avatarBgId,
     note,
+    personality,
+    affinity,
     status,
     sortOrder,
     createdAt,
@@ -274,6 +299,21 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('personality')) {
+      context.handle(
+        _personalityMeta,
+        personality.isAcceptableOrUnknown(
+          data['personality']!,
+          _personalityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('affinity')) {
+      context.handle(
+        _affinityMeta,
+        affinity.isAcceptableOrUnknown(data['affinity']!, _affinityMeta),
+      );
+    }
     if (data.containsKey('status')) {
       context.handle(
         _statusMeta,
@@ -355,6 +395,14 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, Pet> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      personality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}personality'],
+      ),
+      affinity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}affinity'],
+      )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -396,6 +444,12 @@ class Pet extends DataClass implements Insertable<Pet> {
   /// 背景色板 id（见 AvatarCatalog）
   final String? avatarBgId;
   final String? note;
+
+  /// 性格字典 code（见 PersonalityDict）
+  final String? personality;
+
+  /// 好感度 0–100
+  final int affinity;
   final String status;
   final int sortOrder;
   final DateTime createdAt;
@@ -412,6 +466,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     this.avatarIconId,
     this.avatarBgId,
     this.note,
+    this.personality,
+    required this.affinity,
     required this.status,
     required this.sortOrder,
     required this.createdAt,
@@ -445,6 +501,10 @@ class Pet extends DataClass implements Insertable<Pet> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || personality != null) {
+      map['personality'] = Variable<String>(personality);
+    }
+    map['affinity'] = Variable<int>(affinity);
     map['status'] = Variable<String>(status);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -477,6 +537,10 @@ class Pet extends DataClass implements Insertable<Pet> {
           ? const Value.absent()
           : Value(avatarBgId),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      personality: personality == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personality),
+      affinity: Value(affinity),
       status: Value(status),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
@@ -501,6 +565,8 @@ class Pet extends DataClass implements Insertable<Pet> {
       avatarIconId: serializer.fromJson<String?>(json['avatarIconId']),
       avatarBgId: serializer.fromJson<String?>(json['avatarBgId']),
       note: serializer.fromJson<String?>(json['note']),
+      personality: serializer.fromJson<String?>(json['personality']),
+      affinity: serializer.fromJson<int>(json['affinity']),
       status: serializer.fromJson<String>(json['status']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -522,6 +588,8 @@ class Pet extends DataClass implements Insertable<Pet> {
       'avatarIconId': serializer.toJson<String?>(avatarIconId),
       'avatarBgId': serializer.toJson<String?>(avatarBgId),
       'note': serializer.toJson<String?>(note),
+      'personality': serializer.toJson<String?>(personality),
+      'affinity': serializer.toJson<int>(affinity),
       'status': serializer.toJson<String>(status),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -541,6 +609,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     Value<String?> avatarIconId = const Value.absent(),
     Value<String?> avatarBgId = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<String?> personality = const Value.absent(),
+    int? affinity,
     String? status,
     int? sortOrder,
     DateTime? createdAt,
@@ -557,6 +627,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     avatarIconId: avatarIconId.present ? avatarIconId.value : this.avatarIconId,
     avatarBgId: avatarBgId.present ? avatarBgId.value : this.avatarBgId,
     note: note.present ? note.value : this.note,
+    personality: personality.present ? personality.value : this.personality,
+    affinity: affinity ?? this.affinity,
     status: status ?? this.status,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
@@ -581,6 +653,10 @@ class Pet extends DataClass implements Insertable<Pet> {
           ? data.avatarBgId.value
           : this.avatarBgId,
       note: data.note.present ? data.note.value : this.note,
+      personality: data.personality.present
+          ? data.personality.value
+          : this.personality,
+      affinity: data.affinity.present ? data.affinity.value : this.affinity,
       status: data.status.present ? data.status.value : this.status,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -602,6 +678,8 @@ class Pet extends DataClass implements Insertable<Pet> {
           ..write('avatarIconId: $avatarIconId, ')
           ..write('avatarBgId: $avatarBgId, ')
           ..write('note: $note, ')
+          ..write('personality: $personality, ')
+          ..write('affinity: $affinity, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
@@ -623,6 +701,8 @@ class Pet extends DataClass implements Insertable<Pet> {
     avatarIconId,
     avatarBgId,
     note,
+    personality,
+    affinity,
     status,
     sortOrder,
     createdAt,
@@ -643,6 +723,8 @@ class Pet extends DataClass implements Insertable<Pet> {
           other.avatarIconId == this.avatarIconId &&
           other.avatarBgId == this.avatarBgId &&
           other.note == this.note &&
+          other.personality == this.personality &&
+          other.affinity == this.affinity &&
           other.status == this.status &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
@@ -661,6 +743,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
   final Value<String?> avatarIconId;
   final Value<String?> avatarBgId;
   final Value<String?> note;
+  final Value<String?> personality;
+  final Value<int> affinity;
   final Value<String> status;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
@@ -677,6 +761,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     this.avatarIconId = const Value.absent(),
     this.avatarBgId = const Value.absent(),
     this.note = const Value.absent(),
+    this.personality = const Value.absent(),
+    this.affinity = const Value.absent(),
     this.status = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -694,6 +780,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     this.avatarIconId = const Value.absent(),
     this.avatarBgId = const Value.absent(),
     this.note = const Value.absent(),
+    this.personality = const Value.absent(),
+    this.affinity = const Value.absent(),
     this.status = const Value.absent(),
     this.sortOrder = const Value.absent(),
     required DateTime createdAt,
@@ -713,6 +801,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Expression<String>? avatarIconId,
     Expression<String>? avatarBgId,
     Expression<String>? note,
+    Expression<String>? personality,
+    Expression<int>? affinity,
     Expression<String>? status,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
@@ -730,6 +820,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       if (avatarIconId != null) 'avatar_icon_id': avatarIconId,
       if (avatarBgId != null) 'avatar_bg_id': avatarBgId,
       if (note != null) 'note': note,
+      if (personality != null) 'personality': personality,
+      if (affinity != null) 'affinity': affinity,
       if (status != null) 'status': status,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
@@ -749,6 +841,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     Value<String?>? avatarIconId,
     Value<String?>? avatarBgId,
     Value<String?>? note,
+    Value<String?>? personality,
+    Value<int>? affinity,
     Value<String>? status,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
@@ -766,6 +860,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
       avatarIconId: avatarIconId ?? this.avatarIconId,
       avatarBgId: avatarBgId ?? this.avatarBgId,
       note: note ?? this.note,
+      personality: personality ?? this.personality,
+      affinity: affinity ?? this.affinity,
       status: status ?? this.status,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
@@ -809,6 +905,12 @@ class PetsCompanion extends UpdateCompanion<Pet> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (personality.present) {
+      map['personality'] = Variable<String>(personality.value);
+    }
+    if (affinity.present) {
+      map['affinity'] = Variable<int>(affinity.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -838,6 +940,8 @@ class PetsCompanion extends UpdateCompanion<Pet> {
           ..write('avatarIconId: $avatarIconId, ')
           ..write('avatarBgId: $avatarBgId, ')
           ..write('note: $note, ')
+          ..write('personality: $personality, ')
+          ..write('affinity: $affinity, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
@@ -4248,6 +4352,396 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
   }
 }
 
+class $PetAlbumPhotosTable extends PetAlbumPhotos
+    with TableInfo<$PetAlbumPhotosTable, PetAlbumPhoto> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PetAlbumPhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _petIdMeta = const VerificationMeta('petId');
+  @override
+  late final GeneratedColumn<int> petId = GeneratedColumn<int>(
+    'pet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petId,
+    path,
+    note,
+    sortOrder,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pet_album_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PetAlbumPhoto> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('pet_id')) {
+      context.handle(
+        _petIdMeta,
+        petId.isAcceptableOrUnknown(data['pet_id']!, _petIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_petIdMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PetAlbumPhoto map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PetAlbumPhoto(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      petId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pet_id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PetAlbumPhotosTable createAlias(String alias) {
+    return $PetAlbumPhotosTable(attachedDatabase, alias);
+  }
+}
+
+class PetAlbumPhoto extends DataClass implements Insertable<PetAlbumPhoto> {
+  final int id;
+  final int petId;
+  final String path;
+  final String? note;
+  final int sortOrder;
+  final DateTime createdAt;
+  const PetAlbumPhoto({
+    required this.id,
+    required this.petId,
+    required this.path,
+    this.note,
+    required this.sortOrder,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['pet_id'] = Variable<int>(petId);
+    map['path'] = Variable<String>(path);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PetAlbumPhotosCompanion toCompanion(bool nullToAbsent) {
+    return PetAlbumPhotosCompanion(
+      id: Value(id),
+      petId: Value(petId),
+      path: Value(path),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PetAlbumPhoto.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PetAlbumPhoto(
+      id: serializer.fromJson<int>(json['id']),
+      petId: serializer.fromJson<int>(json['petId']),
+      path: serializer.fromJson<String>(json['path']),
+      note: serializer.fromJson<String?>(json['note']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'petId': serializer.toJson<int>(petId),
+      'path': serializer.toJson<String>(path),
+      'note': serializer.toJson<String?>(note),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PetAlbumPhoto copyWith({
+    int? id,
+    int? petId,
+    String? path,
+    Value<String?> note = const Value.absent(),
+    int? sortOrder,
+    DateTime? createdAt,
+  }) => PetAlbumPhoto(
+    id: id ?? this.id,
+    petId: petId ?? this.petId,
+    path: path ?? this.path,
+    note: note.present ? note.value : this.note,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PetAlbumPhoto copyWithCompanion(PetAlbumPhotosCompanion data) {
+    return PetAlbumPhoto(
+      id: data.id.present ? data.id.value : this.id,
+      petId: data.petId.present ? data.petId.value : this.petId,
+      path: data.path.present ? data.path.value : this.path,
+      note: data.note.present ? data.note.value : this.note,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PetAlbumPhoto(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('path: $path, ')
+          ..write('note: $note, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, petId, path, note, sortOrder, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PetAlbumPhoto &&
+          other.id == this.id &&
+          other.petId == this.petId &&
+          other.path == this.path &&
+          other.note == this.note &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt);
+}
+
+class PetAlbumPhotosCompanion extends UpdateCompanion<PetAlbumPhoto> {
+  final Value<int> id;
+  final Value<int> petId;
+  final Value<String> path;
+  final Value<String?> note;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  const PetAlbumPhotosCompanion({
+    this.id = const Value.absent(),
+    this.petId = const Value.absent(),
+    this.path = const Value.absent(),
+    this.note = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PetAlbumPhotosCompanion.insert({
+    this.id = const Value.absent(),
+    required int petId,
+    required String path,
+    this.note = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    required DateTime createdAt,
+  }) : petId = Value(petId),
+       path = Value(path),
+       createdAt = Value(createdAt);
+  static Insertable<PetAlbumPhoto> custom({
+    Expression<int>? id,
+    Expression<int>? petId,
+    Expression<String>? path,
+    Expression<String>? note,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petId != null) 'pet_id': petId,
+      if (path != null) 'path': path,
+      if (note != null) 'note': note,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PetAlbumPhotosCompanion copyWith({
+    Value<int>? id,
+    Value<int>? petId,
+    Value<String>? path,
+    Value<String?>? note,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+  }) {
+    return PetAlbumPhotosCompanion(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      path: path ?? this.path,
+      note: note ?? this.note,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (petId.present) {
+      map['pet_id'] = Variable<int>(petId.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PetAlbumPhotosCompanion(')
+          ..write('id: $id, ')
+          ..write('petId: $petId, ')
+          ..write('path: $path, ')
+          ..write('note: $note, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4258,6 +4752,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SpeciesTable species = $SpeciesTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final $PetAlbumPhotosTable petAlbumPhotos = $PetAlbumPhotosTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4270,6 +4765,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     species,
     reminders,
     expenses,
+    petAlbumPhotos,
   ];
 }
 
@@ -4286,6 +4782,8 @@ typedef $$PetsTableCreateCompanionBuilder =
       Value<String?> avatarIconId,
       Value<String?> avatarBgId,
       Value<String?> note,
+      Value<String?> personality,
+      Value<int> affinity,
       Value<String> status,
       Value<int> sortOrder,
       required DateTime createdAt,
@@ -4304,6 +4802,8 @@ typedef $$PetsTableUpdateCompanionBuilder =
       Value<String?> avatarIconId,
       Value<String?> avatarBgId,
       Value<String?> note,
+      Value<String?> personality,
+      Value<int> affinity,
       Value<String> status,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
@@ -4370,6 +4870,16 @@ class $$PetsTableFilterComposer extends Composer<_$AppDatabase, $PetsTable> {
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get affinity => $composableBuilder(
+    column: $table.affinity,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4457,6 +4967,16 @@ class $$PetsTableOrderingComposer extends Composer<_$AppDatabase, $PetsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get affinity => $composableBuilder(
+    column: $table.affinity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -4526,6 +5046,14 @@ class $$PetsTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<String> get personality => $composableBuilder(
+    column: $table.personality,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get affinity =>
+      $composableBuilder(column: $table.affinity, builder: (column) => column);
+
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -4578,6 +5106,8 @@ class $$PetsTableTableManager
                 Value<String?> avatarIconId = const Value.absent(),
                 Value<String?> avatarBgId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String?> personality = const Value.absent(),
+                Value<int> affinity = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -4594,6 +5124,8 @@ class $$PetsTableTableManager
                 avatarIconId: avatarIconId,
                 avatarBgId: avatarBgId,
                 note: note,
+                personality: personality,
+                affinity: affinity,
                 status: status,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
@@ -4612,6 +5144,8 @@ class $$PetsTableTableManager
                 Value<String?> avatarIconId = const Value.absent(),
                 Value<String?> avatarBgId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String?> personality = const Value.absent(),
+                Value<int> affinity = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 required DateTime createdAt,
@@ -4628,6 +5162,8 @@ class $$PetsTableTableManager
                 avatarIconId: avatarIconId,
                 avatarBgId: avatarBgId,
                 note: note,
+                personality: personality,
+                affinity: affinity,
                 status: status,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
@@ -6300,6 +6836,221 @@ typedef $$ExpensesTableProcessedTableManager =
       Expense,
       PrefetchHooks Function()
     >;
+typedef $$PetAlbumPhotosTableCreateCompanionBuilder =
+    PetAlbumPhotosCompanion Function({
+      Value<int> id,
+      required int petId,
+      required String path,
+      Value<String?> note,
+      Value<int> sortOrder,
+      required DateTime createdAt,
+    });
+typedef $$PetAlbumPhotosTableUpdateCompanionBuilder =
+    PetAlbumPhotosCompanion Function({
+      Value<int> id,
+      Value<int> petId,
+      Value<String> path,
+      Value<String?> note,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+    });
+
+class $$PetAlbumPhotosTableFilterComposer
+    extends Composer<_$AppDatabase, $PetAlbumPhotosTable> {
+  $$PetAlbumPhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PetAlbumPhotosTableOrderingComposer
+    extends Composer<_$AppDatabase, $PetAlbumPhotosTable> {
+  $$PetAlbumPhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get petId => $composableBuilder(
+    column: $table.petId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PetAlbumPhotosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PetAlbumPhotosTable> {
+  $$PetAlbumPhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get petId =>
+      $composableBuilder(column: $table.petId, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PetAlbumPhotosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PetAlbumPhotosTable,
+          PetAlbumPhoto,
+          $$PetAlbumPhotosTableFilterComposer,
+          $$PetAlbumPhotosTableOrderingComposer,
+          $$PetAlbumPhotosTableAnnotationComposer,
+          $$PetAlbumPhotosTableCreateCompanionBuilder,
+          $$PetAlbumPhotosTableUpdateCompanionBuilder,
+          (
+            PetAlbumPhoto,
+            BaseReferences<_$AppDatabase, $PetAlbumPhotosTable, PetAlbumPhoto>,
+          ),
+          PetAlbumPhoto,
+          PrefetchHooks Function()
+        > {
+  $$PetAlbumPhotosTableTableManager(
+    _$AppDatabase db,
+    $PetAlbumPhotosTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PetAlbumPhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PetAlbumPhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PetAlbumPhotosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> petId = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PetAlbumPhotosCompanion(
+                id: id,
+                petId: petId,
+                path: path,
+                note: note,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int petId,
+                required String path,
+                Value<String?> note = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                required DateTime createdAt,
+              }) => PetAlbumPhotosCompanion.insert(
+                id: id,
+                petId: petId,
+                path: path,
+                note: note,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PetAlbumPhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PetAlbumPhotosTable,
+      PetAlbumPhoto,
+      $$PetAlbumPhotosTableFilterComposer,
+      $$PetAlbumPhotosTableOrderingComposer,
+      $$PetAlbumPhotosTableAnnotationComposer,
+      $$PetAlbumPhotosTableCreateCompanionBuilder,
+      $$PetAlbumPhotosTableUpdateCompanionBuilder,
+      (
+        PetAlbumPhoto,
+        BaseReferences<_$AppDatabase, $PetAlbumPhotosTable, PetAlbumPhoto>,
+      ),
+      PetAlbumPhoto,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6317,4 +7068,6 @@ class $AppDatabaseManager {
       $$RemindersTableTableManager(_db, _db.reminders);
   $$ExpensesTableTableManager get expenses =>
       $$ExpensesTableTableManager(_db, _db.expenses);
+  $$PetAlbumPhotosTableTableManager get petAlbumPhotos =>
+      $$PetAlbumPhotosTableTableManager(_db, _db.petAlbumPhotos);
 }

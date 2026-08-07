@@ -9,10 +9,13 @@ class ObjectClassStamp extends StatelessWidget {
     super.key,
     required this.label,
     this.tone = StampTone.safe,
+    this.expand = false,
   });
 
   final String label;
   final StampTone tone;
+  /// 撑满父宽（头像框底部状态条）
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -25,16 +28,32 @@ class ObjectClassStamp extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      width: expand ? double.infinity : null,
+      alignment: expand ? Alignment.center : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: expand ? 4 : 8,
+        vertical: expand ? 5 : 4,
+      ),
       decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(2),
+        border: expand
+            ? Border(
+                left: BorderSide(color: color, width: 1.5),
+                right: BorderSide(color: color, width: 1.5),
+                bottom: BorderSide(color: color, width: 1.5),
+              )
+            : Border.all(color: color, width: 1.5),
+        borderRadius: expand
+            ? const BorderRadius.vertical(bottom: Radius.circular(2))
+            : BorderRadius.circular(2),
       ),
       child: Text(
         label.toUpperCase(),
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: GoogleFonts.ibmPlexMono(
           color: color,
-          fontSize: 11,
+          fontSize: expand ? 10 : 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
         ),

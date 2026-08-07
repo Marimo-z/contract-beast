@@ -2,8 +2,8 @@ abstract final class AppConstants {
   static const appName = '契约兽';
 
   /// 与 pubspec.yaml `version` 的名称段保持一致（用于关于页与发包命名）
-  static const appVersion = '1.5.0';
-  static const appBuild = '11';
+  static const appVersion = '1.6.0';
+  static const appBuild = '12';
 
   /// 开发者署名与主页
   static const developerName = 'Marimo';
@@ -22,6 +22,9 @@ abstract final class AppConstants {
 
   /// '1' = 已完成首次物种选择引导
   static const settingSpeciesOnboardingDone = 'species_onboarding_done';
+
+  /// '1' = 开启好感度（记事件累计 + 卡片爱心）；'0' 关闭
+  static const settingAffinityEnabled = 'affinity_enabled';
 
   /// JSON 字符串数组：统计页**隐藏**的图表 id；空字符串表示默认全部显示
   static const settingStatsHiddenCharts = 'stats_hidden_charts';

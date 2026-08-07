@@ -14,6 +14,10 @@ class Pets extends Table {
   /// 背景色板 id（见 AvatarCatalog）
   TextColumn get avatarBgId => text().nullable()();
   TextColumn get note => text().nullable()();
+  /// 性格字典 code（见 PersonalityDict）
+  TextColumn get personality => text().nullable()();
+  /// 好感度 0–100
+  IntColumn get affinity => integer().withDefault(const Constant(0))();
   TextColumn get status => text().withDefault(const Constant('active'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();

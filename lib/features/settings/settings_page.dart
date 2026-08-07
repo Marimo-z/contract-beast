@@ -22,6 +22,7 @@ import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
 import 'theme_controller.dart';
 import 'tip_support_card.dart';
+import '../pets/pets_page.dart';
 
 final weightUnitProvider = StreamProvider<String>((ref) {
   return ref
@@ -90,7 +91,7 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) {
         showAppSnack(
           context,
-          '归档完成：宠物 ${summary.pets} · 事件 ${summary.events} · 待办 ${summary.reminders} · 账本 ${summary.expenses}',
+          '归档完成：宠物 ${summary.pets} · 事件 ${summary.events} · 待办 ${summary.reminders} · 账本 ${summary.expenses} · 相册 ${summary.albumPhotos}',
         );
       }
     } catch (e) {
@@ -226,6 +227,8 @@ class SettingsPage extends ConsumerWidget {
     final weightUnit = ref.watch(weightUnitProvider).valueOrNull ?? 'g';
     final dateFormat =
         ref.watch(dateFormatProvider).valueOrNull ?? 'yyyy-MM-dd';
+    final affinityOn =
+        ref.watch(affinityEnabledProvider).valueOrNull ?? true;
 
     return Scaffold(
       body: Column(
@@ -242,6 +245,15 @@ class SettingsPage extends ConsumerWidget {
                 SectionBlock(
                   title: '外观与格式',
                   englishTitle: 'Preferences',
+                  trailing: _ThemeSegmentToggle(
+                    isDark: currentTheme == ThemeModeDict.dark,
+                    onSelectLight: () => ref
+                        .read(themeControllerProvider)
+                        .setMode(ThemeMode.light),
+                    onSelectDark: () => ref
+                        .read(themeControllerProvider)
+                        .setMode(ThemeMode.dark),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -252,24 +264,36 @@ class SettingsPage extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const _PrefLabel(text: '主题'),
+                                const _PrefLabel(text: '好感度'),
                                 const SizedBox(height: 8),
                                 _ChipRow(
                                   children: [
-                                    for (final item in ThemeModeDict.items)
-                                      _ChoiceChip(
-                                        label: item.label,
-                                        selected: currentTheme == item.code,
-                                        onTap: () {
-                                          ref
-                                              .read(themeControllerProvider)
-                                              .setMode(
-                                                item.code == ThemeModeDict.dark
-                                                    ? ThemeMode.dark
-                                                    : ThemeMode.light,
-                                              );
-                                        },
-                                      ),
+                                    _ChoiceChip(
+                                      label: '开启',
+                                      selected: affinityOn,
+                                      onTap: () {
+                                        ref
+                                            .read(settingsRepositoryProvider)
+                                            .set(
+                                              AppConstants
+                                                  .settingAffinityEnabled,
+                                              '1',
+                                            );
+                                      },
+                                    ),
+                                    _ChoiceChip(
+                                      label: '关闭',
+                                      selected: !affinityOn,
+                                      onTap: () {
+                                        ref
+                                            .read(settingsRepositoryProvider)
+                                            .set(
+                                              AppConstants
+                                                  .settingAffinityEnabled,
+                                              '0',
+                                            );
+                                      },
+                                    ),
                                   ],
                                 ),
                               ],
@@ -341,7 +365,7 @@ class SettingsPage extends ConsumerWidget {
                       _NavTile(
                         icon: Icons.upload_file_outlined,
                         title: '导出备份',
-                        subtitle: '打包 zip（数据 + 头像），一次带走',
+                        subtitle: '打包 zip（数据 + 头像 + 相册），一次带走',
                         onTap: () => _export(context, ref),
                       ),
                       _NavTile(
@@ -531,6 +555,94 @@ class _PrefLabel extends StatelessWidget {
         color: context.appColors.textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _ThemeSegmentToggle extends StatelessWidget {
+  const _ThemeSegmentToggle({
+    required this.isDark,
+    required this.onSelectLight,
+    required this.onSelectDark,
+  });
+
+  final bool isDark;
+  final VoidCallback onSelectLight;
+  final VoidCallback onSelectDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(4),
+        side: BorderSide(color: colors.borderRule),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ThemeSegmentCell(
+              label: '明亮',
+              selected: !isDark,
+              onTap: onSelectLight,
+              left: true,
+            ),
+            VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: colors.borderRule,
+            ),
+            _ThemeSegmentCell(
+              label: '暗色',
+              selected: isDark,
+              onTap: onSelectDark,
+              left: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeSegmentCell extends StatelessWidget {
+  const _ThemeSegmentCell({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.left,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool left;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return InkWell(
+      onTap: onTap,
+      child: ColoredBox(
+        color: selected
+            ? colors.accentClass.withValues(alpha: 0.14)
+            : Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(left ? 12 : 10, 7, left ? 10 : 12, 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? colors.accentClass : colors.textMuted,
+              height: 1.1,
+            ),
+          ),
+        ),
       ),
     );
   }
