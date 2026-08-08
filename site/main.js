@@ -1,6 +1,7 @@
 (() => {
   const root = document.documentElement;
   const storageKey = "contract-beast-site-theme";
+  const themeDuration = 550;
 
   const config = {
     // 公开分发仓（主仓库闭源私有，安装包发到这里）
@@ -34,9 +35,73 @@
     }
   }
 
+  function clickPoint(event, btn) {
+    // 键盘触发的 click 常为 (0,0)，改用按钮中心
+    if (
+      event &&
+      typeof event.clientX === "number" &&
+      (event.clientX !== 0 || event.clientY !== 0 || event.detail > 0)
+    ) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    const rect = btn.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  }
+
+  function canViewTransition() {
+    return (
+      typeof document.startViewTransition === "function" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  async function toggleTheme(event) {
+    const btn = document.getElementById("theme-toggle");
+    const next =
+      root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+
+    if (!btn || !canViewTransition()) {
+      applyTheme(next);
+      return;
+    }
+
+    const { x, y } = clickPoint(event, btn);
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = document.startViewTransition(() => {
+      applyTheme(next);
+    });
+
+    try {
+      await transition.ready;
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: themeDuration,
+          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+      await transition.finished;
+    } catch {
+      // 过渡被打断或浏览器不支持伪元素动画时，主题已切换即可
+    }
+  }
+
   applyTheme(preferredTheme());
-  document.getElementById("theme-toggle")?.addEventListener("click", () => {
-    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  document.getElementById("theme-toggle")?.addEventListener("click", (event) => {
+    void toggleTheme(event);
   });
 
   for (const id of ["github-home", "footer-github"]) {
@@ -133,7 +198,12 @@
           const apk = findApk(rel.assets);
           if (!apk) return null;
           const version = (rel.tag_name || "").replace(/^v/i, "") || rel.name;
-          return { version, tag: rel.tag_name, apk, publishedAt: rel.published_at };
+          return {
+            version,
+            tag: rel.tag_name,
+            apk,
+            publishedAt: rel.published_at,
+          };
         })
         .filter(Boolean)
         .sort((a, b) => compareVersionDesc(a.version, b.version));
