@@ -7,6 +7,7 @@ import '../../app/theme/app_colors.dart';
 import '../../core/dicts/app_dicts.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
@@ -61,51 +62,44 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                 return Row(
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<int?>(
-                        initialValue: _petId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          hintText: '宠物',
-                          isDense: true,
-                        ),
-                        items: [
-                          const DropdownMenuItem<int?>(
+                      child: AppSelectField<int?>(
+                        label: '宠物',
+                        dense: true,
+                        hintText: '宠物',
+                        value: _petId,
+                        options: [
+                          const AppSelectOption<int?>(
                             value: null,
-                            child: Text('全部宠物'),
+                            label: '全部宠物',
                           ),
                           for (final p in petList)
-                            DropdownMenuItem<int?>(
+                            AppSelectOption<int?>(
                               value: p.id,
-                              child: Text(
-                                p.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              label: p.name,
                             ),
                         ],
-                        onChanged: (v) => setState(() => _petId = v),
+                        onSelected: (v) => setState(() => _petId = v),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        initialValue: _category,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          hintText: '分类',
-                          isDense: true,
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
+                      child: AppSelectField<String?>(
+                        label: '分类',
+                        dense: true,
+                        hintText: '分类',
+                        value: _category,
+                        options: [
+                          const AppSelectOption<String?>(
                             value: null,
-                            child: Text('全部分类'),
+                            label: '全部分类',
                           ),
                           for (final c in ExpenseCategoryDict.items)
-                            DropdownMenuItem<String?>(
+                            AppSelectOption<String?>(
                               value: c.code,
-                              child: Text(c.label),
+                              label: c.label,
                             ),
                         ],
-                        onChanged: (v) => setState(() => _category = v),
+                        onSelected: (v) => setState(() => _category = v),
                       ),
                     ),
                   ],

@@ -10,6 +10,7 @@ import '../../data/repositories/providers.dart';
 import '../../data/repositories/reminder_repository.dart';
 import '../../services/reminder_notification_service.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
 class ReminderFormPage extends ConsumerStatefulWidget {
@@ -224,28 +225,26 @@ class _ReminderFormPageState extends ConsumerState<ReminderFormPage> {
                 if (_pets.isEmpty)
                   const Text('暂无宠物，请先建档。')
                 else
-                  DropdownButtonFormField<int>(
-                    initialValue: _petId,
-                    decoration: const InputDecoration(labelText: '宠物'),
-                    items: [
+                  AppSelectField<int>(
+                    label: '宠物',
+                    value: _petId,
+                    options: [
                       for (final p in _pets)
-                        DropdownMenuItem(value: p.id, child: Text(p.name)),
+                        AppSelectOption(value: p.id, label: p.name),
                     ],
-                    onChanged: _reloadTypesForPet,
+                    onSelected: _reloadTypesForPet,
                   ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('type-$_typeCode-${_types.length}'),
-                  initialValue: _types.any((t) => t.code == _typeCode)
+                AppSelectField<String>(
+                  label: '事件类型',
+                  value: _types.any((t) => t.code == _typeCode)
                       ? _typeCode
                       : (_types.isEmpty ? null : _types.first.code),
-                  decoration: const InputDecoration(labelText: '事件类型'),
-                  items: [
+                  options: [
                     for (final t in _types)
-                      DropdownMenuItem(value: t.code, child: Text(t.name)),
+                      AppSelectOption(value: t.code, label: t.name),
                   ],
-                  onChanged: (v) =>
-                      setState(() => _typeCode = v ?? EventTypeDict.feed),
+                  onSelected: (v) => setState(() => _typeCode = v),
                 ),
                 const SizedBox(height: 12),
                 IntrinsicHeight(

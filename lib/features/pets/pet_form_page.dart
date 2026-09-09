@@ -13,6 +13,7 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/avatar_style_picker.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/personality_icon.dart';
@@ -343,18 +344,17 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                       if (species.isEmpty)
                         const Text('暂无物种，请先到「我的 → 物种管理」添加。')
                       else
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('species-$selected'),
-                          initialValue: selected,
-                          decoration: const InputDecoration(labelText: '物种 *'),
-                          items: [
+                        AppSelectField<String>(
+                          label: '物种 *',
+                          value: selected,
+                          options: [
                             for (final item in species)
-                              DropdownMenuItem(
+                              AppSelectOption(
                                 value: item.code,
-                                child: Text(item.name),
+                                label: item.name,
                               ),
                           ],
-                          onChanged: (v) => setState(() {
+                          onSelected: (v) => setState(() {
                             _speciesCode = v;
                             if (!_styleCustomized) {
                               _avatarIconId = null;
@@ -368,35 +368,35 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                         decoration: const InputDecoration(labelText: '品种'),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _gender,
-                        decoration: const InputDecoration(labelText: '性别'),
-                        items: [
+                      AppSelectField<String>(
+                        label: '性别',
+                        value: _gender,
+                        options: [
                           for (final item in GenderDict.items)
-                            DropdownMenuItem(
+                            AppSelectOption(
                               value: item.code,
-                              child: Text(item.label),
+                              label: item.label,
                             ),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _gender = v ?? 'unknown'),
+                        onSelected: (v) => setState(() => _gender = v),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        initialValue: _personality,
-                        decoration: const InputDecoration(labelText: '性格'),
-                        items: [
-                          const DropdownMenuItem<String?>(
+                      AppSelectField<String?>(
+                        label: '性格',
+                        value: _personality,
+                        options: [
+                          const AppSelectOption<String?>(
                             value: null,
-                            child: Text('未设置'),
+                            label: '未设置',
                           ),
                           for (final item in PersonalityDict.items)
-                            DropdownMenuItem<String?>(
+                            AppSelectOption<String?>(
                               value: item.code,
-                              child: PersonalityLabel(item: item),
+                              label: item.label,
+                              leading: PersonalityIcon(code: item.code),
                             ),
                         ],
-                        onChanged: (v) => setState(() => _personality = v),
+                        onSelected: (v) => setState(() => _personality = v),
                       ),
                       if (isEdit) ...[
                         const SizedBox(height: 12),
@@ -405,22 +405,20 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
                           title: const Text('好感度'),
                           subtitle: Text('${_editing?.affinity ?? 0} / 100'),
                         ),
-                        DropdownButtonFormField<String>(
-                          initialValue: PetStatusDict.items
+                        AppSelectField<String>(
+                          label: '状态',
+                          value: PetStatusDict.items
                                   .any((i) => i.code == _status)
                               ? _status
                               : PetStatusDict.active,
-                          decoration: const InputDecoration(labelText: '状态'),
-                          items: [
+                          options: [
                             for (final item in PetStatusDict.items)
-                              DropdownMenuItem(
+                              AppSelectOption(
                                 value: item.code,
-                                child: Text(item.label),
+                                label: item.label,
                               ),
                           ],
-                          onChanged: (v) => setState(
-                            () => _status = v ?? PetStatusDict.active,
-                          ),
+                          onSelected: (v) => setState(() => _status = v),
                         ),
                       ],
                       const SizedBox(height: 12),

@@ -126,13 +126,19 @@ Copy-Item -Force `
 
 `dist/` 已加入 `.gitignore`，APK 不入库。
 
-### 4. 提交与发版建议流程
+### 4. 提交、推送与 GitHub 发版
+
+完整流程见项目 Skill：[`.cursor/skills/release-apk/SKILL.md`](.cursor/skills/release-apk/SKILL.md)
+
+摘要：
 
 1. 改代码 → `flutter analyze` / 必要测试  
-2. 升版本号（上述两处）  
-4. 更新 README「更新公告」与 `lib/core/changelog/app_changelog.dart`  
-5. 本地 `git commit`（默认不 push）  
-6. `flutter build apk --release` 并拷贝到 `dist\`
+2. 升版本号（`pubspec.yaml` + `app_constants.dart`）  
+3. 更新 README「更新公告」与 `lib/core/changelog/app_changelog.dart`  
+4. `git commit` 并 `git push` 私有源码仓  
+5. `flutter build apk --release`，拷贝为 `dist/契约兽-x.y.z.apk`  
+6. 在公开仓 `Marimo-z/contract-beast-releases` 创建 Release（tag `vX.Y.Z`），上传 APK（建议资源名 `contract-beast-x.y.z.apk`）  
+7. 官网下载走 Releases API，一般无需改 `site/`；若改了宣传站则同步 Pages（务必带上 `CNAME`）
 
 ---
 
@@ -177,6 +183,15 @@ Windows 无法本地打 IPA。本仓用 GitHub Actions（macOS）云构建：
 ## 更新公告
 
 按版本倒序记录，发版时在本节顶部追加。面向用户的说明以 App 内为准（`lib/core/changelog/app_changelog.dart`）。
+
+### 1.8.0（2026-09-09）
+
+**构建号：** `+14` · 产物：`dist/契约兽-1.8.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
+
+- **底部选择器**：全 App 下拉改为底部抽屉列表，长列表可滚动，不再撑高表单
+- **时区**：默认 Asia/Shanghai，可在「我的」切换常用世界时区；待办通知按该时区排程
+- **待办通知**：仅在设定时刻提醒；已到期按日重复直到完成；避免短延迟导致频繁弹窗
+- **选图**：兼容 file_picker 12 返回列表 API
 
 ### 1.7.0（2026-08-08）
 

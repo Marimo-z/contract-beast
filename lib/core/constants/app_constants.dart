@@ -2,8 +2,8 @@ abstract final class AppConstants {
   static const appName = '契约兽';
 
   /// 与 pubspec.yaml `version` 的名称段保持一致（用于关于页与发包命名）
-  static const appVersion = '1.7.0';
-  static const appBuild = '13';
+  static const appVersion = '1.8.0';
+  static const appBuild = '14';
 
   /// 开发者署名与主页
   static const developerName = 'Marimo';

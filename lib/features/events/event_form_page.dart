@@ -12,6 +12,7 @@ import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/reminder_notification_service.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
 class EventFormPage extends ConsumerStatefulWidget {
@@ -329,14 +330,14 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                     ),
                   )
                 else
-                  DropdownButtonFormField<int>(
-                    initialValue: _petId,
-                    decoration: const InputDecoration(labelText: '宠物'),
-                    items: [
+                  AppSelectField<int>(
+                    label: '宠物',
+                    value: _petId,
+                    options: [
                       for (final p in _pets)
-                        DropdownMenuItem(value: p.id, child: Text(p.name)),
+                        AppSelectOption(value: p.id, label: p.name),
                     ],
-                    onChanged: (v) => _reloadTypesForPet(v),
+                    onSelected: _reloadTypesForPet,
                   ),
                 const SizedBox(height: 12),
                 if (_fromReminder)
@@ -345,23 +346,20 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
                     child: Text(typeLabel),
                   )
                 else
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(
-                      'type-$_typeCode-${_types.map((e) => e.id).join()}',
-                    ),
-                    initialValue: _types.any((t) => t.code == _typeCode)
+                  AppSelectField<String>(
+                    label: '事件类型',
+                    value: _types.any((t) => t.code == _typeCode)
                         ? _typeCode
                         : (_types.isEmpty ? null : _types.first.code),
-                    decoration: const InputDecoration(labelText: '事件类型'),
-                    items: [
+                    options: [
                       for (final item in _types)
-                        DropdownMenuItem(
+                        AppSelectOption(
                           value: item.code,
-                          child: Text(item.name),
+                          label: item.name,
                         ),
                     ],
-                    onChanged: (v) async {
-                      setState(() => _typeCode = v ?? EventTypeDict.feed);
+                    onSelected: (v) async {
+                      setState(() => _typeCode = v);
                       await _fillFromLastRecord();
                     },
                   ),
@@ -459,15 +457,14 @@ class _EventFormPageState extends ConsumerState<EventFormPage> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey('mass-$_massUnit'),
-                  initialValue: _massUnit,
-                  decoration: const InputDecoration(labelText: '单位'),
-                  items: const [
-                    DropdownMenuItem(value: 'g', child: Text('g')),
-                    DropdownMenuItem(value: 'kg', child: Text('kg')),
+                child: AppSelectField<String>(
+                  label: '单位',
+                  value: _massUnit,
+                  options: const [
+                    AppSelectOption(value: 'g', label: 'g'),
+                    AppSelectOption(value: 'kg', label: 'kg'),
                   ],
-                  onChanged: (v) => setState(() => _massUnit = v ?? 'g'),
+                  onSelected: (v) => setState(() => _massUnit = v),
                 ),
               ),
             ],

@@ -19,6 +19,18 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.8.0',
+      build: '14',
+      date: '2026-09-09',
+      title: '底部选择器、时区与更稳的待办提醒',
+      highlights: [
+        '所有下拉改为底部弹出选择，选项再多也不会把页面撑很高',
+        '「我的」可配置时区（默认北京时间），待办提醒按所选时区触发',
+        '修好待办通知：按设定时刻提醒，避免一天内反复打扰，也减少漏提醒',
+        '兼容新版系统选图接口，选头像/相册更稳',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.7.0',
       build: '13',
       date: '2026-08-08',

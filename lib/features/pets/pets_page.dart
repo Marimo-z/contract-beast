@@ -10,6 +10,7 @@ import '../../core/utils/pet_code.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/archive_card.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
@@ -120,73 +121,40 @@ class _PetsPageState extends ConsumerState<PetsPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _status,
-                        isExpanded: true,
-                        isDense: true,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontSize: 14,
-                              height: 1.2,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                        decoration: const InputDecoration(
-                          hintText: '状态',
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                        ),
-                        items: [
+                      child: AppSelectField<String>(
+                        label: '状态',
+                        dense: true,
+                        hintText: '状态',
+                        value: _status,
+                        options: [
                           for (final item in PetStatusDict.items)
-                            DropdownMenuItem(
+                            AppSelectOption(
                               value: item.code,
-                              child: Text(item.label),
+                              label: item.label,
                             ),
                         ],
-                        onChanged: (v) {
-                          if (v == null) return;
-                          setState(() => _status = v);
-                        },
+                        onSelected: (v) => setState(() => _status = v),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        key: ValueKey(
-                          'species-$_speciesCode-${visibleSpecies.length}',
-                        ),
-                        initialValue: _speciesCode,
-                        isExpanded: true,
-                        isDense: true,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontSize: 14,
-                              height: 1.2,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                        decoration: const InputDecoration(
-                          hintText: '物种',
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
+                      child: AppSelectField<String?>(
+                        label: '物种',
+                        dense: true,
+                        hintText: '物种',
+                        value: _speciesCode,
+                        options: [
+                          const AppSelectOption<String?>(
                             value: null,
-                            child: Text('全部'),
+                            label: '全部',
                           ),
                           for (final s in visibleSpecies)
-                            DropdownMenuItem<String?>(
+                            AppSelectOption<String?>(
                               value: s.code,
-                              child: Text(
-                                s.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              label: s.name,
                             ),
                         ],
-                        onChanged: (v) => setState(() => _speciesCode = v),
+                        onSelected: (v) => setState(() => _speciesCode = v),
                       ),
                     ),
                   ],

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
@@ -129,16 +130,16 @@ class _FilterBar extends ConsumerWidget {
       children: [
         Expanded(
           child: petsAsync.when(
-            data: (pets) => DropdownButtonFormField<int?>(
-              key: ValueKey('pet-$petId'),
-              initialValue: petId,
-              decoration: const InputDecoration(labelText: '宠物'),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('全部')),
+            data: (pets) => AppSelectField<int?>(
+              label: '宠物',
+              dense: true,
+              value: petId,
+              options: [
+                const AppSelectOption<int?>(value: null, label: '全部'),
                 for (final p in pets)
-                  DropdownMenuItem(value: p.id, child: Text(p.name)),
+                  AppSelectOption<int?>(value: p.id, label: p.name),
               ],
-              onChanged: onPetChanged,
+              onSelected: onPetChanged,
             ),
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),
@@ -147,16 +148,19 @@ class _FilterBar extends ConsumerWidget {
         const SizedBox(width: 8),
         Expanded(
           child: typesAsync.when(
-            data: (types) => DropdownButtonFormField<String?>(
-              key: ValueKey('type-$typeCode-${types.length}'),
-              initialValue: typeCode,
-              decoration: const InputDecoration(labelText: '类型'),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('全部')),
+            data: (types) => AppSelectField<String?>(
+              label: '类型',
+              dense: true,
+              value: typeCode,
+              options: [
+                const AppSelectOption<String?>(value: null, label: '全部'),
                 for (final item in types)
-                  DropdownMenuItem(value: item.code, child: Text(item.name)),
+                  AppSelectOption<String?>(
+                    value: item.code,
+                    label: item.name,
+                  ),
               ],
-              onChanged: onTypeChanged,
+              onSelected: onTypeChanged,
             ),
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),

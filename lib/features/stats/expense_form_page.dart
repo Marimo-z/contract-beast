@@ -7,6 +7,7 @@ import '../../core/dicts/app_dicts.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/file_header_bar.dart';
 
 class ExpenseFormPage extends ConsumerStatefulWidget {
@@ -185,30 +186,29 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
                 if (_pets.isEmpty)
                   const Text('暂无宠物，请先建档。')
                 else
-                  DropdownButtonFormField<int>(
-                    initialValue: _pets.any((p) => p.id == _petId)
+                  AppSelectField<int>(
+                    label: '宠物 *',
+                    value: _pets.any((p) => p.id == _petId)
                         ? _petId
                         : _pets.first.id,
-                    decoration: const InputDecoration(labelText: '宠物 *'),
-                    items: [
+                    options: [
                       for (final p in _pets)
-                        DropdownMenuItem(value: p.id, child: Text(p.name)),
+                        AppSelectOption(value: p.id, label: p.name),
                     ],
-                    onChanged: (v) => setState(() => _petId = v),
+                    onSelected: (v) => setState(() => _petId = v),
                   ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: ExpenseCategoryDict.items
+                AppSelectField<String>(
+                  label: '分类',
+                  value: ExpenseCategoryDict.items
                           .any((c) => c.code == _category)
                       ? _category
                       : ExpenseCategoryDict.food,
-                  decoration: const InputDecoration(labelText: '分类'),
-                  items: [
+                  options: [
                     for (final c in ExpenseCategoryDict.items)
-                      DropdownMenuItem(value: c.code, child: Text(c.label)),
+                      AppSelectOption(value: c.code, label: c.label),
                   ],
-                  onChanged: (v) =>
-                      setState(() => _category = v ?? ExpenseCategoryDict.food),
+                  onSelected: (v) => setState(() => _category = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(

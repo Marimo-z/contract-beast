@@ -21,6 +21,7 @@ import '../../services/app_update_checker.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../services/reminder_notification_service.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/section_block.dart';
 import 'theme_controller.dart';
@@ -458,60 +459,38 @@ class SettingsPage extends ConsumerWidget {
                       const SizedBox(height: 16),
                       _PrefLabel(text: '时区 · $timezoneOffset'),
                       const SizedBox(height: 8),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            borderSide: BorderSide(color: colors.borderRule),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            borderSide: BorderSide(color: colors.borderRule),
-                          ),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: TimezoneOptions.find(timezoneId) != null
-                                ? timezoneId
-                                : TimezoneOptions.defaultId,
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(4),
-                            items: [
-                              for (final item in TimezoneOptions.items)
-                                DropdownMenuItem(
-                                  value: item.id,
-                                  child: Text(
-                                    '${item.label}  (${TimezoneOptions.utcOffsetLabel(item.id)})',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                ),
-                            ],
-                            onChanged: (value) async {
-                              if (value == null || value == timezoneId) return;
-                              try {
-                                await ref
-                                    .read(reminderNotificationServiceProvider)
-                                    .setTimeZoneAndResync(value);
-                                if (context.mounted) {
-                                  showAppSnack(
-                                    context,
-                                    '时区已改为 ${TimezoneOptions.labelOf(value)}',
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  showAppSnack(context, '时区更新失败：$e');
-                                }
-                              }
-                            },
-                          ),
-                        ),
+                      AppSelectField<String>(
+                        label: '时区',
+                        value: TimezoneOptions.find(timezoneId) != null
+                            ? timezoneId
+                            : TimezoneOptions.defaultId,
+                        options: [
+                          for (final item in TimezoneOptions.items)
+                            AppSelectOption(
+                              value: item.id,
+                              label: item.label,
+                              subtitle:
+                                  TimezoneOptions.utcOffsetLabel(item.id),
+                            ),
+                        ],
+                        onSelected: (value) async {
+                          if (value == timezoneId) return;
+                          try {
+                            await ref
+                                .read(reminderNotificationServiceProvider)
+                                .setTimeZoneAndResync(value);
+                            if (context.mounted) {
+                              showAppSnack(
+                                context,
+                                '时区已改为 ${TimezoneOptions.labelOf(value)}',
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              showAppSnack(context, '时区更新失败：$e');
+                            }
+                          }
+                        },
                       ),
                     ],
                   ),

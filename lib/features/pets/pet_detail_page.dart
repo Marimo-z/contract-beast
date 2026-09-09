@@ -83,8 +83,8 @@ class PetDetailPage extends ConsumerWidget {
         final status =
             findDict(PetStatusDict.items, pet.status)?.label ?? pet.status;
         final classLine = [
-          if (species != null) species,
-          if (pet.breed != null && pet.breed!.isNotEmpty) pet.breed!,
+          ?species,
+          ?(pet.breed?.isNotEmpty == true ? pet.breed : null),
         ].join(' · ');
         final headerClassLine = classLine.isEmpty ? '未分类' : classLine;
         final ageText = formatPetAge(pet.birthday) ?? '-';

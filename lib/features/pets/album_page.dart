@@ -10,6 +10,7 @@ import '../../data/repositories/album_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../services/pet_avatar_storage.dart';
 import '../../shared/widgets/app_feedback.dart';
+import '../../shared/widgets/app_select_field.dart';
 import '../../shared/widgets/empty_dossier.dart';
 import '../../shared/widgets/file_header_bar.dart';
 import '../../shared/widgets/header_outline_button.dart';
@@ -224,18 +225,19 @@ class _AlbumPageState extends ConsumerState<AlbumPage> {
             petsAsync.when(
               data: (pets) => Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: DropdownButtonFormField<int?>(
-                  initialValue: _petId,
-                  decoration: const InputDecoration(
-                    labelText: '宠物',
-                    isDense: true,
-                  ),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('全部宠物')),
+                child: AppSelectField<int?>(
+                  label: '宠物',
+                  dense: true,
+                  value: _petId,
+                  options: [
+                    const AppSelectOption<int?>(
+                      value: null,
+                      label: '全部宠物',
+                    ),
                     for (final p in pets)
-                      DropdownMenuItem(value: p.id, child: Text(p.name)),
+                      AppSelectOption<int?>(value: p.id, label: p.name),
                   ],
-                  onChanged: (v) => setState(() => _petId = v),
+                  onSelected: (v) => setState(() => _petId = v),
                 ),
               ),
               loading: () => const SizedBox.shrink(),
@@ -244,18 +246,19 @@ class _AlbumPageState extends ConsumerState<AlbumPage> {
           if (_filter == _AlbumFilter.bySpecies)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: DropdownButtonFormField<String?>(
-                initialValue: _speciesCode,
-                decoration: const InputDecoration(
-                  labelText: '物种',
-                  isDense: true,
-                ),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('全部物种')),
+              child: AppSelectField<String?>(
+                label: '物种',
+                dense: true,
+                value: _speciesCode,
+                options: [
+                  const AppSelectOption<String?>(
+                    value: null,
+                    label: '全部物种',
+                  ),
                   for (final e in speciesMap.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    AppSelectOption<String?>(value: e.key, label: e.value),
                 ],
-                onChanged: (v) => setState(() => _speciesCode = v),
+                onSelected: (v) => setState(() => _speciesCode = v),
               ),
             ),
           Expanded(
