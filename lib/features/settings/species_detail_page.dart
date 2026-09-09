@@ -221,9 +221,9 @@ class _SpeciesDetailPageState extends ConsumerState<SpeciesDetailPage> {
   }
 
   Future<void> _pickDefaultAvatar(SpeciesRow row) async {
-    final result = await FilePicker.pickFiles(type: FileType.image);
-    if (result == null || result.files.isEmpty) return;
-    final platformFile = result.files.first;
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    if (files.isEmpty) return;
+    final platformFile = files.first;
     try {
       final bytes = await platformFile.xFile.readAsBytes();
       if (bytes.lengthInBytes > PetAvatarStorage.maxSourceBytes) {

@@ -98,11 +98,11 @@ class _PetFormPageState extends ConsumerState<PetFormPage> {
   }
 
   Future<void> _pickAvatar() async {
-    final result = await FilePicker.pickFiles(
+    final files = await FilePicker.pickFiles(
       type: FileType.image,
     );
-    if (result == null || result.files.isEmpty) return;
-    final platformFile = result.files.first;
+    if (files.isEmpty) return;
+    final platformFile = files.first;
     try {
       final bytes = await platformFile.xFile.readAsBytes();
       if (bytes.lengthInBytes > PetAvatarStorage.maxSourceBytes) {

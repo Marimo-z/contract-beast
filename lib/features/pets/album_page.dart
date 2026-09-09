@@ -75,16 +75,16 @@ class _AlbumPageState extends ConsumerState<AlbumPage> {
       if (targetPetId == null) return;
     }
 
-    final picked = await FilePicker.pickFiles(
+    final files = await FilePicker.pickFiles(
       type: FileType.image,
     );
-    if (picked == null || picked.files.isEmpty) return;
+    if (files.isEmpty) return;
 
     setState(() => _uploading = true);
     try {
       final repo = ref.read(albumRepositoryProvider);
       var ok = 0;
-      for (final f in picked.files) {
+      for (final f in files) {
         try {
           final bytes = await f.xFile.readAsBytes();
           await repo.add(petId: targetPetId, sourceBytes: bytes);

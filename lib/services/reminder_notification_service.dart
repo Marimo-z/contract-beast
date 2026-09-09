@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/constants/app_constants.dart';
+import '../core/dicts/timezone_options.dart';
 import '../data/db/app_database.dart';
-import '../data/repositories/reminder_repository.dart';
 import '../data/repositories/providers.dart';
+import '../data/repositories/reminder_repository.dart';
+import 'reminder_schedule_plan.dart';
 
 typedef NotificationTapCallback = void Function(String? payload);
 
@@ -38,21 +41,25 @@ class ReminderNotificationService {
 
   Future<void> init({NotificationTapCallback? onNotificationTap}) async {
     onTap = onNotificationTap;
+    try {
+      await applyTimeZoneFromSettings();
+    } catch (e) {
+      debugPrint('timezone bootstrap failed: $e');
+      applyTimeZone(TimezoneOptions.defaultId);
+    }
+
     if (!_supportsSystemNotifications) {
       debugPrint('local notifications skipped on this platform');
       return;
     }
 
     try {
-      tzdata.initializeTimeZones();
-      try {
-        tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
-      } catch (_) {
-        // 回退到系统默认；排程仍可进行
-      }
-
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const ios = DarwinInitializationSettings();
+      const ios = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      );
       const initSettings = InitializationSettings(android: android, iOS: ios);
 
       await _plugin.initialize(
@@ -82,6 +89,44 @@ class ReminderNotificationService {
       debugPrint('local notifications init failed: $e\n$st');
       _ready = false;
     }
+  }
+
+  /// 不依赖原生时区插件（避免 AGP/Kotlin 冲突）。
+  /// [locationName] 为 IANA id；无效时回退 Asia/Shanghai。
+  bool applyTimeZone(String? locationName) {
+    tzdata.initializeTimeZones();
+    final id = TimezoneOptions.resolve(locationName);
+    try {
+      tz.setLocalLocation(tz.getLocation(id));
+      debugPrint('notification timezone=$id');
+      return true;
+    } catch (e) {
+      debugPrint('timezone $id failed: $e, fallback ${TimezoneOptions.defaultId}');
+      try {
+        tz.setLocalLocation(tz.getLocation(TimezoneOptions.defaultId));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
+  Future<void> applyTimeZoneFromSettings() async {
+    final id = await _ref.read(settingsRepositoryProvider).get(
+          AppConstants.settingTimezone,
+          fallback: TimezoneOptions.defaultId,
+        );
+    applyTimeZone(id);
+  }
+
+  /// 切换时区并立刻按新时区重排待办通知。
+  Future<void> setTimeZoneAndResync(String locationName) async {
+    final id = TimezoneOptions.resolve(locationName);
+    await _ref
+        .read(settingsRepositoryProvider)
+        .set(AppConstants.settingTimezone, id);
+    applyTimeZone(id);
+    await resyncAll();
   }
 
   Future<void> requestPermission() async {
@@ -123,6 +168,22 @@ class ReminderNotificationService {
     }
   }
 
+  Future<AndroidScheduleMode> _androidMode() async {
+    if (!Platform.isAndroid) {
+      return AndroidScheduleMode.exactAllowWhileIdle;
+    }
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final canExact = await android?.canScheduleExactNotifications() ?? false;
+      if (canExact) return AndroidScheduleMode.exactAllowWhileIdle;
+      debugPrint('exact alarms unavailable → inexactAllowWhileIdle');
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    } catch (_) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+  }
+
   Future<void> resyncAll() async {
     if (!_ready || !_supportsSystemNotifications) {
       debugPrint(
@@ -146,43 +207,44 @@ class ReminderNotificationService {
       };
 
       final enabled = await repo.allEnabled();
+      final mode = await _androidMode();
+
+      // 先清空，避免旧排程（含错误的立即/短延迟）残留。
+      await cancelAll();
 
       for (final r in enabled) {
-        await cancel(r.id);
-        final mark = effectiveReminderDay(r);
-        await _scheduleOnDay(r, mark, pets, types);
+        await _scheduleReminder(r, pets, types, mode);
       }
+      debugPrint('resyncAll scheduled ${enabled.length} reminder(s)');
     } catch (e, st) {
       debugPrint('resyncAll failed: $e\n$st');
     }
   }
 
-  Future<void> _scheduleOnDay(
+  Future<void> _scheduleReminder(
     Reminder r,
-    DateTime day,
     Map<int, Pet> pets,
     Map<String, EventType> types,
+    AndroidScheduleMode mode,
   ) async {
-    final today = dateOnly(DateTime.now());
-    final targetDay = dateOnly(day);
-    final now = tz.TZDateTime.now(tz.local);
-
-    var when = tz.TZDateTime(
+    final plan = planReminderNotification(r);
+    final when = tz.TZDateTime(
       tz.local,
-      targetDay.year,
-      targetDay.month,
-      targetDay.day,
-      r.remindHour,
-      r.remindMinute,
+      plan.fireAt.year,
+      plan.fireAt.month,
+      plan.fireAt.day,
+      plan.fireAt.hour,
+      plan.fireAt.minute,
     );
 
-    // 每个待办每天只在设定时刻通知一次。
-    // 若该时刻已过，排到次日同一时刻——禁止再用「现在+1分钟」，
-    // 否则每次启动/进日程 resync 都会再弹一次。
-    if (!when.isAfter(now)) {
-      when = when.add(const Duration(days: 1));
+    // 二次校验：绝不向系统提交已过去的时间（会立即弹出）。
+    final now = tz.TZDateTime.now(tz.local);
+    var safeWhen = when;
+    while (!safeWhen.isAfter(now)) {
+      safeWhen = safeWhen.add(const Duration(days: 1));
     }
 
+    final today = dateOnly(DateTime.now());
     final petName = pets[r.petId]?.name ?? '宠物';
     final typeName = types[r.eventTypeCode]?.name ?? r.eventTypeCode;
     final title = r.title?.trim().isNotEmpty == true
@@ -213,31 +275,38 @@ class ReminderNotificationService {
         id: _notifId(r.id),
         title: title,
         body: body,
-        scheduledDate: when,
+        scheduledDate: safeWhen,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: mode,
         payload: 'reminder:${r.id}',
+        matchDateTimeComponents:
+            plan.repeatDaily ? DateTimeComponents.time : null,
       );
       debugPrint(
-        'scheduled reminder#${r.id} at $when (mark=$targetDay)',
+        'scheduled reminder#${r.id} at $safeWhen '
+        'repeatDaily=${plan.repeatDaily} mode=$mode',
       );
     } catch (e) {
-      debugPrint('exact schedule failed, fallback inexact: $e');
-      try {
-        await _plugin.zonedSchedule(
-          id: _notifId(r.id),
-          title: title,
-          body: body,
-          scheduledDate: when,
-          notificationDetails: details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: 'reminder:${r.id}',
-        );
-        debugPrint(
-          'scheduled reminder#${r.id} (inexact) at $when',
-        );
-      } catch (e2) {
-        debugPrint('schedule notification failed: $e2');
+      debugPrint('schedule reminder#${r.id} failed ($mode): $e');
+      if (mode == AndroidScheduleMode.exactAllowWhileIdle) {
+        try {
+          await _plugin.zonedSchedule(
+            id: _notifId(r.id),
+            title: title,
+            body: body,
+            scheduledDate: safeWhen,
+            notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: 'reminder:${r.id}',
+            matchDateTimeComponents:
+                plan.repeatDaily ? DateTimeComponents.time : null,
+          );
+          debugPrint(
+            'scheduled reminder#${r.id} (inexact fallback) at $safeWhen',
+          );
+        } catch (e2) {
+          debugPrint('schedule notification failed: $e2');
+        }
       }
     }
   }

@@ -25,6 +25,9 @@ abstract final class AppConstants {
   static const settingWeightUnit = 'weight_unit';
   static const settingDateFormat = 'date_format';
 
+  /// IANA 时区 id，默认 Asia/Shanghai；用于待办本地通知排程
+  static const settingTimezone = 'timezone';
+
   /// '1' = 已同意隐私政策（首次进入签署）
   static const settingPrivacyAccepted = 'privacy_accepted';
 
