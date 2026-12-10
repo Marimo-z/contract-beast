@@ -76,5 +76,5 @@ Bundle ID 必须是 `com.contractbeast.contractBeast`。Ad Hoc 需登记设备 U
 
 ## 与 Android 分发的关系
 
-- Android APK：可继续发到公开仓 `contract-beast-releases`
+- Android APK：发到本仓 `contract-beast` 的 GitHub Releases
 - iOS IPA：默认留在本私有仓 Artifact / Release；上架需 App Store Connect（可后续再加上传步骤）
