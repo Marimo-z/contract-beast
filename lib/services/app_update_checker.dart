@@ -24,11 +24,10 @@ class RemoteAppRelease {
 /// 查询公开分发仓最新 Release，并与本地版本比较
 abstract final class AppUpdateChecker {
   static const owner = 'Marimo-z';
-  static const repo = 'contract-beast-releases';
+  static const repo = 'contract-beast';
   static const releasesLatestPage =
       'https://github.com/$owner/$repo/releases/latest';
-  static const siteUrl =
-      'https://marimo-z.github.io/contract-beast-releases/';
+  static const siteUrl = 'https://beast.marimo.top/';
 
   static final _apiLatest = Uri.parse(
     'https://api.github.com/repos/$owner/$repo/releases/latest',
