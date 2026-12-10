@@ -19,6 +19,17 @@ abstract final class AppChangelog {
   /// 最新在前
   static const releases = <AppReleaseNote>[
     AppReleaseNote(
+      version: '1.8.1',
+      build: '15',
+      date: '2026-12-10',
+      title: '源码开源，更新通道合一',
+      highlights: [
+        '项目开源：检查更新与安装包都走同一个公开仓库',
+        '官网与 Releases 集中在 contract-beast',
+        '建议从官网重装本版，旧包会连不上已下线的分发仓',
+      ],
+    ),
+    AppReleaseNote(
       version: '1.8.0',
       build: '14',
       date: '2026-09-09',
