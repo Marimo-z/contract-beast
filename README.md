@@ -5,7 +5,8 @@
 
 视觉方向：复古档案 / SCP 收容文档排版，支持明暗主题。
 
-宣传页（静态）：见 [`site/`](site/) — 线上 https://marimo-z.github.io/contract-beast-releases/ （与 APK 同仓，可绑自有域名）
+宣传页（静态）：见 [`site/`](site/) — 线上 https://beast.marimo.top/  
+源码与 Releases：https://github.com/Marimo-z/contract-beast
 
 ---
 
@@ -135,10 +136,10 @@ Copy-Item -Force `
 1. 改代码 → `flutter analyze` / 必要测试  
 2. 升版本号（`pubspec.yaml` + `app_constants.dart`）  
 3. 更新 README「更新公告」与 `lib/core/changelog/app_changelog.dart`  
-4. `git commit` 并 `git push` 私有源码仓  
-5. `flutter build apk --release`，拷贝为 `dist/契约兽-x.y.z.apk`  
-6. 在公开仓 `Marimo-z/contract-beast-releases` 创建 Release（tag `vX.Y.Z`），上传 APK（建议资源名 `contract-beast-x.y.z.apk`）  
-7. 官网下载走 Releases API，一般无需改 `site/`；若改了宣传站则同步 Pages（务必带上 `CNAME`）
+4. 更新 `site/releases.json` 与下载兜底链接  
+5. `git commit` 并 `git push`  
+6. `flutter build apk --release`，拷贝为 `dist/契约兽-x.y.z.apk` / `dist/contract-beast-x.y.z.apk`  
+7. 在本仓创建 Release（tag `vX.Y.Z`），上传 APK（建议资源名 `contract-beast-x.y.z.apk`）
 
 ---
 
@@ -184,9 +185,16 @@ Windows 无法本地打 IPA。本仓用 GitHub Actions（macOS）云构建：
 
 按版本倒序记录，发版时在本节顶部追加。面向用户的说明以 App 内为准（`lib/core/changelog/app_changelog.dart`）。
 
+### 1.8.1（2026-12-10）
+
+**构建号：** `+15` · 产物：`dist/契约兽-1.8.1.apk` · 官网与分发：[contract-beast](https://github.com/Marimo-z/contract-beast)
+
+- **开源合一**：源码、官网与 Releases 都在本仓；检查更新改指 `contract-beast`
+- **官网**：下载直链 APK，历史版本读 `site/releases.json`
+
 ### 1.8.0（2026-09-09）
 
-**构建号：** `+14` · 产物：`dist/契约兽-1.8.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
+**构建号：** `+14` · 产物：`dist/契约兽-1.8.0.apk` · 官网与分发：[contract-beast](https://github.com/Marimo-z/contract-beast)
 
 - **底部选择器**：全 App 下拉改为底部抽屉列表，长列表可滚动，不再撑高表单
 - **时区**：默认 Asia/Shanghai，可在「我的」切换常用世界时区；待办通知按该时区排程
@@ -195,7 +203,7 @@ Windows 无法本地打 IPA。本仓用 GitHub Actions（macOS）云构建：
 
 ### 1.7.0（2026-08-08）
 
-**构建号：** `+13` · 产物：`dist/契约兽-1.7.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
+**构建号：** `+13` · 产物：`dist/契约兽-1.7.0.apk` · 官网与分发：[contract-beast](https://github.com/Marimo-z/contract-beast)
 
 - **自定义事件图标**：本地 Lucide 镂空图标库（36 枚），新增/编辑类型可选；消毒改为喷雾罐图标
 - **检查更新**：真正查询 GitHub Releases 最新版，可跳转下载 APK；正式包补 INTERNET 权限
@@ -206,7 +214,7 @@ Windows 无法本地打 IPA。本仓用 GitHub Actions（macOS）云构建：
 
 ### 1.6.0（2026-08-07）
 
-**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · 官网与分发：[contract-beast-releases](https://github.com/Marimo-z/contract-beast-releases)
+**构建号：** `+12` · 产物：`dist/契约兽-1.6.0.apk` · 官网与分发：[contract-beast](https://github.com/Marimo-z/contract-beast)
 
 - **性格**：建档/编辑可选性格（Lucide 线框图标）；新增「神经」
 - **好感度**：记事件按类型加分（自定义 +2），上限 100；「我的」可关闭累计与爱心显示
