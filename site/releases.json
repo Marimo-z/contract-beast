@@ -1,0 +1,92 @@
+[
+  {
+    "version": "1.8.0",
+    "tag": "v1.8.0",
+    "publishedAt": "2026-09-09T09:25:52Z",
+    "apk": {
+      "name": "contract-beast-1.8.0.apk",
+      "size": 73228631,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.8.0/contract-beast-1.8.0.apk"
+    }
+  },
+  {
+    "version": "1.7.0",
+    "tag": "v1.7.0",
+    "publishedAt": "2026-08-07T17:04:21Z",
+    "apk": {
+      "name": "contract-beast-1.7.0.apk",
+      "size": 73692395,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.7.0/contract-beast-1.7.0.apk"
+    }
+  },
+  {
+    "version": "1.6.0",
+    "tag": "v1.6.0",
+    "publishedAt": "2026-08-07T04:12:33Z",
+    "apk": {
+      "name": "contract-beast-1.6.0.apk",
+      "size": 73578909,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.6.0/contract-beast-1.6.0.apk"
+    }
+  },
+  {
+    "version": "1.5.0",
+    "tag": "v1.5.0",
+    "publishedAt": "2026-08-07T07:20:27Z",
+    "apk": {
+      "name": "contract-beast-1.5.0.apk",
+      "size": 73213816,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.5.0/contract-beast-1.5.0.apk"
+    }
+  },
+  {
+    "version": "1.4.0",
+    "tag": "v1.4.0",
+    "publishedAt": "2026-08-07T07:20:16Z",
+    "apk": {
+      "name": "contract-beast-1.4.0.apk",
+      "size": 73197224,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.4.0/contract-beast-1.4.0.apk"
+    }
+  },
+  {
+    "version": "1.3.0",
+    "tag": "v1.3.0",
+    "publishedAt": "2026-08-07T07:20:07Z",
+    "apk": {
+      "name": "contract-beast-1.3.0.apk",
+      "size": 67842106,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.3.0/contract-beast-1.3.0.apk"
+    }
+  },
+  {
+    "version": "1.2.0",
+    "tag": "v1.2.0",
+    "publishedAt": "2026-08-07T07:20:00Z",
+    "apk": {
+      "name": "contract-beast-1.2.0.apk",
+      "size": 67366970,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.2.0/contract-beast-1.2.0.apk"
+    }
+  },
+  {
+    "version": "1.1.0",
+    "tag": "v1.1.0",
+    "publishedAt": "2026-08-07T07:19:52Z",
+    "apk": {
+      "name": "contract-beast-1.1.0.apk",
+      "size": 66940686,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.1.0/contract-beast-1.1.0.apk"
+    }
+  },
+  {
+    "version": "1.0.0",
+    "tag": "v1.0.0",
+    "publishedAt": "2026-08-07T07:19:43Z",
+    "apk": {
+      "name": "contract-beast-1.0.0.apk",
+      "size": 64849594,
+      "url": "https://github.com/Marimo-z/contract-beast/releases/download/v1.0.0/contract-beast-1.0.0.apk"
+    }
+  }
+]
