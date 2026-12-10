@@ -1,14 +1,14 @@
 ---
 name: release-apk
 description: >-
-  契约兽 Android 正式版发版：升版本、更新公告、构建 APK、推送私有仓，
-  并在公开仓 contract-beast-releases 创建 GitHub Release 上传安装包。
+  契约兽 Android 正式版发版：升版本、更新公告、构建 APK、推送仓库，
+  并在本仓 contract-beast 创建 GitHub Release 上传安装包。
   在用户要求发版、发布版本、打正式包、上传 GitHub Release、同步发版文档时使用。
 ---
 
 # 契约兽 · Android 发版 Skill
 
-面向本仓库 `contract-beast`（私有源码）+ `Marimo-z/contract-beast-releases`（公开 APK / 官网）。
+面向开源仓 `Marimo-z/contract-beast`（源码 + APK Releases + 官网 Pages）。
 
 ## 何时使用
 
@@ -19,12 +19,11 @@ description: >-
 
 | 用途 | 仓库 |
 |------|------|
-| 源码 | `Marimo-z/contract-beast`（私有，remote 常为 `github`） |
-| APK + Pages | `Marimo-z/contract-beast-releases`（公开） |
+| 源码 + APK + Pages | `Marimo-z/contract-beast`（公开，remote 常为 `github`） |
 
-- 官网：https://beast.marimo.top/ （Pages，根目录须有 `CNAME` = `beast.marimo.top`）
-- 下载：站点用 GitHub API 取最新 Release 的 `.apk`，**上传 Release 后官网会自动指向新包**
-- APK 资源名建议：`contract-beast-x.y.z.apk`（与历史一致）；本地留存：`dist/契约兽-x.y.z.apk`（`dist/` gitignore）
+- 官网：https://beast.marimo.top/ （Actions 部署 `site/`，须有 `CNAME` = `beast.marimo.top`）
+- 下载：站点读 `site/releases.json` 直链最新 `.apk`
+- APK 资源名建议：`contract-beast-x.y.z.apk`；本地留存：`dist/契约兽-x.y.z.apk`（`dist/` gitignore）
 
 ## 版本号规则
 
@@ -46,7 +45,9 @@ description: >-
 ## 文档（发版时必改）
 
 1. `lib/core/changelog/app_changelog.dart` — 列表**顶部**追加 `AppReleaseNote`（面向用户、口语化）
-2. `README.md` →「更新公告」节**顶部**追加同版本条目（可含产物路径与 releases 链接）
+2. `README.md` →「更新公告」节**顶部**追加同版本条目
+3. `site/releases.json` — 顶部追加新版本（含 size / download url）
+4. `site/index.html` — 下载按钮兜底 `href` / `download` 与文案版本号
 
 日期用当天（用户环境时区）。
 
@@ -65,9 +66,9 @@ flutter analyze
 
 ### 2. 升版本 + 写公告
 
-改 `pubspec.yaml`、`app_constants.dart`、`app_changelog.dart`、`README.md`。
+改 `pubspec.yaml`、`app_constants.dart`、`app_changelog.dart`、`README.md`、`site/releases.json`、`site/index.html`。
 
-### 3. 提交并推送私有仓
+### 3. 提交并推送
 
 仅在用户要求提交/发版时 commit。PowerShell 示例：
 
@@ -96,78 +97,40 @@ Copy-Item -Force `
   "dist\contract-beast-x.y.z.apk"
 ```
 
-### 5. 公开仓创建 GitHub Release 并上传 APK
-
-`gh` 未登录时可用 git credential 换 token，再调 API（与本项目既往做法一致）：
+### 5. 本仓创建 GitHub Release 并上传 APK
 
 ```powershell
 $ver = "x.y.z"
-$tag = "v$ver"
-$apk = "dist\contract-beast-$ver.apk"
-$notes = @"
+gh release create "v$ver" "dist/contract-beast-$ver.apk" `
+  -R Marimo-z/contract-beast `
+  --title "契约兽 $ver" `
+  --notes @"
 ## 契约兽 $ver
 
 - 要点 1
 - 要点 2
 "@
-
-$credOut = echo "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
-$token = ($credOut | Select-String '^password=').ToString().Substring(9)
-$headers = @{
-  Authorization = "Bearer $token"
-  Accept = 'application/vnd.github+json'
-  'User-Agent' = 'contract-beast-release'
-  'X-GitHub-Api-Version' = '2022-11-28'
-}
-
-# 创建 release（已存在则改用 GET 取 upload_url）
-$body = @{
-  tag_name = $tag
-  name = "契约兽 $ver"
-  body = $notes
-  draft = $false
-  prerelease = $false
-} | ConvertTo-Json
-$rel = Invoke-RestMethod -Method Post `
-  -Uri 'https://api.github.com/repos/Marimo-z/contract-beast-releases/releases' `
-  -Headers $headers -Body $body -ContentType 'application/json'
-
-$uploadUrl = $rel.upload_url -replace '\{\?name,label\}', "?name=contract-beast-$ver.apk"
-$bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $apk))
-Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers `
-  -ContentType 'application/vnd.android.package-archive' -Body $bytes
 ```
 
-若已安装并登录 `gh`：
+### 6. 宣传站
 
-```powershell
-gh release create "v$ver" "dist/contract-beast-$ver.apk" `
-  -R Marimo-z/contract-beast-releases `
-  --title "契约兽 $ver" `
-  --notes "$notes"
-```
-
-### 6. 宣传站（仅当改了 `site/`）
-
-整目录同步到 `contract-beast-releases` 的 `main`（force 推静态站），**必须包含** `site/CNAME`（`beast.marimo.top`），否则 Pages 自定义域名会被清空。详见 `site/README.md`。
-
-只发 APK、未改官网时：**跳过本步**。
+推送含 `site/` 的 commit 后，Actions 自动部署 Pages。只发 APK、未改官网时也可仅靠 `releases.json` 已随源码推送。
 
 ### 7. 验收
 
-- https://github.com/Marimo-z/contract-beast-releases/releases/latest 可见新 tag 与 APK  
-- https://beast.marimo.top/ 下载指向新包（API 缓存可能延迟一两分钟）  
+- https://github.com/Marimo-z/contract-beast/releases/latest 可见新 tag 与 APK  
+- https://beast.marimo.top/ 下载指向新包  
 - App「我的 → 关于 / 更新说明」版本号为新版本  
 
 ## 检查清单
 
 - [ ] `pubspec` 与 `app_constants` 版本一致  
 - [ ] App 内 changelog + README 公告已追加  
-- [ ] 私有仓已 push  
+- [ ] `site/releases.json` 与下载兜底链接已更新  
+- [ ] 仓库已 push  
 - [ ] `dist/契约兽-x.y.z.apk` 已生成  
-- [ ] 公开仓 Release `vX.Y.Z` + `contract-beast-x.y.z.apk`  
+- [ ] Release `vX.Y.Z` + `contract-beast-x.y.z.apk`  
 - [ ] 未把密钥 / `dist` 提交进 git  
-- [ ] 若部署站点：带上 `CNAME`  
 
 ## 注意
 
