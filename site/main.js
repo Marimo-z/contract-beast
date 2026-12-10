@@ -4,16 +4,13 @@
   const themeDuration = 550;
 
   const config = {
-    // 公开分发仓（主仓库闭源私有，安装包发到这里）
     owner: "Marimo-z",
-    repo: "contract-beast-releases",
-    // 可选直链；留空则自动取最新 Release 的 .apk
-    apkUrl: "",
-    githubHome: "https://github.com/Marimo-z",
+    repo: "contract-beast",
+    githubHome: "https://github.com/Marimo-z/contract-beast",
+    releasesJson: "./releases.json",
   };
 
-  const apiBase = `https://api.github.com/repos/${config.owner}/${config.repo}`;
-  const releasesLatestPage = `https://github.com/${config.owner}/${config.repo}/releases/latest`;
+  const releasesPage = `https://github.com/${config.owner}/${config.repo}/releases`;
 
   function preferredTheme() {
     const saved = localStorage.getItem(storageKey);
@@ -36,7 +33,6 @@
   }
 
   function clickPoint(event, btn) {
-    // 键盘触发的 click 常为 (0,0)，改用按钮中心
     if (
       event &&
       typeof event.clientX === "number" &&
@@ -95,7 +91,7 @@
       );
       await transition.finished;
     } catch {
-      // 过渡被打断或浏览器不支持伪元素动画时，主题已切换即可
+      // 过渡被打断时主题已切换即可
     }
   }
 
@@ -107,50 +103,6 @@
   for (const id of ["github-home", "footer-github"]) {
     const el = document.getElementById(id);
     if (el) el.href = config.githubHome;
-  }
-
-  function findApk(assets) {
-    return (assets || []).find((asset) => /\.apk$/i.test(asset.name || ""));
-  }
-
-  async function fetchReleases() {
-    const res = await fetch(`${apiBase}/releases?per_page=30`, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!res.ok) throw new Error(`releases ${res.status}`);
-    return res.json();
-  }
-
-  async function resolveLatestApkUrl() {
-    if (config.apkUrl) return config.apkUrl;
-    const res = await fetch(`${apiBase}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!res.ok) throw new Error(`release ${res.status}`);
-    const data = await res.json();
-    const apk = findApk(data.assets);
-    if (!apk?.browser_download_url) throw new Error("no apk asset");
-    return apk.browser_download_url;
-  }
-
-  const downloadLink = document.getElementById("download-link");
-  if (downloadLink) {
-    downloadLink.href = releasesLatestPage;
-    downloadLink.addEventListener("click", async (event) => {
-      event.preventDefault();
-      if (downloadLink.dataset.busy === "1") return;
-      downloadLink.dataset.busy = "1";
-      const label = downloadLink.textContent;
-      downloadLink.textContent = "准备下载…";
-      try {
-        window.location.href = await resolveLatestApkUrl();
-      } catch {
-        window.location.href = releasesLatestPage;
-      } finally {
-        downloadLink.textContent = label;
-        downloadLink.dataset.busy = "0";
-      }
-    });
   }
 
   function formatSize(bytes) {
@@ -187,57 +139,127 @@
     return 0;
   }
 
-  async function renderHistory() {
+  function normalizeReleases(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((row) => {
+        const apk = row?.apk;
+        const url = apk?.url || apk?.browser_download_url;
+        if (!url) return null;
+        const version =
+          String(row.version || row.tag || "")
+            .replace(/^v/i, "")
+            .trim() || "unknown";
+        return {
+          version,
+          tag: row.tag || `v${version}`,
+          publishedAt: row.publishedAt || row.published_at || "",
+          apk: {
+            name: apk.name || `contract-beast-${version}.apk`,
+            size: apk.size,
+            url,
+          },
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => compareVersionDesc(a.version, b.version));
+  }
+
+  async function loadReleases() {
+    const res = await fetch(config.releasesJson, {
+      headers: { Accept: "application/json" },
+      cache: "no-cache",
+    });
+    if (!res.ok) throw new Error(`releases.json ${res.status}`);
+    return normalizeReleases(await res.json());
+  }
+
+  function startApkDownload(url, filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.rel = "noopener noreferrer";
+    if (filename) a.setAttribute("download", filename);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function wireDownload(latest) {
+    const downloadLink = document.getElementById("download-link");
+    if (!downloadLink || !latest) return;
+
+    downloadLink.href = latest.apk.url;
+    downloadLink.setAttribute("download", latest.apk.name);
+    downloadLink.removeAttribute("target");
+
+    downloadLink.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (downloadLink.dataset.busy === "1") return;
+      downloadLink.dataset.busy = "1";
+      const label = downloadLink.textContent;
+      downloadLink.textContent = "开始下载…";
+      try {
+        startApkDownload(latest.apk.url, latest.apk.name);
+      } finally {
+        window.setTimeout(() => {
+          downloadLink.textContent = label;
+          downloadLink.dataset.busy = "0";
+        }, 800);
+      }
+    });
+  }
+
+  function renderHistory(rows) {
     const list = document.getElementById("history-list");
     if (!list) return;
 
-    try {
-      const releases = await fetchReleases();
-      const rows = releases
-        .map((rel) => {
-          const apk = findApk(rel.assets);
-          if (!apk) return null;
-          const version = (rel.tag_name || "").replace(/^v/i, "") || rel.name;
-          return {
-            version,
-            tag: rel.tag_name,
-            apk,
-            publishedAt: rel.published_at,
-          };
-        })
-        .filter(Boolean)
-        .sort((a, b) => compareVersionDesc(a.version, b.version));
+    if (!rows.length) {
+      list.innerHTML =
+        '<li class="history-list__empty mono">暂无历史版本</li>';
+      return;
+    }
 
-      if (!rows.length) {
-        list.innerHTML =
-          '<li class="history-list__empty mono">暂无历史版本</li>';
-        return;
-      }
-
-      list.innerHTML = rows
-        .map((row, index) => {
-          const latest = index === 0;
-          const badge = latest
-            ? '<span class="history-badge">最新</span>'
-            : "";
-          const meta = [formatDate(row.publishedAt), formatSize(row.apk.size)]
-            .filter(Boolean)
-            .join(" · ");
-          return `<li class="history-item">
+    list.innerHTML = rows
+      .map((row, index) => {
+        const latest = index === 0;
+        const badge = latest
+          ? '<span class="history-badge">最新</span>'
+          : "";
+        const meta = [formatDate(row.publishedAt), formatSize(row.apk.size)]
+          .filter(Boolean)
+          .join(" · ");
+        return `<li class="history-item">
             <div class="history-item__main">
               <span class="history-item__ver mono">v${row.version}</span>
               ${badge}
               <span class="history-item__meta mono">${meta}</span>
             </div>
-            <a class="btn btn--ghost btn--small" href="${row.apk.browser_download_url}">下载</a>
+            <a class="btn btn--ghost btn--small" href="${row.apk.url}" download="${row.apk.name}">下载</a>
           </li>`;
-        })
-        .join("");
+      })
+      .join("");
+
+    list.querySelectorAll("a[download]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        startApkDownload(link.href, link.getAttribute("download") || "");
+      });
+    });
+  }
+
+  async function boot() {
+    try {
+      const rows = await loadReleases();
+      wireDownload(rows[0]);
+      renderHistory(rows);
     } catch {
-      list.innerHTML =
-        '<li class="history-list__empty mono">历史版本加载失败，请稍后重试</li>';
+      const list = document.getElementById("history-list");
+      if (list) {
+        list.innerHTML =
+          `<li class="history-list__empty mono">历史版本加载失败，请打开 <a href="${releasesPage}" target="_blank" rel="noopener noreferrer">GitHub Releases</a></li>`;
+      }
     }
   }
 
-  renderHistory();
+  void boot();
 })();
